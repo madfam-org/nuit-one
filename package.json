@@ -23,7 +23,8 @@
   },
   "pnpm": {
     "overrides": {
-      "drizzle-orm": "^0.39.0"
+      "drizzle-orm": "^0.39.0",
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
     }
   },
   "devDependencies": {
