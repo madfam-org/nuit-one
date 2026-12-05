@@ -53,7 +53,7 @@ describe('/auth/login load (production)', () => {
     const thrown = (await Promise.resolve(load(ev)).catch((e: unknown) => e)) as { status: number; location: string };
     expect(thrown.status).toBe(302);
     const location = new URL(thrown.location);
-    expect(location.origin + location.pathname).toBe('https://auth.example.test/oauth/authorize');
+    expect(location.origin + location.pathname).toBe('https://auth.example.test/api/v1/oauth/authorize');
     expect(location.searchParams.get('client_id')).toBe('nuit-one');
     expect(location.searchParams.get('redirect_uri')).toBe(FULL_CONFIG.JANUA_REDIRECT_URI);
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');

@@ -7,6 +7,10 @@ function januaUrl(): string {
   return env.JANUA_URL ?? 'http://localhost:8000';
 }
 
+function oauthEndpoint(endpoint: 'authorize' | 'token' | 'userinfo'): string {
+  return new URL(`/api/v1/oauth/${endpoint}`, januaUrl()).href;
+}
+
 function clientId(): string {
   const id = env.JANUA_CLIENT_ID;
   if (!id) throw new Error('JANUA_CLIENT_ID is not set');
@@ -121,7 +125,7 @@ export async function generateAuthUrl(state: string, codeVerifier: string): Prom
     code_challenge_method: 'S256',
   });
 
-  return `${januaUrl()}/oauth/authorize?${params.toString()}`;
+  return `${oauthEndpoint('authorize')}?${params.toString()}`;
 }
 
 // --- Token exchange ---
@@ -135,7 +139,7 @@ interface TokenResponse {
 }
 
 export async function exchangeCodeForTokens(code: string, codeVerifier: string): Promise<TokenResponse> {
-  const response = await fetch(`${januaUrl()}/oauth/token`, {
+  const response = await fetch(oauthEndpoint('token'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -157,7 +161,7 @@ export async function exchangeCodeForTokens(code: string, codeVerifier: string):
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<TokenResponse> {
-  const response = await fetch(`${januaUrl()}/oauth/token`, {
+  const response = await fetch(oauthEndpoint('token'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -185,7 +189,7 @@ export interface UserInfo {
 }
 
 export async function fetchUserInfo(accessToken: string): Promise<UserInfo> {
-  const response = await fetch(`${januaUrl()}/userinfo`, {
+  const response = await fetch(oauthEndpoint('userinfo'), {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
