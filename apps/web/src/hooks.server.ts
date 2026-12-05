@@ -48,6 +48,7 @@ const auth: Handle = async ({ event, resolve }) => {
     if (refreshToken) {
       try {
         const tokens = await refreshAccessToken(refreshToken);
+        const verified = await verifyToken(tokens.access_token);
         event.cookies.set('nuit_session', tokens.access_token, {
           path: '/',
           httpOnly: true,
@@ -64,7 +65,6 @@ const auth: Handle = async ({ event, resolve }) => {
             maxAge: 60 * 60 * 24 * 30,
           });
         }
-        const verified = await verifyToken(tokens.access_token);
         event.locals.accessToken = tokens.access_token;
         event.locals.userId = verified.userId;
         event.locals.workspaceId = verified.workspaceId;
@@ -94,6 +94,7 @@ const auth: Handle = async ({ event, resolve }) => {
     if (refreshToken) {
       try {
         const tokens = await refreshAccessToken(refreshToken);
+        const verified = await verifyToken(tokens.access_token);
         event.cookies.set('nuit_session', tokens.access_token, {
           path: '/',
           httpOnly: true,
@@ -110,7 +111,6 @@ const auth: Handle = async ({ event, resolve }) => {
             maxAge: 60 * 60 * 24 * 30,
           });
         }
-        const verified = await verifyToken(tokens.access_token);
         event.locals.accessToken = tokens.access_token;
         event.locals.userId = verified.userId;
         event.locals.workspaceId = verified.workspaceId;

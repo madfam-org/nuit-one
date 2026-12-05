@@ -33,6 +33,7 @@ export {
   stringYMm,
   twinParametersFromManifest,
 } from './guitar/geometry.js';
+export { januaTokenPolicy } from './janua-token-policy.js';
 export type {
   AudioDeviceInfo,
   AudioEngineState,

@@ -10,6 +10,7 @@ const FULL_CONFIG = {
   JANUA_CLIENT_ID: 'nuit-one',
   JANUA_CLIENT_SECRET: 'placeholder',
   JANUA_REDIRECT_URI: 'https://nuit.example.test/auth/callback',
+  JANUA_AUDIENCE: 'fixture-nuit-api',
 };
 
 function event() {
@@ -43,8 +44,17 @@ describe('/auth/login load (production)', () => {
     Object.assign(mockEnv, { JANUA_CLIENT_SECRET: 'placeholder' });
     await expect(load(event())).rejects.toMatchObject({ status: 503 });
     const logged = vi.mocked(console.error).mock.calls[0][0] as string;
-    expect(logged).toBe('[auth] sign-in unavailable: JANUA_URL, JANUA_CLIENT_ID, JANUA_REDIRECT_URI not set');
+    expect(logged).toBe(
+      '[auth] sign-in unavailable: JANUA_URL, JANUA_CLIENT_ID, JANUA_REDIRECT_URI, JANUA_AUDIENCE not set',
+    );
     expect(logged).not.toContain('placeholder');
+  });
+
+  it('keeps sign-in held when only the audience is missing', async () => {
+    Object.assign(mockEnv, FULL_CONFIG, { JANUA_AUDIENCE: ' ' });
+    const ev = event();
+    await expect(load(ev)).rejects.toMatchObject({ status: 503 });
+    expect(ev.cookies.set).not.toHaveBeenCalled();
   });
 
   it('redirects to Janua with PKCE when configured', async () => {

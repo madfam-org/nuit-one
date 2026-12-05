@@ -1,3 +1,4 @@
+import { januaTokenPolicy } from '@nuit-one/shared';
 import { createMiddleware } from 'hono/factory';
 import * as jose from 'jose';
 
@@ -12,13 +13,15 @@ declare module 'hono' {
   }
 }
 
-const JANUA_URL = process.env.JANUA_URL ?? 'http://localhost:8000';
 let jwks: jose.JSONWebKeySet | null = null;
+let jwksIssuer: string | undefined;
 
-async function getJWKS(): Promise<jose.JSONWebKeySet> {
-  if (!jwks) {
-    const response = await fetch(`${JANUA_URL}/.well-known/jwks.json`);
+async function getJWKS(issuer: string): Promise<jose.JSONWebKeySet> {
+  if (!jwks || jwksIssuer !== issuer) {
+    const response = await fetch(new URL('/.well-known/jwks.json', issuer));
+    if (!response.ok) throw new Error(`Failed to fetch JWKS: ${response.status}`);
     jwks = (await response.json()) as jose.JSONWebKeySet;
+    jwksIssuer = issuer;
   }
   return jwks;
 }
@@ -41,17 +44,21 @@ export const jwtAuth = createMiddleware(async (c, next) => {
     return c.json({ error: 'Missing authorization token' }, 401);
   }
 
+  const policy = januaTokenPolicy(process.env.JANUA_URL, process.env.JANUA_AUDIENCE);
+  if (!policy) return c.json({ error: 'Authentication is unavailable' }, 503);
+
   const token = authHeader.slice(7);
 
   try {
-    const keySet = await getJWKS();
+    const keySet = await getJWKS(policy.issuer);
     const JWKS = jose.createLocalJWKSet(keySet);
-    const { payload } = await jose.jwtVerify(token, JWKS, {
-      issuer: JANUA_URL,
-    });
+    const { payload } = await jose.jwtVerify(token, JWKS, policy);
+    if (typeof payload.sub !== 'string' || !payload.sub.trim()) {
+      return c.json({ error: 'Invalid or expired token' }, 401);
+    }
 
     c.set('auth', {
-      userId: payload.sub as string,
+      userId: payload.sub,
       workspaceId: payload.org_id as string | undefined,
     });
 
