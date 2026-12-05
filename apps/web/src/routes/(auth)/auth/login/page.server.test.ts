@@ -13,8 +13,14 @@ const FULL_CONFIG = {
   JANUA_AUDIENCE: 'fixture-nuit-api',
 };
 
-function event() {
-  return { cookies: { set: vi.fn() } } as unknown as Parameters<typeof load>[0];
+function event(query = '', acceptLanguage = 'en') {
+  const url = new URL(`https://nuit.example.test/auth/login${query}`);
+  return {
+    url,
+    request: new Request(url, { headers: { 'accept-language': acceptLanguage } }),
+    cookies: { set: vi.fn() },
+    setHeaders: vi.fn(),
+  } as unknown as Parameters<typeof load>[0];
 }
 
 describe('/auth/login load (production)', () => {
@@ -67,6 +73,29 @@ describe('/auth/login load (production)', () => {
     expect(location.searchParams.get('client_id')).toBe('nuit-one');
     expect(location.searchParams.get('redirect_uri')).toBe(FULL_CONFIG.JANUA_REDIRECT_URI);
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(location.searchParams.has('prompt')).toBe(false);
     expect(ev.cookies.set).toHaveBeenCalledWith('nuit_oauth_state', expect.any(String), expect.any(Object));
+  });
+
+  it('stops after provider denial and chooses the preferred supported language', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const ev = event('?error=access_denied', 'fr, es-MX;q=0.7, en;q=0.4');
+    await expect(load(ev)).resolves.toEqual({ devMode: false, failure: 'denied', language: 'es' });
+    expect(ev.cookies.set).not.toHaveBeenCalled();
+    expect(ev.setHeaders).toHaveBeenCalledWith({ 'cache-control': 'no-store' });
+  });
+
+  it.each([
+    'invalid_callback',
+    'state_expired',
+    'state_mismatch',
+    'token_exchange_failed',
+    '<arbitrary input>',
+    '',
+  ])('renders generic recovery without reflecting the error or restarting OAuth for %j', async (error) => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const ev = event(`?error=${encodeURIComponent(error)}`, 'es;q=0.2, en-GB;q=0.8');
+    await expect(load(ev)).resolves.toEqual({ devMode: false, failure: 'failed', language: 'en' });
+    expect(ev.cookies.set).not.toHaveBeenCalled();
   });
 });
