@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { exchangeCodeForTokens } from '$lib/server/auth.js';
+import { exchangeCodeForTokens, verifyToken } from '$lib/server/auth.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -45,6 +45,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   let tokens: Awaited<ReturnType<typeof exchangeCodeForTokens>>;
   try {
     tokens = await exchangeCodeForTokens(code, codeVerifier);
+    await verifyToken(tokens.access_token);
   } catch {
     return redirect(302, '/auth/login?error=token_exchange_failed');
   }

@@ -40,13 +40,26 @@
 
 Nuit One delegates all identity management to Janua, a self-hosted OAuth 2.0 / OpenID Connect provider. The flow uses the Authorization Code grant with PKCE.
 
+For production, configure the same exact Janua issuer (`JANUA_URL`) and
+the approved browser client's access-token audience (`JANUA_AUDIENCE`) on
+web and API. The audience has no default. Both verify RS256 access tokens
+against that issuer's JWKS with the configured audience, subject and expiry
+required. The web verifies the token before writing a session cookie. Missing
+configuration leaves sign-in held.
+
+Production activation still requires an owner-approved client and exact
+callback, a review of workspace membership and API administration checks,
+and an invited browser canary. A Nuit One audience identifies the resource
+server. Existing workspace and role rules remain a separate authorization
+layer.
+
 ```
 Browser                    SvelteKit                  Janua SSO
    |                          |                          |
    |-- Click "Sign in" ------>|                          |
    |                          |-- 302 Redirect --------->|
-   |                          |   /authorize?            |
-   |                          |   client_id=nuit-one&    |
+   |                          |   /api/v1/oauth/authorize|
+   |                          |   client_id=<approved>&  |
    |                          |   redirect_uri=          |
    |                          |   /auth/callback&        |
    |                          |   code_challenge=...     |
@@ -58,7 +71,7 @@ Browser                    SvelteKit                  Janua SSO
    |<-- 302 /auth/callback?code=xxx --------------------|
    |                          |                          |
    |-- GET /auth/callback --->|                          |
-   |                          |-- POST /token ---------->|
+   |                          |-- POST /api/v1/oauth/token->|
    |                          |   code + code_verifier   |
    |                          |                          |
    |                          |<-- access_token (JWT) ---|
@@ -87,8 +100,9 @@ The access token JWT issued by Janua contains:
 | `sub` | User ID (UUID) |
 | `org_id` | Active workspace/organization ID |
 | `iss` | Janua issuer URL (used for JWKS lookup) |
+| `aud` | Configured Nuit One access-token audience, shared by web and API |
 | `exp` | Token expiration timestamp |
-| `roles` | Array of workspace roles for the user |
+| `roles` | Signed role claims consumed by the existing application role handling |
 
 The API middleware (`apps/api/src/middleware/auth.ts`) verifies the JWT signature against the Janua JWKS endpoint, extracts `sub` and `org_id`, and attaches them to the Hono request context as the `auth` variable.
 

@@ -2,86 +2,72 @@ name: Build & Deploy
 
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: [CI]
     branches: [main]
     types: [completed]
   workflow_dispatch:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    name: Build, Push & Update Manifests
-    runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+  verified-source:
+    name: Require CI on the exact release commit
+    # workflow_run's checkout SHA is the default-branch head, which may be
+    # newer than the CI run that triggered it.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_sha == github.sha &&
+          github.event.workflow_run.conclusion == 'success'
+        )
+      )
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    steps:
+      - name: Verify successful main CI for a manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f event=push -f branch=main -f head_sha="$GITHUB_SHA" -f status=completed \
+            | jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              any(.workflow_runs[];
+                .event == "push" and .head_branch == "main" and .conclusion == "success"
+                and .head_sha == $sha and .head_repository.full_name == $repo
+              )' >/dev/null; then
+            echo "::error::Manual release requires successful main CI for $GITHUB_SHA"
+            exit 1
+          fi
+
+  build-publish:
+    needs: verified-source
+    uses: madfam-org/enclii/.github/workflows/build-publish.yml@9aca7f980961cb177a838a9ed0f5417b1445e469
+    with:
+      image_prefix: ghcr.io/madfam-org/nuit-one
+      kustomization_path: infra/k8s/production
+      enclii_notify_event: ''
+      # Omit service path filters so a release keeps building both images.
+      services: |
+        [
+          {"name":"api","context":".","dockerfile":"apps/api/Dockerfile"},
+          {"name":"web","context":".","dockerfile":"apps/web/Dockerfile"}
+        ]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
     permissions:
       contents: write
       packages: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          registry: docker.io
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_TOKEN }}
-      - name: Build and push api
-        uses: docker/build-push-action@v5
-        id: build-api
-        with:
-          context: .
-          file: apps/api/Dockerfile
-          push: true
-          tags: |
-            ghcr.io/madfam-org/nuit-one/api:${{ github.sha }}
-            ghcr.io/madfam-org/nuit-one/api:latest
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
-
-      - name: Build and push web
-        uses: docker/build-push-action@v5
-        id: build-web
-        with:
-          context: .
-          file: apps/web/Dockerfile
-          push: true
-          tags: |
-            ghcr.io/madfam-org/nuit-one/web:${{ github.sha }}
-            ghcr.io/madfam-org/nuit-one/web:latest
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
-
-      - name: Install kustomize
-        uses: imranismail/setup-kustomize@v2
-
-      - name: Update api image digest
-        working-directory: infra/k8s/production
-        run: |
-          kustomize edit set image ghcr.io/madfam-org/nuit-one/api=ghcr.io/madfam-org/nuit-one/api@${{ steps.build-api.outputs.digest }}
-
-      - name: Update web image digest
-        working-directory: infra/k8s/production
-        run: |
-          kustomize edit set image ghcr.io/madfam-org/nuit-one/web=ghcr.io/madfam-org/nuit-one/web@${{ steps.build-web.outputs.digest }}
-
-      - name: Commit updated manifests
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add infra/k8s/production/kustomization.yaml
-          git diff --staged --quiet || git commit -m "ci: update image digests [skip ci]"
-          git push
+      id-token: write

@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GET } from './+server.js';
+
+const { exchangeCodeForTokens, verifyToken } = vi.hoisted(() => ({
+  exchangeCodeForTokens: vi.fn(),
+  verifyToken: vi.fn(),
+}));
+vi.mock('$lib/server/auth.js', () => ({ exchangeCodeForTokens, verifyToken }));
+
+afterEach(() => vi.resetAllMocks());
+
+describe('Janua callback session', () => {
+  const tokens = { access_token: 'fixture-access', refresh_token: 'fixture-refresh', expires_in: 300 };
+
+  function callback() {
+    return {
+      url: new URL('https://nuit.example.test/auth/callback?code=fixture-code&state=fixture-state'),
+      cookies: {
+        get: vi.fn().mockReturnValue(JSON.stringify({ state: 'fixture-state', codeVerifier: 'fixture-verifier' })),
+        delete: vi.fn(),
+        set: vi.fn(),
+      },
+    } as unknown as Parameters<typeof GET>[0];
+  }
+
+  it('stores no token cookies when the returned access token fails verification', async () => {
+    const event = callback();
+    exchangeCodeForTokens.mockResolvedValue(tokens);
+    verifyToken.mockRejectedValue(new Error('unexpected audience'));
+
+    await expect(GET(event)).rejects.toMatchObject({
+      status: 302,
+      location: '/auth/login?error=token_exchange_failed',
+    });
+    expect(verifyToken).toHaveBeenCalledWith(tokens.access_token);
+    expect(event.cookies.set).not.toHaveBeenCalled();
+  });
+
+  it('stores the existing session cookies after successful verification', async () => {
+    const event = callback();
+    exchangeCodeForTokens.mockResolvedValue(tokens);
+    verifyToken.mockResolvedValue({ userId: 'fixture-user' });
+
+    await expect(GET(event)).rejects.toMatchObject({ status: 302, location: '/dashboard' });
+    expect(event.cookies.set).toHaveBeenCalledWith(
+      'nuit_session',
+      tokens.access_token,
+      expect.objectContaining({ httpOnly: true }),
+    );
+    expect(event.cookies.set).toHaveBeenCalledWith(
+      'nuit_refresh',
+      tokens.refresh_token,
+      expect.objectContaining({ httpOnly: true }),
+    );
+  });
+});

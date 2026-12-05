@@ -1,3 +1,4 @@
+import { januaTokenPolicy } from '@nuit-one/shared';
 import * as jose from 'jose';
 import { env } from '$env/dynamic/private';
 
@@ -5,6 +6,10 @@ import { env } from '$env/dynamic/private';
 
 function januaUrl(): string {
   return env.JANUA_URL ?? 'http://localhost:8000';
+}
+
+function oauthEndpoint(endpoint: 'authorize' | 'token' | 'userinfo'): string {
+  return new URL(`/api/v1/oauth/${endpoint}`, januaUrl()).href;
 }
 
 function clientId(): string {
@@ -29,29 +34,37 @@ function redirectUri(): string {
  * fallbacks would send people to a dead address, and a missing client id or
  * secret throws. Returns the names (never the values) of the ones unset.
  */
-export const REQUIRED_AUTH_ENV = ['JANUA_URL', 'JANUA_CLIENT_ID', 'JANUA_CLIENT_SECRET', 'JANUA_REDIRECT_URI'] as const;
+export const REQUIRED_AUTH_ENV = [
+  'JANUA_URL',
+  'JANUA_CLIENT_ID',
+  'JANUA_CLIENT_SECRET',
+  'JANUA_REDIRECT_URI',
+  'JANUA_AUDIENCE',
+] as const;
 
 export function missingAuthConfig(): string[] {
-  return REQUIRED_AUTH_ENV.filter((name) => !env[name]);
+  return REQUIRED_AUTH_ENV.filter((name) => !env[name]?.trim());
 }
 
 // --- JWKS cache with TTL ---
 
 let cachedJwks: jose.JSONWebKeySet | null = null;
+let cachedJwksIssuer: string | undefined;
 let jwksFetchedAt = 0;
 const JWKS_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-async function getJWKS(): Promise<jose.JSONWebKeySet> {
+async function getJWKS(issuer: string): Promise<jose.JSONWebKeySet> {
   const now = Date.now();
-  if (cachedJwks && now - jwksFetchedAt < JWKS_TTL_MS) {
+  if (cachedJwks && cachedJwksIssuer === issuer && now - jwksFetchedAt < JWKS_TTL_MS) {
     return cachedJwks;
   }
 
-  const response = await fetch(`${januaUrl()}/.well-known/jwks.json`);
+  const response = await fetch(new URL('/.well-known/jwks.json', issuer));
   if (!response.ok) {
     throw new Error(`Failed to fetch JWKS: ${response.status}`);
   }
   cachedJwks = (await response.json()) as jose.JSONWebKeySet;
+  cachedJwksIssuer = issuer;
   jwksFetchedAt = now;
   return cachedJwks;
 }
@@ -65,14 +78,16 @@ export interface VerifiedToken {
 }
 
 export async function verifyToken(token: string): Promise<VerifiedToken> {
-  const keySet = await getJWKS();
+  const policy = januaTokenPolicy(env.JANUA_URL, env.JANUA_AUDIENCE);
+  if (!policy) throw new Error('Janua token verification is not configured');
+
+  const keySet = await getJWKS(policy.issuer);
   const JWKS = jose.createLocalJWKSet(keySet);
-  const { payload } = await jose.jwtVerify(token, JWKS, {
-    issuer: januaUrl(),
-  });
+  const { payload } = await jose.jwtVerify(token, JWKS, policy);
+  if (typeof payload.sub !== 'string' || !payload.sub.trim()) throw new Error('Invalid token subject');
 
   return {
-    userId: payload.sub as string,
+    userId: payload.sub,
     workspaceId: payload.org_id as string | undefined,
     roles: payload.roles as string[] | undefined,
   };
@@ -121,7 +136,7 @@ export async function generateAuthUrl(state: string, codeVerifier: string): Prom
     code_challenge_method: 'S256',
   });
 
-  return `${januaUrl()}/oauth/authorize?${params.toString()}`;
+  return `${oauthEndpoint('authorize')}?${params.toString()}`;
 }
 
 // --- Token exchange ---
@@ -134,8 +149,13 @@ interface TokenResponse {
   token_type: string;
 }
 
+function configuredTokenEndpoint(): string {
+  if (missingAuthConfig().length > 0) throw new Error('Janua sign-in is not configured');
+  return oauthEndpoint('token');
+}
+
 export async function exchangeCodeForTokens(code: string, codeVerifier: string): Promise<TokenResponse> {
-  const response = await fetch(`${januaUrl()}/oauth/token`, {
+  const response = await fetch(configuredTokenEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -157,7 +177,7 @@ export async function exchangeCodeForTokens(code: string, codeVerifier: string):
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<TokenResponse> {
-  const response = await fetch(`${januaUrl()}/oauth/token`, {
+  const response = await fetch(configuredTokenEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -185,7 +205,7 @@ export interface UserInfo {
 }
 
 export async function fetchUserInfo(accessToken: string): Promise<UserInfo> {
-  const response = await fetch(`${januaUrl()}/userinfo`, {
+  const response = await fetch(oauthEndpoint('userinfo'), {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
