@@ -2,7 +2,22 @@ import { error, redirect } from '@sveltejs/kit';
 import { generateAuthUrl, generateCodeVerifier, generateRandomState, missingAuthConfig } from '$lib/server/auth.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ cookies }) => {
+function loginLanguage(acceptLanguage: string | null): 'en' | 'es' {
+  let language: 'en' | 'es' = 'en';
+  let highest = 0;
+  for (const preference of acceptLanguage?.split(',') ?? []) {
+    const [tag, parameter] = preference.trim().toLowerCase().split(';');
+    const base = tag.split('-')[0];
+    const weight = parameter === undefined ? 1 : Number(parameter.trim().replace(/^q=/, ''));
+    if ((base === 'en' || base === 'es') && weight > highest && weight <= 1) {
+      language = base;
+      highest = weight;
+    }
+  }
+  return language;
+}
+
+export const load: PageServerLoad = async ({ cookies, request, setHeaders, url }) => {
   // In dev mode, let the page render with the dev bypass button
   if (process.env.NODE_ENV !== 'production') {
     return { devMode: true };
@@ -15,6 +30,14 @@ export const load: PageServerLoad = async ({ cookies }) => {
   if (missing.length > 0) {
     console.error(`[auth] sign-in unavailable: ${missing.join(', ')} not set`);
     error(503, "Sign-in isn't available right now. Please try again later.");
+  }
+
+  // End the failed transaction before generating state for another one.
+  // Unknown error values take the generic recovery path and stay out of page data.
+  if (url.searchParams.has('error')) {
+    const failure = url.searchParams.get('error') === 'access_denied' ? 'denied' : 'failed';
+    setHeaders({ 'cache-control': 'no-store' });
+    return { devMode: false, failure, language: loginLanguage(request.headers.get('accept-language')) } as const;
   }
 
   // Production: generate OAuth state and PKCE, redirect to Janua

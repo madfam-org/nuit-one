@@ -23,6 +23,15 @@ describe('Janua callback session', () => {
     } as unknown as Parameters<typeof GET>[0];
   }
 
+  it('reduces a provider failure to a fixed recovery code without issuing a session', async () => {
+    const event = callback();
+    event.url.searchParams.set('error', 'untrusted provider text');
+
+    await expect(GET(event)).rejects.toMatchObject({ status: 302, location: '/auth/login?error=access_denied' });
+    expect(exchangeCodeForTokens).not.toHaveBeenCalled();
+    expect(event.cookies.set).not.toHaveBeenCalled();
+  });
+
   it('stores no token cookies when the returned access token fails verification', async () => {
     const event = callback();
     exchangeCodeForTokens.mockResolvedValue(tokens);
