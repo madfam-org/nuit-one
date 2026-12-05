@@ -3,12 +3,21 @@ import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { refreshAllCharts } from '../lib/chart-scrapers/index.js';
 import { expireStaleContent, getStorageStats } from '../lib/content-lifecycle.js';
+import { dbMiddleware } from '../middleware/db.js';
 
 export const adminRoutes = new Hono();
 
+// These operations span all workspaces. Janua identity alone cannot authorize them.
+adminRoutes.use('*', async (c, next) => {
+  if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test') {
+    return c.json({ error: 'Administration is not available on this server' }, 403);
+  }
+  await next();
+});
+adminRoutes.use('*', dbMiddleware);
+
 // POST /api/admin/expire-content -- Trigger lifecycle cleanup
 adminRoutes.post('/expire-content', async (c) => {
-  // Auth is already enforced by the /api/* middleware
   const db = c.get('db');
   const daysThreshold = parseInt(c.req.query('days') ?? '90', 10);
   const result = await expireStaleContent(db, daysThreshold);

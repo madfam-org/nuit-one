@@ -29,13 +29,13 @@ app.route('/health', healthRoutes);
 
 // Protected routes
 app.use('/api/*', jwtAuth);
+app.route('/api/admin', adminRoutes);
 app.use('/api/*', dbMiddleware);
 app.route('/api/stems', stemRoutes);
 app.route('/api/import', importRoutes);
 app.route('/api/performances', performanceRoutes);
 app.route('/api/analysis', analysisRoutes);
 app.route('/api/guitar', guitarRoutes);
-app.route('/api/admin', adminRoutes);
 
 const port = parseInt(process.env.API_PORT ?? '3001', 10);
 console.log(`Nuit One API running on port ${port}`);
