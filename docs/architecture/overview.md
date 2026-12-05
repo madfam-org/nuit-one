@@ -48,10 +48,12 @@ required. The web verifies the token before writing a session cookie. Missing
 configuration leaves sign-in held.
 
 Production activation still requires an owner-approved client and exact
-callback, a review of workspace membership and API administration checks,
-and an invited browser canary. A Nuit One audience identifies the resource
-server. Existing workspace and role rules remain a separate authorization
-layer.
+callback, a workspace admission review, and an invited browser canary.
+A Nuit One audience identifies the resource server. Member endpoints continue
+to apply their workspace checks. The global `/api/admin/*` routes are held
+outside local development and tests, before database access. A future release
+can review and enforce a dedicated Nuit One operator role in its exact owning
+organization before restoring those global operations.
 
 ```
 Browser                    SvelteKit                  Janua SSO
