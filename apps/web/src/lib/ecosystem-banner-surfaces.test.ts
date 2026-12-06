@@ -2,8 +2,11 @@
 // renders inside the app (the signed-in screens, sign-in, the audience screen);
 // only on the landing page.
 //
-// The banner is mounted by the landing page itself and by nothing else. The
-// guard fails when:
+// Since owner ruling CS-3 (2026-12-06, RFC 0079) no route file mounts it at all:
+// the full ticker came off the landing page too, until a single-offer placement
+// is ruled. The pinned list below is therefore empty.
+//
+// The guard fails when:
 //   - a route file other than the pinned landing page mounts it (changing
 //     that is two edits, so it cannot happen by accident);
 //   - any layout mounts it (a layout wraps app pages);
@@ -36,9 +39,10 @@ function routeOf(routeFile: string): string {
   return `/${segments.join('/')}`;
 }
 
-// The only route files that may mount the banner. Changing this list is a
-// product decision (which landing pages carry an ecosystem offer), not a refactor.
-const PINNED_BANNER_PAGES = ['+page.svelte'];
+// The only route files that may mount the banner: none since CS-3. Changing this
+// list is a product decision (an owner-ruled single-offer placement), not a
+// refactor.
+const PINNED_BANNER_PAGES: readonly string[] = [];
 
 // Segments that mark an app surface. None may ever mount the banner.
 const APP_SURFACE =
@@ -54,7 +58,7 @@ describe('ecosystem banner surfaces', () => {
     }
   });
 
-  it('is mounted by the pinned landing page and by no other route file', () => {
+  it('is mounted by the pinned pages (none since CS-3) and by no other route file', () => {
     const mounting = walk(ROUTES)
       .filter((file) => /\.(svelte|ts|js)$/.test(file))
       .filter(mountsBanner)

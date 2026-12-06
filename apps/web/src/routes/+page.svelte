@@ -1,10 +1,3 @@
-<script lang="ts">
-  // The ecosystem banner is mounted here, on the landing page, and never in a
-  // layout: it does not render inside the app (standing rule 2026-12-06; see
-  // src/lib/ecosystem-banner-surfaces.test.ts).
-  import EcosystemBanner from '$lib/components/EcosystemBanner.svelte';
-</script>
-
 <svelte:head>
   <title>Nuit One — Your Instruments. Real Scores. One Stage.</title>
   <meta name="description" content="Nuit One transforms any song into an interactive performance. AI splits the stems — you play along with your real instrument and get scored in real-time." />
@@ -232,8 +225,6 @@
     </div>
   </footer>
 </div>
-
-<EcosystemBanner />
 
 <style>
   /* ================================================================
