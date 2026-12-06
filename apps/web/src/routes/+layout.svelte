@@ -1,7 +1,6 @@
 <script lang="ts">
   import '../app.css';
   import { onNavigate } from '$app/navigation';
-  import EcosystemBanner from '$lib/components/EcosystemBanner.svelte';
   import OfflineIndicator from '$lib/components/OfflineIndicator.svelte';
 
   let { children } = $props();
@@ -21,4 +20,3 @@
 
 {@render children()}
 <OfflineIndicator />
-<EcosystemBanner />
