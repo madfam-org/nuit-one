@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "product": "nuit-one",
+  "service": "nuit-one",
+  "owner": "madfam-org/nuit-one",
+  "coverage": "partial",
+  "source_revision": "78178410e8c1321e1dd17bf148173dca1126ace5",
+  "observed_at": "2026-12-09T13:17:33+00:00",
+  "capabilities": [
+    {
+      "id": "studio",
+      "label": "Estudio de proyectos",
+      "job": "Trabajar con las pistas de un proyecto musical.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/studio/%5BprojectId%5D/%2Bpage.svelte",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "/studio/{projectId}",
+          "action": "read",
+          "access": "workspace",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "library",
+      "label": "Biblioteca musical",
+      "job": "Explorar la biblioteca de pistas del espacio de trabajo.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/library/%2Bpage.svelte",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "/library",
+          "action": "read",
+          "access": "workspace",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "setlist",
+      "label": "Repertorio",
+      "job": "Organizar pistas para una presentación.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/setlist/%2Bpage.svelte",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "/setlist",
+          "action": "read",
+          "access": "workspace",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "practice-demo",
+      "label": "Práctica de guitarra",
+      "job": "Probar la experiencia de práctica con una pista de demostración.",
+      "audience": "workspace_member",
+      "lifecycle": "demo",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/practice/guitar/demo/%2Bpage.svelte",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "/practice/guitar/demo",
+          "action": "read",
+          "access": "workspace",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    }
+  ]
+}
