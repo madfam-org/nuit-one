@@ -5,7 +5,7 @@
   "owner": "madfam-org/nuit-one",
   "coverage": "partial",
   "source_revision": "78178410e8c1321e1dd17bf148173dca1126ace5",
-  "observed_at": "2026-12-09T13:17:33+00:00",
+  "observed_at": "2026-12-09T18:18:07+00:00",
   "capabilities": [
     {
       "id": "studio",
@@ -74,6 +74,96 @@
           "entry": "/practice/guitar/demo",
           "action": "read",
           "access": "workspace",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "stem-separation",
+      "label": "Separación de pistas",
+      "job": "Solicitar la separación de las fuentes de audio de una pista autorizada.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/api/src/routes/stems.ts",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "POST /api/stems/split",
+          "action": "write",
+          "access": "authenticated",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "audio-analysis",
+      "label": "Análisis de pista",
+      "job": "Solicitar el análisis de una pista del espacio de trabajo.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/api/src/routes/analysis.ts",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "POST /api/analysis/{trackId}",
+          "action": "write",
+          "access": "authenticated",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "youtube-import",
+      "label": "Importación de audio",
+      "job": "Iniciar una importación de YouTube desde una sesión autorizada.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/import/youtube/%2Bserver.ts",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "POST /api/import/youtube",
+          "action": "write",
+          "access": "authenticated",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "workspace-invite",
+      "label": "Invitaciones al estudio",
+      "job": "Invitar a integrantes a un espacio de trabajo musical.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/workspace/invite/%2Bserver.ts",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "POST /api/workspace/invite",
+          "action": "write",
+          "access": "workspace_member",
+          "observed": "source_reviewed"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "track-upload",
+      "label": "Carga de audio",
+      "job": "Guardar el archivo de una pista en el almacenamiento local del servicio.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/storage/upload/%2Bserver.ts",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "PUT /api/storage/upload",
+          "action": "write",
+          "access": "authenticated",
           "observed": "source_reviewed"
         }
       ],
