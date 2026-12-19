@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,6 +29,10 @@ jobs:
         run: pip install pyyaml
       - name: Run NetworkPolicy port lint
         run: python3 scripts/check-networkpolicy-ports.py infra/k8s/
+      - name: Render the production manifests, every image pinned by digest
+        run: |
+          kubectl kustomize infra/k8s/production > rendered.yaml
+          ! grep -E '^ *image: ' rendered.yaml | grep -v '@sha256:'
 
   transcriber:
     name: Transcriber (ruff + fast tests)
@@ -58,6 +61,14 @@ jobs:
 
   quality-gates:
     runs-on: ubuntu-latest
+    services:
+      # The migration tool is tested on real connections.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -71,4 +82,6 @@ jobs:
       - name: Lint
         run: pnpm lint
       - name: Unit Tests
+        env:
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
         run: pnpm test

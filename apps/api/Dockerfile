@@ -35,6 +35,8 @@ WORKDIR /app
 COPY --from=build /deploy/package.json ./package.json
 COPY --from=build /deploy/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
+# The schema migrations and their tool: node dist/migrate.js <status|baseline|up|reset-processing>
+COPY --from=build /app/packages/db/src/migrations ./migrations
 
 ENV NODE_ENV=production
 ENV PORT=3001

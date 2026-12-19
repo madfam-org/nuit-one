@@ -182,7 +182,7 @@ Features that define Nuit One's unique position. No single competitor combines a
 - Results screen with grade (S/A/B/C/D/F), stats grid, accuracy
 
 #### Dev Infrastructure
-- One-command setup: `scripts/setup-dev.sh` (PostgreSQL, Python venv with numpy<2 + pre-built wheels, ffmpeg, yt-dlp, demucs, basic-pitch, drizzle-kit via tsx)
+- One-command setup: `scripts/setup-dev.sh` (PostgreSQL, Python venv with numpy<2 + pre-built wheels, ffmpeg, yt-dlp, demucs, basic-pitch, DB migrations)
 - Dev auth bypass: auto-session with deterministic UUIDs, no Janua required
 - Local filesystem storage: `STORAGE_MODE=local` with absolute `LOCAL_STORAGE_PATH` (web + API run from different cwds)
 - API uses `API_PORT` env var (not `PORT`) to avoid conflict with SvelteKit; dev script uses `--env-file=../../.env`

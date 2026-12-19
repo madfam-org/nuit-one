@@ -31,7 +31,7 @@
 | **nuit-one-web** | SvelteKit app. SSR for initial load, SPA for workspace navigation. Serves WASM binaries and AudioWorklet scripts from `/static`. Handles OAuth callback and session cookies. |
 | **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Generates R2 presigned URLs for direct browser uploads. Runs server-side AI processing: Demucs 4-stem separation, Basic Pitch transcription on all stems, and yt-dlp YouTube audio download. Production container includes Python 3, ffmpeg, and pre-downloaded htdemucs model (~2.5GB). |
 | **Janua SSO** | Self-hosted OAuth 2.0 / OpenID Connect provider. Manages user identities, workspace organizations, and role assignments. Publishes JWKS for stateless JWT verification. |
-| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/`. Tables: projects, tracks, stems, performances, calibration_profiles. |
+| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/` ([migrations.md](./migrations.md)). Tables: projects, tracks, stems, performances, calibration_profiles. |
 | **Cloudflare R2** | Object storage for audio stems, WASM binaries, and exported mixes. S3-compatible API. No egress fees. Browser uploads via presigned PUT URLs. In local dev mode (`STORAGE_MODE=local`), a filesystem adapter stores files under `./storage/` instead. |
 | **Soketi** | Self-hosted Pusher-compatible WebSocket server. Powers real-time collaboration: presence, cursor sync, stem delivery notifications (Phase 4+). |
 | **ONNX Runtime** | Runs AI models (Demucs, Basic Pitch, SongDriver) locally in the browser via WASM or WebGPU backends. No server round-trips during live performance. |
@@ -456,7 +456,7 @@ This script:
 2. Creates a Python venv at `.venv/` with upgraded pip/setuptools, `numpy<2` (PyTorch 2.2 compat), pre-built `llvmlite`/`numba` wheels, `demucs`, and `basic-pitch`
 3. Starts PostgreSQL and creates the `nuitone` database
 4. Creates `.env` from `.env.example` with local dev overrides (absolute `LOCAL_STORAGE_PATH`)
-5. Runs `pnpm install` and pushes DB schema via `tsx`-wrapped `drizzle-kit`
+5. Runs `pnpm install` and applies the DB migrations
 
 Key env vars for local dev:
 - `NODE_ENV=development` — enables auth bypass
