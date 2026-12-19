@@ -26,9 +26,9 @@ Evidence-based snapshot of what this repository verifiably contains today:
   (`apps/api/src/lib/demucs.ts` runs `demucs -n htdemucs`) and yt-dlp
   media metadata/import (`apps/api/src/lib/media-extractor.ts`), plus
   Basic Pitch/ONNX plans per the roadmap. The API queues this work in
-  Postgres and runs it from there ([jobs](./docs/architecture/jobs.md)).
+  Postgres and a worker runs it ([jobs](./docs/architecture/jobs.md)).
 - **Deploy target:** Enclii (Hetzner Kubernetes) with Janua SSO. ArgoCD
-  deploys `infra/k8s/production`.
+  deploys `infra/k8s/production`: web, API and worker.
 
 ### Open decision: product identity
 

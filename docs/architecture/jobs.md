@@ -49,9 +49,9 @@ Rules the code keeps:
 ### Who runs them
 
 The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
-own sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run at once: they
-claim from the same table. While the API runs them, a separation or an import gets one attempt instead of three: one
-that needs more memory than there is takes the process down, with the requests it was serving.
+own, as production has, sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run
+at once: they claim from the same table. While an API runs them itself, a separation or an import gets one attempt
+instead of three: one that needs more memory than there is takes the process down, with the requests it was serving.
 
 Locally, `pnpm dev` is enough. `pnpm --filter @nuit-one/api dev:worker` starts a worker alone.
 
@@ -80,6 +80,52 @@ health checks meanwhile. CI does this whenever something that goes into the imag
 
 ## Production
 
-`infra/k8s/production` is what ArgoCD deploys. The jobs need the `jobs` table: see
+`infra/k8s/production` is what ArgoCD deploys and the only place that sets replicas and resources.
+`deploy/enclii.yaml` describes the services and leaves those numbers out.
+
+| Workload | Memory | Ephemeral storage | Runs |
+|---|---|---|---|
+| `nuit-one-api` | 96 MiB, limit 1 GiB | 128 MiB, limit 1 GiB | Requests. Queues jobs |
+| `nuit-one-worker` | 2 GiB, limit 4 GiB | 2 GiB, limit 12 GiB | Jobs, one at a time. `emptyDir` of 10 GiB at `/work` |
+
+- **Both run one image**, pinned by one digest: a build that fails moves neither.
+- **The worker goes first, and the old one stays until the new one is ready.** The worker is in an earlier ArgoCD
+  sync wave, so a release reaches the API only once the new worker is healthy. When it is not, the API and the old
+  worker go on as they were, and the sync fails after twenty minutes.
+- **Every release needs room for a second worker for a moment**: 2 GiB of memory and 2 GiB of ephemeral storage on one node.
+- **A change to the manifests rolls the pods twice.** ArgoCD applies the merge at once with the image already pinned; then
+  the release workflow builds, commits a pin, and the worker, the API and the web roll again. That holds for the release
+  that adds the worker and for its revert. Check the pods after the pin, not only after the merge.
+- The worker receives the database and storage settings and no others.
+- **The worker needs the bucket to exist first.** `enclii buckets create` makes it, with a key that opens only that
+  bucket, and writes the settings into `nuit-one-secrets`; the endpoint is there as `R2_ENDPOINT_URL`. Without them the
+  worker's pod does not start. The API and the web start without them and cannot reach any file.
+
+```bash
+enclii buckets create nuit-one-stems --project nuit-one --secret-name nuit-one-secrets
+```
+
+- **The browser uploads straight to the bucket**, so the bucket needs a CORS rule that allows `PUT` with the
+  `Content-Type` header from `https://nuit.one`. Enclii does not set it. Downloads go through the web and need none.
+
+**When a sync failed or is stuck** on the worker, fix or revert, and once the twenty minutes are over sync again: ArgoCD
+may not try the same commit twice by itself.
+
+```bash
+enclii ops apps sync nuit-one-services --apply --reason "Sync again after the worker was fixed"
+```
+
+**To go back, in this order.** Each step is a pull request that reverts a merge commit, and each ends with a build and a pin
+([migrations.md](./migrations.md), «Taking a release back»):
+
+1. Revert the release that added the worker and set `API_RUNS_JOBS=false`. The worker hands its job back and the API runs
+   the queue. Queued jobs are kept. Wait for the pin, and check that the API pods run it.
+2. Only when that is done and healthy, revert the release that brought the queue, if that too has to go. The other way
+   round the release stops half way: the earlier image has no program for the worker, so the new worker never becomes
+   healthy and ArgoCD does not go on to the API. The old worker and the API stay as they were until the first step is done.
+   Until the earlier image is built and pinned, separations may fail for lack of memory. Then run `reset-processing`
+   ([migrations.md](./migrations.md)).
+
+The jobs need the `jobs` table: see
 [migrations.md](./migrations.md) for how it gets there and how a release is taken back. Without the table,
 the API's pods do not become ready (`GET /ready`), so a release that came too early leaves the pods before it serving.

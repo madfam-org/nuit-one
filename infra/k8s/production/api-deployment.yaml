@@ -45,17 +45,25 @@ spec:
             name: nuit-one-secrets
             optional: true
         env:
-        # The API runs the jobs: torch takes one thread, as many as the CPU limit.
-        - name: OMP_NUM_THREADS
-          value: "1"
+        # nuit-one-worker runs the jobs.
+        - name: API_RUNS_JOBS
+          value: "false"
+        # `enclii buckets create` writes the endpoint under this key.
+        - name: R2_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_ENDPOINT_URL
+              optional: true
         resources:
           requests:
             cpu: "25m"
             memory: "96Mi"
+            ephemeral-storage: "128Mi"
           limits:
             cpu: "1000m"
-            # Stem separation, which runs here, peaks above 2 GiB on a four-minute song.
-            memory: "3Gi"
+            memory: "1Gi"
+            ephemeral-storage: "1Gi"
         securityContext:
           privileged: false
           allowPrivilegeEscalation: false

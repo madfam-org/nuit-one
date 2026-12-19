@@ -5,6 +5,7 @@ resources:
 - namespace.yaml
 - api-deployment.yaml
 - api-service.yaml
+- worker-deployment.yaml
 - db-jobs.yaml
 - web-deployment.yaml
 - web-service.yaml

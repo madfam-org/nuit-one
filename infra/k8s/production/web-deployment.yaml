@@ -42,6 +42,13 @@ spec:
         # The API, through its Service in this namespace.
         - name: API_URL
           value: http://nuit-one-api
+        # `enclii buckets create` writes the endpoint under this key.
+        - name: R2_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_ENDPOINT_URL
+              optional: true
         resources:
           requests:
             cpu: "25m"

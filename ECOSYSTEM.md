@@ -31,6 +31,7 @@ Nuit One is MADFAM's audio-processing platform: stem separation (demucs), pitch 
 | -------------- | ------------- | -------------- |
 | `nuit-one-web` | nuit.one      | 3000           |
 | `nuit-one-api` | api.nuit.one  | 3001           |
+| `nuit-one-worker` | none (claims jobs from Postgres) | 3002 (health) |
 
 **Kubernetes namespace**: `nuit-one`
 **Cluster**: bare-metal k3s (see topology section below).
