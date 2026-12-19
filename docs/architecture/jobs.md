@@ -49,7 +49,6 @@ Rules the code keeps:
 ### Who runs them
 
 The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
-The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
 own, as production has, sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run
 at once: they claim from the same table. While an API runs them itself, a separation or an import gets one attempt
 instead of three: one that needs more memory than there is takes the process down, with the requests it was serving.
