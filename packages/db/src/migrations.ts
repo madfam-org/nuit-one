@@ -352,11 +352,22 @@ export interface ResetCounts {
  * After a release that processes tracks was taken back: whatever it left at `processing` has nobody
  * working on it. Uploaded tracks go back to `uploaded`, so they can be processed again; imported
  * content goes to `error`, so importing its URL starts over and brings its tracks back; unfinished
- * jobs are closed, so they do not start when the release returns.
+ * jobs are closed, so they do not start when the release returns. Refuses while a worker holds a job,
+ * unless forced.
  */
-export async function resetProcessing(sql: postgres.Sql): Promise<ResetCounts> {
+export async function resetProcessing(sql: postgres.Sql, force = false): Promise<ResetCounts> {
   return locked(sql, async (tx) => {
     const [table] = await tx`select to_regclass('public.jobs') is not null as present`;
+    if (table?.present && !force) {
+      const [live] = await tx`
+        select count(*)::int as count from jobs where state = 'running' and lease_expires_at > now()`;
+      if (live?.count > 0) {
+        throw new Error(
+          `${live?.count} job(s) are being worked on; nothing was reset. A job whose worker is gone is free ` +
+            'within two minutes. To reset all the same, add --force.',
+        );
+      }
+    }
     const jobs = table?.present
       ? await tx`
           update jobs set state = 'error', error = 'Stopped. Please try again.', stage = null,

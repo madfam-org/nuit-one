@@ -3,13 +3,14 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { jwtAuth } from './middleware/auth.js';
-import { dbMiddleware } from './middleware/db.js';
+import { dbMiddleware, getDb } from './middleware/db.js';
 import { adminRoutes } from './routes/admin.js';
 import { analysisRoutes } from './routes/analysis.js';
 import { guitarRoutes } from './routes/guitar.js';
 import { healthRoutes } from './routes/health.js';
 import { importRoutes } from './routes/import.js';
 import { performanceRoutes } from './routes/performances.js';
+import { createReadyRoutes } from './routes/ready.js';
 import { stemRoutes } from './routes/stems.js';
 
 const app = new Hono();
@@ -26,6 +27,7 @@ app.use(
 
 // Public routes
 app.route('/health', healthRoutes);
+app.route('/ready', createReadyRoutes(getDb));
 
 // Protected routes
 app.use('/api/*', jwtAuth);

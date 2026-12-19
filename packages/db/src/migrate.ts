@@ -1,3 +1,3 @@
 import { runMigrationCli } from './migrate-cli.js';
 
-process.exitCode = await runMigrationCli(process.argv[2], './src/migrations');
+process.exitCode = await runMigrationCli(process.argv.slice(2), './src/migrations');

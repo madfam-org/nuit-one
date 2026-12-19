@@ -14,6 +14,7 @@ vi.mock('@hono/node-server', () => ({ serve: effects.serve }));
 vi.mock('../middleware/db.js', async () => {
   const { createMiddleware } = await import('hono/factory');
   return {
+    getDb: vi.fn(),
     dbMiddleware: createMiddleware(async (_c, next) => {
       effects.connect();
       await next();

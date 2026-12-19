@@ -29,6 +29,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -87,6 +88,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -144,6 +146,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -201,6 +204,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001

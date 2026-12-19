@@ -7,7 +7,7 @@ set -euo pipefail
 
 image=$1
 run=nuit-migrate-$$
-trap 'docker rm -f "$run-db" >/dev/null 2>&1; docker network rm "$run" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -f "$run-db" "$run-api" >/dev/null 2>&1; docker network rm "$run" >/dev/null 2>&1 || true' EXIT
 
 sql() { docker exec -i "$run-db" psql -U postgres -Atq -v ON_ERROR_STOP=1 "$@"; }
 migrate() {
@@ -28,9 +28,23 @@ until sql -h localhost -c 'select 1' >/dev/null 2>&1; do
 done
 sql < packages/db/src/migrations/0000_baseline.sql
 
+# What GET /ready answers: ready <status>
+ready() {
+  local deadline=$((SECONDS + 60)) got=
+  until [ "$got" = "$1" ]; do
+    [ $SECONDS -lt $deadline ] || { echo "FAILED: /ready answers «$got», expected $1" >&2; exit 1; }
+    got=$(docker exec "$run-api" node -e 'fetch("http://localhost:3001/ready").then((r) => console.log(r.status), () => {})') || true
+  done
+  echo "/ready answers $1"
+}
+docker run -d --name "$run-api" --network "$run" --user 1001 \
+  -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "$image" >/dev/null
+ready 503
+
 migrate status | expect '"baselineDifferences": []'
 migrate baseline | expect 'Baseline recorded as applied'
 migrate up | expect 'Applied: 0001_jobs'
+ready 200
 migrate status | expect '"pending": []'
 migrate reset-processing | expect 'Reset: {"jobs":0,"tracks":0,"contentSources":0}'
 echo OK

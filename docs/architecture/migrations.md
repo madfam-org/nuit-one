@@ -51,8 +51,20 @@ enclii ops jobs trigger nuit-one-db-baseline --project nuit-one -n nuit-one --ap
 enclii ops jobs trigger nuit-one-db-migrate --project nuit-one -n nuit-one --apply --reason "Apply pending migrations"
 ```
 
-A release that needs a migration is merged after `status` shows that migration applied: the migration goes out
-in an earlier release than the code that depends on it.
+### Order of releases
+
+The migration goes out in an earlier release than the code that depends on it, and the second release is merged after
+`status` shows the migration applied. `GET /ready` on the API answers 200 once the database has the table the code
+needs, so a release that is merged too early does not take over: its pods never become ready and the old ones stay.
+
+When the releases are stacked pull requests:
+
+- **Use a merge commit, not a squash.** The way back below is `git revert -m 1`, which refuses a commit that is not a
+  merge, and after a squash the next pull request conflicts with its own earlier commits.
+- **After each merge, set the next pull request's base to `main`** by hand. Merged branches are kept here, so GitHub does
+  not do it.
+- **Never merge a pull request of the stack into the branch below it.** The first merge to `main` would then carry all of
+  them at once, the code together with the migration it waits for.
 
 ## When `baseline` refuses
 
@@ -75,7 +87,7 @@ An entry that says a table is missing for every table means the database is empt
 
 ## Taking a release back
 
-Revert its merge commit on `main` and let the release workflow build and pin again. Do not revert the pin commit
+Revert its merge commit on `main` (`git revert -m 1 <merge commit>`) and let the release workflow build and pin again. Do not revert the pin commit
 alone: the manifests would stay ahead of the image.
 
 A schema change stays. Nothing earlier than the release reads what it added.
@@ -99,4 +111,6 @@ update content_sources set status = 'error' where status = 'processing';
 ```
 
 An uploaded track can then be processed again, and importing a URL again starts over and brings its waiting
-tracks back. Do not run it while anything is being processed: it cannot tell a running import from an abandoned one.
+tracks back. It refuses while a worker holds a job; a job whose worker is gone is free within two minutes.
+`node dist/migrate.js reset-processing --force` skips that check. Work that a release without the `jobs` table's queue does
+in its own memory cannot be seen: run the command when nobody is processing anything.
