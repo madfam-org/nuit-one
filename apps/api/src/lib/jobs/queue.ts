@@ -20,15 +20,32 @@ export interface EnqueueInput {
   trackId?: string;
 }
 
+const MAX_FREE_RELEASES = 5;
+
+/** The job of this kind that is waiting or running for a track, if any. */
+export async function findActiveJob(db: Queryable, kind: JobKind, trackId: string): Promise<Job | undefined> {
+  return db.query.jobs.findFirst({
+    where: and(eq(jobs.kind, kind), eq(jobs.trackId, trackId), inArray(jobs.state, [...ACTIVE])),
+  });
+}
+
+/** Whether an import of this content is waiting or running. */
+export async function hasActiveImport(db: Queryable, contentSourceId: string): Promise<boolean> {
+  const job = await db.query.jobs.findFirst({
+    where: and(
+      eq(jobs.kind, 'import'),
+      inArray(jobs.state, [...ACTIVE]),
+      eq(sql`${jobs.payload}->>'contentSourceId'`, contentSourceId),
+    ),
+  });
+  return job !== undefined;
+}
+
 /** Add a job. When the track already has an active job of this kind, that one is returned. */
 export async function enqueueJob(db: Queryable, input: EnqueueInput): Promise<Job> {
   const [created] = await db.insert(jobs).values(input).onConflictDoNothing().returning();
   if (created) return created;
-  const active = input.trackId
-    ? await db.query.jobs.findFirst({
-        where: and(eq(jobs.kind, input.kind), eq(jobs.trackId, input.trackId), inArray(jobs.state, [...ACTIVE])),
-      })
-    : undefined;
+  const active = input.trackId ? await findActiveJob(db, input.kind, input.trackId) : undefined;
   // The active job finished between the two statements: its place is free again.
   if (!active) return enqueueJob(db, input);
   return active;
@@ -114,7 +131,10 @@ export async function renewJob(
   return rows.length > 0;
 }
 
-/** Tie a job to the track it created. Returns false when the claim is no longer held. */
+/**
+ * Tie a job to its track. Returns false when the claim is no longer held; otherwise the row stays
+ * locked until the transaction ends, so whatever else it writes is covered by the claim.
+ */
 export async function setJobTrack(tx: Transaction, job: Job, trackId: string): Promise<boolean> {
   const rows = await tx.update(jobs).set({ trackId }).where(heldBy(job)).returning({ id: jobs.id });
   return rows.length > 0;
@@ -124,11 +144,12 @@ async function finish(
   tx: Transaction,
   job: Job,
   values: Partial<typeof jobs.$inferInsert> & { state: 'complete' | 'error' },
+  condition = heldBy(job),
 ): Promise<boolean> {
   const rows = await tx
     .update(jobs)
     .set({ ...values, stage: null, leaseExpiresAt: null, finishedAt: sql`now()`, updatedAt: sql`now()` })
-    .where(heldBy(job))
+    .where(condition)
     .returning({ id: jobs.id });
   return rows.length > 0;
 }
@@ -141,7 +162,16 @@ export function failJob(tx: Transaction, job: Job, error: string): Promise<boole
   return finish(tx, job, { state: 'error', error });
 }
 
-/** Put a job back in the queue without counting the attempt: its worker is shutting down. */
+/** Fail a job that nobody holds; the caller has its row locked. */
+export function failLockedJob(tx: Transaction, job: Job, error: string): Promise<boolean> {
+  return finish(tx, job, { state: 'error', error }, eq(jobs.id, job.id));
+}
+
+/**
+ * Put a job back in the queue: its worker is shutting down. The attempt does not count, so deploys
+ * never use a job up, until it has happened so often that the job itself is the likely reason (an
+ * eviction for filling the disk also begins as a shutdown).
+ */
 export async function releaseJob(db: Database, job: Job): Promise<void> {
   await db
     .update(jobs)
@@ -149,7 +179,8 @@ export async function releaseJob(db: Database, job: Job): Promise<void> {
       state: 'queued',
       stage: null,
       progress: 0,
-      attempts: sql`${jobs.attempts} - 1`,
+      attempts: sql`case when ${jobs.releases} < ${MAX_FREE_RELEASES} then ${jobs.attempts} - 1 else ${jobs.attempts} end`,
+      releases: sql`${jobs.releases} + 1`,
       lockedBy: null,
       leaseExpiresAt: null,
       updatedAt: sql`now()`,
@@ -157,13 +188,20 @@ export async function releaseJob(db: Database, job: Job): Promise<void> {
     .where(heldBy(job));
 }
 
-/** Running jobs that lost their worker and have no attempts left, locked for the caller to fail. */
-export async function lockExhaustedJobs(tx: Transaction): Promise<Job[]> {
-  return tx
+/** An unfinished job that no worker holds and that has no attempts left, locked for the caller to fail. */
+export async function lockExhaustedJob(tx: Transaction): Promise<Job | undefined> {
+  const [job] = await tx
     .select()
     .from(jobs)
-    .where(and(eq(jobs.state, 'running'), lte(jobs.leaseExpiresAt, sql`now()`), gte(jobs.attempts, jobs.maxAttempts)))
+    .where(
+      and(
+        gte(jobs.attempts, jobs.maxAttempts),
+        or(eq(jobs.state, 'queued'), and(eq(jobs.state, 'running'), lte(jobs.leaseExpiresAt, sql`now()`))),
+      ),
+    )
+    .limit(1)
     .for('update', { skipLocked: true });
+  return job;
 }
 
 /** Delete jobs that finished more than `days` ago. */

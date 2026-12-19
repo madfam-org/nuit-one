@@ -28,15 +28,20 @@ function getR2Client(): S3Client {
 
 const bucket = () => process.env.R2_BUCKET_NAME ?? 'nuit-one';
 
-export async function downloadFromR2(key: string, destPath: string): Promise<void> {
+export async function downloadFromR2(key: string, destPath: string, signal?: AbortSignal): Promise<void> {
   const command = new GetObjectCommand({ Bucket: bucket(), Key: key });
-  const response = await getR2Client().send(command);
+  const response = await getR2Client().send(command, { abortSignal: signal });
   if (!response.Body) throw new Error(`Empty response for key: ${key}`);
   const writable = createWriteStream(destPath);
-  await pipeline(response.Body as Readable, writable);
+  await pipeline(response.Body as Readable, writable, { signal });
 }
 
-export async function uploadToR2(key: string, filePath: string, contentType: string): Promise<void> {
+export async function uploadToR2(
+  key: string,
+  filePath: string,
+  contentType: string,
+  signal?: AbortSignal,
+): Promise<void> {
   const stream = createReadStream(filePath);
   const command = new PutObjectCommand({
     Bucket: bucket(),
@@ -44,7 +49,7 @@ export async function uploadToR2(key: string, filePath: string, contentType: str
     Body: stream,
     ContentType: contentType,
   });
-  await getR2Client().send(command);
+  await getR2Client().send(command, { abortSignal: signal });
 }
 
 export async function getDownloadUrl(key: string): Promise<string> {

@@ -10,6 +10,9 @@ on:
       - apps/api/**
       - apps/transcriber/**
       - packages/db/**
+      - packages/shared/**
+      - package.json
+      - pnpm-lock.yaml
       - scripts/smoke-worker-image.sh
 
 concurrency:
@@ -32,5 +35,5 @@ jobs:
         run: docker build --target api -f apps/api/Dockerfile -t nuit-one-api:smoke .
       - name: Sizes
         run: docker images --filter reference='nuit-one-*'
-      - name: Run one job of each kind
+      - name: Run real jobs
         run: scripts/smoke-worker-image.sh nuit-one-worker:smoke

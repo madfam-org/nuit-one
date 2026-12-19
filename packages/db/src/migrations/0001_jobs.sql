@@ -12,6 +12,7 @@ CREATE TABLE "jobs" (
 	"track_id" uuid,
 	"attempts" integer DEFAULT 0 NOT NULL,
 	"max_attempts" integer DEFAULT 3 NOT NULL,
+	"releases" integer DEFAULT 0 NOT NULL,
 	"locked_by" text,
 	"lease_expires_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

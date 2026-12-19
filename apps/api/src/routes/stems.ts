@@ -2,7 +2,7 @@ import { findOwnTrack, schema } from '@nuit-one/db';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { JobPayloads } from '../lib/jobs/handlers.js';
-import { enqueueJob } from '../lib/jobs/queue.js';
+import { enqueueJob, findActiveJob } from '../lib/jobs/queue.js';
 import { getJobStatus } from './jobs.js';
 
 export const stemRoutes = new Hono();
@@ -17,7 +17,10 @@ stemRoutes.post('/split', async (c) => {
   const db = c.get('db');
   const track = await findOwnTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
-  if (track.status !== 'uploaded') {
+  // A track can say `processing` with nothing under way: its job is gone, so it may start again.
+  const stalled =
+    track.status === 'processing' && !track.contentSourceId && !(await findActiveJob(db, 'split', track.id));
+  if (track.status !== 'uploaded' && !stalled) {
     return c.json({ error: `Track not ready for processing (status: ${track.status})` }, 400);
   }
   if (!track.r2Key) return c.json({ error: 'Track has no uploaded file' }, 400);

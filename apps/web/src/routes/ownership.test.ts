@@ -150,6 +150,18 @@ const cases: Case[] = [
 ];
 
 describe('ownership', () => {
+  it.each(
+    cases.filter(([name]) => !name.includes('upload')),
+  )('%s: a workspace mate, and a malformed id', async (_name, module, pick, call) => {
+    const handler = pick(await module());
+    const mate = { ...owner, userId: crypto.randomUUID() };
+    expect(await statusAs(mate, handler, call())).toBe(200);
+    const broken = JSON.parse(
+      JSON.stringify(call()).replaceAll(owner.trackId, 'nope').replaceAll(owner.projectId, 'nope'),
+    );
+    expect(await statusAs(owner, handler, broken)).toBe(404);
+  });
+
   it.each(cases)('%s', async (_name, module, pick, call) => {
     const handler = pick(await module());
     expect(await statusAs(owner, handler, call())).toBe(200);

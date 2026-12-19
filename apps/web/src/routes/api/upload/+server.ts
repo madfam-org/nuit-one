@@ -77,7 +77,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     })
     .returning();
 
-  const r2Key = `tracks/${track?.id}/original/${filename}`;
+  // The last segment of the name, so the key always stays under the track it belongs to.
+  const basename = filename.split(/[/\\]/).pop() ?? '';
+  const r2Key = `tracks/${track?.id}/original/${['', '.', '..'].includes(basename) ? 'audio' : basename}`;
 
   // Update track with R2 key
   await db.update(schema.tracks).set({ r2Key }).where(eq(schema.tracks.id, track?.id));

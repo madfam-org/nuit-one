@@ -104,6 +104,45 @@ describe('worker', () => {
     expect(await read(job)).toMatchObject({ state: 'running', lockedBy: 'worker-c' });
   });
 
+  it('is ready while it runs its first job', async () => {
+    await enqueue();
+    let ready = false;
+    const worker: Worker = workerWith({
+      run: async () => {
+        ready = worker.ready;
+        return {};
+      },
+    });
+    expect(worker.ready).toBe(false);
+    await worker.runOnce();
+    expect(ready).toBe(true);
+  });
+
+  it('leaves a job to be tried again when the database or the storage failed it', async () => {
+    const job = await enqueue();
+    const onFailed = vi.fn();
+    const outage = Object.assign(new Error('server closed the connection'), { code: 'CONNECTION_CLOSED' });
+    await workerWith({ run: () => Promise.reject(outage), onFailed }).runOnce();
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(await read(job)).toMatchObject({ state: 'running', attempts: 1 });
+    await expireLease(job);
+    await workerWith({ run: async () => ({}) }).runOnce();
+    expect(await read(job)).toMatchObject({ state: 'complete', attempts: 2 });
+  });
+
+  it('settles the other lost jobs when one cannot be settled', async () => {
+    const jobs = [await enqueue(), await enqueue()];
+    for (const job of jobs) await db.update(schema.jobs).set({ maxAttempts: 1 }).where(eq(schema.jobs.id, job.id));
+    for (const job of jobs) {
+      await claimJob(db, 'crashed');
+      await expireLease(job);
+    }
+    const onFailed = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('broken'));
+    await expect(workerWith({ run: vi.fn(), onFailed }).runOnce()).rejects.toThrow('broken');
+    const states = await Promise.all(jobs.map(async (job) => (await read(job)).state));
+    expect(states.sort()).toEqual(['error', 'running']);
+  });
+
   it('gives up on a job that keeps killing its worker', async () => {
     const job = await enqueue();
     for (let attempt = 1; attempt <= job.maxAttempts; attempt++) {
@@ -157,6 +196,21 @@ describe('worker', () => {
     });
     await worker.start();
     expect(await read(job)).toMatchObject({ state: 'queued', attempts: 0, lockedBy: null });
+  });
+
+  it('counts the attempt once a job has been returned again and again', async () => {
+    const job = await enqueue();
+    const attempts: number[] = [];
+    for (let round = 0; round < 8; round++) {
+      const claimed = await claimJob(db, 'evicted');
+      if (!claimed) break;
+      attempts.push(claimed.attempts);
+      await releaseJob(db, claimed);
+    }
+    expect(attempts).toEqual([1, 1, 1, 1, 1, 1, 2, 3]);
+    expect(await claimJob(db, 'next')).toBeNull();
+    await workerWith({ run: vi.fn() }).runOnce();
+    expect(await read(job)).toMatchObject({ state: 'error' });
   });
 
   it('waits for a database it cannot read, and recovers', async () => {

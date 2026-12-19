@@ -40,7 +40,7 @@ export async function runTranscription(r2Key: string, hooks: StepHooks = {}): Pr
 
   try {
     report?.('downloading', 0);
-    await downloadFile(r2Key, inputPath);
+    await downloadFile(r2Key, inputPath, signal);
 
     // basic-pitch requires the output directory to exist
     await mkdir(outputDir, { recursive: true });

@@ -22,10 +22,19 @@ interface SnapshotColumn {
   name: string;
   type: string;
   notNull: boolean;
+  primaryKey: boolean;
+  default?: unknown;
+}
+
+interface SnapshotTable {
+  name: string;
+  columns: Record<string, SnapshotColumn>;
+  foreignKeys: Record<string, { columnsFrom: string[]; tableTo: string; onDelete: string }>;
+  uniqueConstraints: Record<string, { columns: string[] }>;
 }
 
 interface Snapshot {
-  tables: Record<string, { name: string; columns: Record<string, SnapshotColumn> }>;
+  tables: Record<string, SnapshotTable>;
 }
 
 // Serialises concurrent runs of this tool against one database. Held by a transaction, not by the
@@ -74,14 +83,64 @@ function normaliseType(type: string): string {
   return type === 'timestamp' ? 'timestamp without time zone' : type;
 }
 
+/** Constraints are compared by what they do; their names may differ between databases. */
+function describeConstraint(kind: string, table: string, columns: string[], target = ''): string {
+  return `${kind} on ${table} (${[...columns].sort().join(', ')})${target}`;
+}
+
+function expectedConstraints(table: SnapshotTable): string[] {
+  const keys = Object.values(table.columns).filter((column) => column.primaryKey);
+  return [
+    describeConstraint(
+      'primary key',
+      table.name,
+      keys.map((column) => column.name),
+    ),
+    ...Object.values(table.uniqueConstraints).map(({ columns }) => describeConstraint('unique', table.name, columns)),
+    ...Object.values(table.foreignKeys).map(({ columnsFrom, tableTo, onDelete }) =>
+      describeConstraint('foreign key', table.name, columnsFrom, ` to ${tableTo}, on delete ${onDelete}`),
+    ),
+  ];
+}
+
+async function readConstraints(sql: postgres.Sql): Promise<Set<string>> {
+  const rows = await sql<
+    { kind: string; table: string; columns: string[]; target: string | null; on_delete: string }[]
+  >`
+    select case c.contype when 'p' then 'primary key' when 'u' then 'unique' else 'foreign key' end as kind,
+           t.relname as table,
+           array(select a.attname::text from pg_attribute a where a.attrelid = t.oid and a.attnum = any(c.conkey)) as columns,
+           f.relname as target,
+           case c.confdeltype when 'c' then 'cascade' when 'n' then 'set null' when 'r' then 'restrict'
+             when 'd' then 'set default' else 'no action' end as on_delete
+    from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    left join pg_class f on f.oid = c.confrelid
+    where n.nspname = 'public' and c.contype in ('p', 'u', 'f')`;
+  return new Set(
+    rows.map((row) =>
+      describeConstraint(
+        row.kind,
+        row.table,
+        row.columns,
+        row.target ? ` to ${row.target}, on delete ${row.on_delete}` : '',
+      ),
+    ),
+  );
+}
+
 async function compareWithBaseline(sql: postgres.Sql, folder: string): Promise<string[]> {
   const snapshot = readJson<Snapshot>(join(folder, 'meta/0000_snapshot.json'));
-  const rows = await sql<{ table_name: string; column_name: string; data_type: string; is_nullable: string }[]>`
-    select table_name, column_name, data_type, is_nullable
+  const rows = await sql<
+    { table_name: string; column_name: string; data_type: string; is_nullable: string; has_default: boolean }[]
+  >`
+    select table_name, column_name, data_type, is_nullable, column_default is not null as has_default
     from information_schema.columns
     where table_schema = 'public'`;
   const actual = new Map(rows.map((row) => [`${row.table_name}.${row.column_name}`, row]));
   const actualTables = new Set(rows.map((row) => row.table_name));
+  const actualConstraints = await readConstraints(sql);
 
   const differences: string[] = [];
   for (const table of Object.values(snapshot.tables)) {
@@ -106,6 +165,12 @@ async function compareWithBaseline(sql: postgres.Sql, folder: string): Promise<s
           `column ${key} is ${found.is_nullable === 'NO' ? 'not null' : 'nullable'}, expected the other`,
         );
       }
+      if (found.has_default !== (column.default !== undefined)) {
+        differences.push(`column ${key} ${found.has_default ? 'has a default, expected none' : 'lacks its default'}`);
+      }
+    }
+    for (const constraint of expectedConstraints(table)) {
+      if (!actualConstraints.has(constraint)) differences.push(`constraint is missing: ${constraint}`);
     }
     for (const row of rows) {
       const key = `${row.table_name}.${row.column_name}`;
@@ -146,9 +211,13 @@ async function locked<T>(sql: postgres.Sql, run: (tx: postgres.Sql) => Promise<T
 
 /** The ledger Drizzle's own migrator creates and reads. */
 async function record(tx: postgres.Sql, file: MigrationFile): Promise<void> {
-  await tx`create schema if not exists drizzle`;
-  await tx`create table if not exists drizzle.__drizzle_migrations (
-    id serial primary key, hash text not null, created_at bigint)`;
+  // Each only when it is absent: `if not exists` still asks for the right to create.
+  const [ledger] = await tx`
+    select to_regnamespace('drizzle') is not null as schema, to_regclass('drizzle.__drizzle_migrations') is not null as table`;
+  if (!ledger?.schema) await tx`create schema drizzle`;
+  if (!ledger?.table) {
+    await tx`create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)`;
+  }
   await tx`insert into drizzle.__drizzle_migrations (hash, created_at) values (${file.hash}, ${file.when})`;
 }
 

@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { isMigrationPending } from './lib/errors.js';
 import { jwtAuth } from './middleware/auth.js';
 import { dbMiddleware } from './middleware/db.js';
 import { adminRoutes } from './routes/admin.js';
@@ -23,6 +24,15 @@ app.use(
     credentials: true,
   }),
 );
+
+app.onError((err, c) => {
+  if (isMigrationPending(err)) {
+    console.error('A database migration is pending:', err.message);
+    return c.json({ error: 'Processing is not available yet. Please try again later.' }, 503);
+  }
+  console.error(err);
+  return c.json({ error: 'Internal server error' }, 500);
+});
 
 // Public routes
 app.route('/health', healthRoutes);

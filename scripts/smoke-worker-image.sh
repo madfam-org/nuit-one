@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the worker image the way production does (uid 1001, no capabilities, the memory limit, a
-# scratch volume) on a network with no way out, and gives it one job of each kind that needs a
-# model. Part-way through the first job the worker is killed; a second one must finish it.
+# scratch volume) on a network with no way out, and gives it a separation of a four-minute piece, a
+# transcription, an analysis and a guitar intake (imports need the network). Part-way through the first job the worker is killed; a second one must finish it.
 #
 #   scripts/smoke-worker-image.sh <image>
 #
@@ -61,12 +61,16 @@ echo "== an original étude in storage"
 docker run --rm --user 0 -v "$run-storage:/storage" -v "$run-work:/work" "$image" sh -c "
   mkdir -p /storage/tracks/$track/original /storage/tracks/$track/stems
   python - <<'PY'
+import numpy as np
 import soundfile
 from nuit_transcriber.synthetic import performance_doc, render_audio
 audio = render_audio(performance_doc())
+song = np.tile(audio, int(np.ceil(240 * 44100 / len(audio))))
+song = np.stack([song, song], axis=1)
+soundfile.write('/storage/tracks/$track/original/song.wav', song, 44100)
 soundfile.write('/storage/tracks/$track/original/etude.wav', audio, 44100)
 soundfile.write('/storage/tracks/$track/stems/bass.wav', audio, 44100)
-print(f'{len(audio) / 44100:.1f} s')
+print(f'song {len(song) / 44100:.0f} s, étude {len(audio) / 44100:.0f} s')
 PY
   chown -R 1001 /storage /work"
 
@@ -83,7 +87,7 @@ sql "insert into projects (id, workspace_id, name, created_by) values ('$project
      insert into stems (id, track_id, stem_type, r2_key, created_by)
        values ('$stem', '$track', 'bass', 'tracks/$track/stems/bass.wav', '$user')" >/dev/null
 original="tracks/$track/original/etude.wav"
-enqueue split "{\"trackId\":\"$track\",\"r2Key\":\"$original\"}"
+enqueue split "{\"trackId\":\"$track\",\"r2Key\":\"tracks/$track/original/song.wav\"}"
 
 echo "== the first worker dies part-way through a separation"
 worker "$run-first"
@@ -95,7 +99,7 @@ enqueue transcribe "{\"stemId\":\"$stem\",\"r2Key\":\"tracks/$track/stems/bass.w
 enqueue analysis "{\"trackId\":\"$track\",\"r2Key\":\"$original\"}"
 enqueue guitar "{\"sourceUrl\":null,\"r2Key\":\"$original\",\"prefix\":\"tracks/$track/guitar\"}"
 worker "$run-second"
-wait_for 900 0 "select count(*) from jobs where state in ('queued', 'running')"
+wait_for 1800 0 "select count(*) from jobs where state in ('queued', 'running')"
 
 echo "== results"
 sql "select kind, state, attempts, extract(epoch from finished_at - started_at)::int || ' s', error from jobs order by created_at"

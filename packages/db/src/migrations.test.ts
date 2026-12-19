@@ -69,15 +69,42 @@ describe.skipIf(!server)('migration tool', () => {
     await sql`alter table tracks drop column sort_order`;
     await sql`alter table projects alter column name drop not null`;
     await sql`drop table catalog_tracks`;
+    await sql`alter table workspace_members drop constraint workspace_members_workspace_id_user_id_unique`;
+    await sql`alter table stems drop constraint stems_track_id_tracks_id_fk`;
+    await sql`alter table stems add foreign key (track_id) references tracks (id)`;
+    await sql`alter table tracks alter column id drop default`;
 
-    await expect(markBaseline(sql, migrationsFolder)).rejects.toThrow(
-      /table catalog_tracks is missing[\s\S]*column projects\.name is nullable[\s\S]*column tracks\.sort_order is missing/,
-    );
+    const { baselineDifferences } = await migrationStatus(sql, migrationsFolder);
+    expect(baselineDifferences.sort()).toEqual([
+      'column projects.name is nullable, expected the other',
+      'column tracks.id lacks its default',
+      'column tracks.sort_order is missing',
+      'constraint is missing: foreign key on stems (track_id) to tracks, on delete cascade',
+      'constraint is missing: unique on workspace_members (user_id, workspace_id)',
+      'table catalog_tracks is missing',
+    ]);
+    await expect(markBaseline(sql, migrationsFolder)).rejects.toThrow('nothing was recorded');
     expect((await migrationStatus(sql, migrationsFolder)).applied).toEqual([]);
   });
 
   it('refuses to record the baseline on an empty database', async () => {
     await expect(markBaseline(sql, migrationsFolder)).rejects.toThrow('is missing');
+  });
+
+  it('records the baseline for a role that may not create schemas, once the ledger is there', async () => {
+    await createUnrecorded();
+    await sql`create schema drizzle`;
+    await sql`create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)`;
+    const role = `nuit_test_role_${crypto.randomUUID().slice(0, 8)}`;
+    await sql.unsafe(`create role ${role};
+      grant usage on schema drizzle to ${role}; grant all on all tables in schema drizzle to ${role};
+      grant all on all sequences in schema drizzle to ${role}; grant select on all tables in schema public to ${role}`);
+    try {
+      await sql.unsafe(`set role ${role}`);
+      expect(await markBaseline(sql, migrationsFolder)).toBe(true);
+    } finally {
+      await sql.unsafe(`reset role; drop owned by ${role}; drop role ${role}`);
+    }
   });
 
   it('applies all pending migrations or none', async () => {

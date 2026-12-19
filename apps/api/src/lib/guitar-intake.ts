@@ -111,7 +111,7 @@ export async function runGuitarIntake(source: string, prefix: string, hooks: Ste
       );
       if (!exists) continue;
       const key = `${prefix}/${file}`;
-      await uploadFile(key, path, contentType);
+      await uploadFile(key, path, contentType, signal);
       keys.push(key);
     }
     if (!keys.includes(`${prefix}/performance.json`)) {

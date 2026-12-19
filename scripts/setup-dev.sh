@@ -68,8 +68,11 @@ pnpm install
 # 7. DB schema
 echo ""
 echo "--- Applying DB migrations ---"
-DATABASE_URL=postgresql://nuitone:nuitone@localhost:5432/nuitone pnpm db:migrate ||
-  echo "If this database was made with db:push, run once: pnpm --filter @nuit-one/db migrate:baseline"
+DATABASE_URL=postgresql://nuitone:nuitone@localhost:5432/nuitone pnpm db:migrate || {
+  echo "The migrations were not applied. If this database is older than the migrations (made with db:push),"
+  echo "record its schema once with: pnpm --filter @nuit-one/db migrate:baseline, then run this script again."
+  exit 1
+}
 
 echo ""
 echo "=== Setup complete! ==="

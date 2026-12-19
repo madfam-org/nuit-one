@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import type { JobKind, Transaction } from '@nuit-one/db';
 import { schema } from '@nuit-one/db';
 import type { ChordEvent, NoteEvent } from '@nuit-one/shared';
@@ -34,6 +34,7 @@ const split: JobHandler = {
     const stems = await runDemucs(r2Key, `tracks/${trackId}`, { signal, report });
     return {
       commit: async (tx) => {
+        await tx.delete(schema.stems).where(and(eq(schema.stems.trackId, trackId), eq(schema.stems.source, 'demucs')));
         await tx.insert(schema.stems).values(stems.map((stem) => separatedStem(stem, trackId, job.userId)));
         await tx.update(schema.tracks).set({ status: 'ready' }).where(eq(schema.tracks.id, trackId));
       },
@@ -77,7 +78,7 @@ const analysis: JobHandler = {
     try {
       const inputPath = join(workDir, 'input.wav');
       report('downloading', 0.1);
-      await downloadFile(r2Key, inputPath);
+      await downloadFile(r2Key, inputPath, signal);
       report('processing', 0.3);
       const [samples, sampleRate] = parseWav(await readFile(inputPath));
       const found = await analyzeAudio(samples, sampleRate, signal);
@@ -115,7 +116,7 @@ const guitar: JobHandler = {
         // an uploaded file: fetch it locally (audio only; fingering then relies on audio)
         report('downloading', 0.02);
         source = join(workDir, `source${extname(r2Key) || '.wav'}`);
-        await downloadFile(r2Key, source);
+        await downloadFile(r2Key, source, signal);
       }
       if (!source) throw new Error('Track has no media to transcribe');
       return { result: { keys: await runGuitarIntake(source, prefix, { signal, report }) } };
@@ -128,7 +129,7 @@ const guitar: JobHandler = {
 /** Download a URL's audio, separate it and transcribe every stem. */
 const importMedia: JobHandler = {
   async run(context) {
-    const { db, job, signal, report } = context;
+    const { job, signal, report } = context;
     const { url, contentSourceId } = payloadOf(job, 'import');
     const prefix = `content/${contentSourceId}`;
 
@@ -137,11 +138,10 @@ const importMedia: JobHandler = {
     try {
       const safeTitle = media.title.replace(/[/\\:*?"<>|]/g, '_').slice(0, 200);
       const r2Key = `${prefix}/original/${safeTitle}.wav`;
-      const trackId = await recordImportedTrack(context, contentSourceId, media, `${safeTitle}.wav`);
+      const trackId = await recordImportedTrack(context, contentSourceId, media, r2Key);
 
       report('uploading', 0.2);
-      await uploadFile(r2Key, media.filePath, 'audio/wav');
-      await db.update(schema.tracks).set({ r2Key, status: 'processing' }).where(eq(schema.tracks.id, trackId));
+      await uploadFile(r2Key, media.filePath, 'audio/wav', signal);
 
       const stems = await runDemucs(r2Key, prefix, { signal, report: band(report, 0.22, 0.85) });
 
@@ -174,7 +174,7 @@ const importMedia: JobHandler = {
             .update(schema.contentSources)
             .set({ status: 'ready' })
             .where(eq(schema.contentSources.id, contentSourceId));
-          await tx.update(schema.tracks).set({ status: 'ready' }).where(waitingTracks(contentSourceId));
+          await tx.update(schema.tracks).set({ status: 'ready' }).where(unplayableTracks(contentSourceId));
         },
       };
     } finally {
@@ -191,11 +191,19 @@ const importMedia: JobHandler = {
   },
 };
 
-/** Tracks that play this content and were waiting for it. */
+/** Tracks that play this content and are waiting for it. */
 function waitingTracks(contentSourceId: string) {
   return and(
     eq(schema.tracks.contentSourceId, contentSourceId),
     inArray(schema.tracks.status, ['uploaded', 'processing']),
+  );
+}
+
+/** Those, and the ones an earlier failure or the content's expiry left without it. */
+function unplayableTracks(contentSourceId: string) {
+  return and(
+    eq(schema.tracks.contentSourceId, contentSourceId),
+    inArray(schema.tracks.status, ['uploaded', 'processing', 'error', 'needs_parts']),
   );
 }
 
@@ -210,14 +218,28 @@ function separatedStem(stem: StemResult, trackId: string, createdBy: string): ty
   };
 }
 
-/** The import's track. A repeated attempt finds the one the first attempt created. */
+/**
+ * The import's track: the one an earlier attempt or an earlier import left without its content, else
+ * a new one. All of it is written under the claim, or not at all.
+ */
 async function recordImportedTrack(
   { db, job }: JobContext,
   contentSourceId: string,
   media: MediaResult,
-  originalFilename: string,
+  r2Key: string,
 ): Promise<string> {
-  return db.transaction(async (tx: Transaction) => {
+  const values = {
+    title: media.title,
+    status: 'processing',
+    r2Key,
+    originalFilename: basename(r2Key),
+    fileSizeBytes: media.fileSizeBytes,
+    contentType: 'audio/wav',
+    contentSourceId,
+  } as const;
+  return db.transaction(async (tx) => {
+    const trackId = job.trackId ?? (await findTrackToRevive(tx, job, contentSourceId)) ?? crypto.randomUUID();
+    if (!(await setJobTrack(tx, job, trackId))) throw new Error('Another worker holds this job');
     await tx
       .update(schema.contentSources)
       .set({
@@ -229,27 +251,32 @@ async function recordImportedTrack(
         durationSeconds: media.durationSeconds,
       })
       .where(eq(schema.contentSources.id, contentSourceId));
-    if (job.trackId) return job.trackId;
 
-    const project = await getOrCreateProject(tx, job.workspaceId, job.userId);
-    const [track] = await tx
-      .insert(schema.tracks)
-      .values({
+    const revived = await tx
+      .update(schema.tracks)
+      .set(values)
+      .where(eq(schema.tracks.id, trackId))
+      .returning({ id: schema.tracks.id });
+    if (revived.length === 0) {
+      const project = await getOrCreateProject(tx, job.workspaceId, job.userId);
+      await tx.insert(schema.tracks).values({
+        ...values,
+        id: trackId,
         projectId: project.id,
         userId: job.userId,
-        title: media.title,
         instrument: 'full_mix',
-        status: 'uploaded',
-        originalFilename,
-        fileSizeBytes: media.fileSizeBytes,
-        contentType: 'audio/wav',
-        contentSourceId,
-      })
-      .returning({ id: schema.tracks.id });
-    if (!track) throw new Error('The track was not created');
-    if (!(await setJobTrack(tx, job, track.id))) throw new Error('Another worker holds this job');
-    return track.id;
+      });
+    }
+    return trackId;
   });
+}
+
+async function findTrackToRevive(tx: Transaction, job: Job, contentSourceId: string): Promise<string | undefined> {
+  const track = await tx.query.tracks.findFirst({
+    where: and(unplayableTracks(contentSourceId), eq(schema.tracks.userId, job.userId)),
+    orderBy: schema.tracks.createdAt,
+  });
+  return track?.id;
 }
 
 export const jobHandlers: Record<JobKind, JobHandler> = { import: importMedia, split, transcribe, analysis, guitar };

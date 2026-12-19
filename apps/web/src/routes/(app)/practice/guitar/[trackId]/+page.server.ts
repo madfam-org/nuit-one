@@ -1,6 +1,7 @@
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
+import { requireTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
@@ -10,13 +11,7 @@ function audioUrlFor(r2Key: string): string {
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  if (!locals.userId) throw error(401, 'Unauthorized');
-
-  const track = await db.query.tracks.findFirst({
-    where: and(eq(schema.tracks.id, params.trackId), eq(schema.tracks.userId, locals.userId)),
-  });
-
-  if (!track) throw error(404, 'Track not found');
+  const track = await requireTrack(locals, params.trackId);
 
   const summary = { id: track.id, title: track.title };
 

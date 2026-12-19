@@ -1,8 +1,8 @@
 import { schema } from '@nuit-one/db';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { JobPayloads } from '../lib/jobs/handlers.js';
-import { enqueueJob } from '../lib/jobs/queue.js';
+import { enqueueJob, hasActiveImport } from '../lib/jobs/queue.js';
 import { getOrCreateProject } from '../lib/projects.js';
 import { normalizeUrl } from '../lib/url-normalizer.js';
 
@@ -27,79 +27,12 @@ importRoutes.post('/youtube', async (c) => {
   // Normalize URL for dedup
   const { normalizedUrl, sourceType, sourceId } = normalizeUrl(url);
 
-  // Check for existing content in this workspace
-  const existing = await db.query.contentSources.findFirst({
-    where: and(
-      eq(schema.contentSources.workspaceId, workspaceId),
-      eq(schema.contentSources.normalizedUrl, normalizedUrl),
-    ),
-  });
-
-  if (existing) {
-    if (existing.status === 'ready') {
-      // Dedup hit — create a track reference pointing to existing content
-      const project = await getOrCreateProject(db, workspaceId, auth.userId);
-
-      const [track] = await db
-        .insert(schema.tracks)
-        .values({
-          projectId: project.id,
-          userId: auth.userId,
-          title: existing.title,
-          instrument: 'full_mix',
-          status: 'ready',
-          contentSourceId: existing.id,
-        })
-        .returning();
-
-      // Update last accessed timestamp
-      await db
-        .update(schema.contentSources)
-        .set({ lastAccessedAt: new Date() })
-        .where(eq(schema.contentSources.id, existing.id));
-
-      return c.json({ trackId: track!.id, cached: true });
-    }
-
-    if (existing.status === 'processing') {
-      // Already being processed — create track reference, return pending
-      const project = await getOrCreateProject(db, workspaceId, auth.userId);
-
-      await db.insert(schema.tracks).values({
-        projectId: project.id,
-        userId: auth.userId,
-        title: existing.title,
-        instrument: 'full_mix',
-        status: 'processing',
-        contentSourceId: existing.id,
-      });
-
-      return c.json({ trackId: 'pending', processing: true, contentSourceId: existing.id });
-    }
-
-    // Status is 'error' or 'expired' — re-process below
-  }
-
-  // The content source and its job are written together: content marked `processing` always has a job.
-  const job = await db.transaction(async (tx) => {
-    let contentSourceId = existing?.id;
-    if (contentSourceId) {
-      const restarted = await tx
-        .update(schema.contentSources)
-        .set({ status: 'processing' })
-        .where(
-          and(
-            eq(schema.contentSources.id, contentSourceId),
-            inArray(schema.contentSources.status, ['error', 'expired']),
-          ),
-        )
-        .returning({ id: schema.contentSources.id });
-      // Someone else asked for it a moment ago.
-      if (restarted.length === 0) return null;
-    } else {
-      contentSourceId = crypto.randomUUID();
-      await tx.insert(schema.contentSources).values({
-        id: contentSourceId,
+  const newId = crypto.randomUUID();
+  const answer = await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.contentSources)
+      .values({
+        id: newId,
         workspaceId,
         normalizedUrl,
         sourceType,
@@ -107,14 +40,50 @@ importRoutes.post('/youtube', async (c) => {
         originalUrl: url,
         title: 'Processing...',
         importedBy: auth.userId,
-        r2KeyPrefix: `content/${contentSourceId}`,
+        r2KeyPrefix: `content/${newId}`,
         status: 'processing',
+      })
+      .onConflictDoNothing();
+
+    // The workspace's content for this URL, locked: an import that is finishing waits for this
+    // answer, so a track added here is never missed.
+    const [source] = await tx
+      .select()
+      .from(schema.contentSources)
+      .where(
+        and(eq(schema.contentSources.workspaceId, workspaceId), eq(schema.contentSources.normalizedUrl, normalizedUrl)),
+      )
+      .for('update');
+    if (!source) throw new Error('The content source was not created');
+
+    const ready = source.status === 'ready';
+    if (ready || (source.status === 'processing' && (await hasActiveImport(tx, source.id)))) {
+      // Dedup hit — add a track that plays the existing content, now or when its import ends
+      const project = await getOrCreateProject(tx, workspaceId, auth.userId);
+      const trackId = crypto.randomUUID();
+      await tx.insert(schema.tracks).values({
+        id: trackId,
+        projectId: project.id,
+        userId: auth.userId,
+        title: source.title,
+        instrument: 'full_mix',
+        status: ready ? 'ready' : 'processing',
+        contentSourceId: source.id,
       });
+      if (!ready) return { trackId: 'pending', processing: true, contentSourceId: source.id };
+      await tx
+        .update(schema.contentSources)
+        .set({ lastAccessedAt: new Date() })
+        .where(eq(schema.contentSources.id, source.id));
+      return { trackId, cached: true };
     }
-    const payload: JobPayloads['import'] = { url, contentSourceId };
-    return enqueueJob(tx, { kind: 'import', payload, workspaceId, userId: auth.userId });
+
+    // New, failed or expired content, or an import whose job is gone: (re)start it
+    await tx.update(schema.contentSources).set({ status: 'processing' }).where(eq(schema.contentSources.id, source.id));
+    const payload: JobPayloads['import'] = { url, contentSourceId: source.id };
+    const job = await enqueueJob(tx, { kind: 'import', payload, workspaceId, userId: auth.userId });
+    return { jobId: job.id };
   });
 
-  if (!job) return c.json({ trackId: 'pending', processing: true, contentSourceId: existing?.id });
-  return c.json({ jobId: job.id });
+  return c.json(answer);
 });

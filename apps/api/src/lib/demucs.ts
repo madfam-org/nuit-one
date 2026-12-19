@@ -28,7 +28,7 @@ export async function runDemucs(r2Key: string, keyPrefix: string, hooks: StepHoo
 
   try {
     report?.('downloading', 0);
-    await downloadFile(r2Key, inputPath);
+    await downloadFile(r2Key, inputPath, signal);
 
     // 4-stem separation (vocals, drums, bass, other)
     report?.('processing', 0.1);
@@ -61,7 +61,7 @@ export async function runDemucs(r2Key: string, keyPrefix: string, hooks: StepHoo
       const filePath = join(stemDir, file);
       const r2StemKey = `${keyPrefix}/stems/${stemType}.wav`;
 
-      await uploadFile(r2StemKey, filePath, 'audio/wav');
+      await uploadFile(r2StemKey, filePath, 'audio/wav', signal);
       const fileInfo = await stat(filePath);
 
       results.push({

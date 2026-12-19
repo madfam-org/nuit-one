@@ -34,6 +34,8 @@ export const jobs = pgTable(
     trackId: uuid('track_id'),
     attempts: integer('attempts').notNull().default(0),
     maxAttempts: integer('max_attempts').notNull().default(3),
+    // Times a worker that was shutting down handed the job back.
+    releases: integer('releases').notNull().default(0),
     lockedBy: text('locked_by'),
     leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

@@ -51,8 +51,35 @@ describe('POST /youtube', () => {
     expect(await (await app.post('/youtube', { url })).json()).toMatchObject({ processing: true });
     expect(await db.query.jobs.findMany({ where: eq(schema.jobs.kind, 'import') })).toHaveLength(1);
 
+    // ...but the asker gets a track that will play it
+    const waiting = () => db.query.tracks.findMany({ where: eq(schema.tracks.contentSourceId, source?.id as string) });
+    expect((await waiting()).map((track) => track.status)).toEqual(['processing']);
+
     await db.update(schema.contentSources).set({ status: 'error' });
     expect((await (await app.post('/youtube', { url })).json()).jobId).toBeDefined();
     expect(await db.query.jobs.findMany({ where: eq(schema.jobs.kind, 'import') })).toHaveLength(2);
+  });
+
+  it('starts again when the content says processing and no job is behind it', async () => {
+    const app = createTestApp(importRoutes, db, await seedTenant(db));
+    const { jobId } = await (await app.post('/youtube', { url })).json();
+    await db.delete(schema.jobs).where(eq(schema.jobs.id, jobId));
+    expect((await (await app.post('/youtube', { url })).json()).jobId).toBeDefined();
+  });
+
+  it('answers a track at once for content that is ready', async () => {
+    const tenant = await seedTenant(db);
+    const app = createTestApp(importRoutes, db, tenant);
+    await app.post('/youtube', { url });
+    await db
+      .update(schema.contentSources)
+      .set({ status: 'ready' })
+      .where(eq(schema.contentSources.workspaceId, tenant.workspaceId));
+    const answer = await (await app.post('/youtube', { url })).json();
+    expect(answer).toEqual({ cached: true, trackId: expect.any(String) });
+    expect(await db.query.tracks.findFirst({ where: eq(schema.tracks.id, answer.trackId) })).toMatchObject({
+      status: 'ready',
+      userId: tenant.userId,
+    });
   });
 });

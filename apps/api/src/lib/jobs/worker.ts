@@ -1,12 +1,14 @@
-import type { Database, JobKind, JobStage, Transaction } from '@nuit-one/db';
+import type { Database, JobKind, JobStage } from '@nuit-one/db';
+import { isConnectionFault } from '../errors.js';
 import {
   claimJob,
   completeJob,
   deleteFinishedJobs,
   failJob,
+  failLockedJob,
   type Job,
   LEASE_SECONDS,
-  lockExhaustedJobs,
+  lockExhaustedJob,
   releaseJob,
   renewJob,
 } from './queue.js';
@@ -62,7 +64,6 @@ export class Worker {
       let worked = false;
       try {
         worked = await this.runOnce();
-        this.ready = true;
       } catch (err) {
         this.ready = false;
         console.error('[worker] the job queue is not reachable:', err instanceof Error ? err.message : err);
@@ -81,6 +82,8 @@ export class Worker {
     await this.failExhausted();
     await this.cleanUp();
     const job = await claimJob(this.db, this.workerId);
+    // The queue answered. A job may now run for a long time, and the worker is ready all along.
+    this.ready = true;
     if (!job) return false;
     await this.run(job);
     return true;
@@ -104,14 +107,17 @@ export class Worker {
         if (await renewJob(this.db, job, progress)) renewedAt = Date.now();
         else lost.abort(new LeaseLostError('Another worker holds this job'));
       } catch (err) {
-        // Keep working through a short outage, but never past the point where the lease has lapsed.
-        if (Date.now() - renewedAt > LEASE_SECONDS * 1000) lost.abort(new LeaseLostError('The lease lapsed'));
         console.error(`[worker] could not renew ${job.id}:`, err instanceof Error ? err.message : err);
       } finally {
         renewing = false;
       }
     };
-    const timer = setInterval(() => void renew(), this.renewMs);
+    const timer = setInterval(() => {
+      // Work goes on through a short outage, but never past the point where the lease has lapsed,
+      // not even when a renewal is still waiting for its answer.
+      if (Date.now() - renewedAt > LEASE_SECONDS * 1000) lost.abort(new LeaseLostError('The lease lapsed'));
+      else void renew();
+    }, this.renewMs);
 
     try {
       const outcome = await handler.run({
@@ -150,25 +156,33 @@ export class Worker {
       return;
     }
     console.error(`[worker] ${job.kind} ${job.id} failed:`, reason);
+    if (isConnectionFault(reason)) {
+      // Not the job's fault. Its lease runs out in a moment and it is claimed again, as an attempt.
+      console.warn(`[worker] ${job.kind} ${job.id} will be tried again`);
+      return;
+    }
     const timedOut = reason instanceof DOMException && reason.name === 'TimeoutError';
     await this.fail(job, timedOut ? 'The job took too long' : reason instanceof Error ? reason.message : 'Job failed');
   }
 
   private async fail(job: Job, message: string): Promise<void> {
-    await this.db.transaction((tx) => this.failIn(tx, job, message));
-  }
-
-  private async failIn(tx: Transaction, job: Job, message: string): Promise<void> {
-    if (await failJob(tx, job, message)) await this.handlers[job.kind].onFailed?.(tx, job);
+    await this.db.transaction(async (tx) => {
+      if (await failJob(tx, job, message)) await this.handlers[job.kind]?.onFailed?.(tx, job);
+    });
   }
 
   private async failExhausted(): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      for (const job of await lockExhaustedJobs(tx)) {
-        console.error(`[worker] ${job.kind} ${job.id} stopped its worker ${job.attempts} times`);
-        await this.failIn(tx, job, 'Processing stopped unexpectedly. Please try again.');
-      }
-    });
+    // Each in its own transaction, so one that cannot be settled does not hold back the others.
+    const failNext = () =>
+      this.db.transaction(async (tx) => {
+        const job = await lockExhaustedJob(tx);
+        if (!job) return false;
+        console.error(`[worker] ${job.kind} ${job.id} lost its worker ${job.attempts} times`);
+        await failLockedJob(tx, job, 'Processing stopped unexpectedly. Please try again.');
+        await this.handlers[job.kind]?.onFailed?.(tx, job);
+        return true;
+      });
+    while (await failNext());
   }
 
   private async cleanUp(): Promise<void> {

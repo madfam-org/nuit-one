@@ -203,12 +203,28 @@ describe('import', () => {
     const job = await importJob();
     await runJobs();
     expect(await source()).toMatchObject({ status: 'ready', title: 'Original étude' });
-    expect((await tracks()).map((track) => track.status)).toEqual(['ready', 'ready']);
+    // The importer already had a track waiting for this content: it is used, not doubled.
+    expect((await tracks()).map((track) => track.status)).toEqual(['ready']);
     const done = await readJob(job.id);
     expect(done).toMatchObject({ state: 'complete', result: { trackId: done?.trackId } });
     const stems = await db.query.stems.findMany({ where: eq(schema.stems.contentSourceId, contentSourceId) });
     expect(stems).toHaveLength(4);
     expect(stems.every((stem) => Array.isArray(stem.midiData) && stem.trackId === done?.trackId)).toBe(true);
+  });
+
+  it('brings every track back when a new import succeeds after a failed one', async () => {
+    const mate = await seedTenant(db, { contentSourceId, status: 'processing' });
+    await importJob();
+    await writeFile(join(root, 'fail-demucs'), '');
+    await runJobs();
+    expect((await tracks()).map((track) => track.status)).toEqual(['error', 'error']);
+
+    await rm(join(root, 'fail-demucs'));
+    await importJob();
+    await runJobs();
+    const after = await tracks();
+    expect(after.map((track) => track.status)).toEqual(['ready', 'ready']);
+    expect(after.map((track) => track.userId).sort()).toEqual([mate.userId, owner.userId].sort());
   });
 
   it('keeps one track and one set of stems when it has to start over', async () => {

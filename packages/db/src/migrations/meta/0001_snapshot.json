@@ -1,5 +1,5 @@
 {
-  "id": "4cdcbe6c-fa13-4ed5-9814-df8dd174edca",
+  "id": "a0c3ac82-fffa-4eab-a581-c38e57f13847",
   "prevId": "a98f4577-06b4-4559-ae21-fda2f3f4b258",
   "version": "7",
   "dialect": "postgresql",
@@ -386,6 +386,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 3
+        },
+        "releases": {
+          "name": "releases",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "locked_by": {
           "name": "locked_by",

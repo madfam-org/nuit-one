@@ -61,6 +61,15 @@ describe('POST /split', () => {
   });
 });
 
+describe('POST /split on a track left at processing', () => {
+  it('starts again when no job is behind it', async () => {
+    await db.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, owner.trackId));
+    const app = createTestApp(stemRoutes, db, owner);
+    expect((await app.post('/split', { trackId: owner.trackId })).status).toBe(200);
+    expect((await app.post('/split', { trackId: owner.trackId })).status).toBe(400);
+  });
+});
+
 describe('POST /transcribe', () => {
   it('requires a trackId', async () => {
     const res = await createTestApp(stemRoutes, db, owner).post('/transcribe');
