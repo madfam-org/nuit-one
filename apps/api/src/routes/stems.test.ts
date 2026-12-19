@@ -97,6 +97,18 @@ describe('POST /transcribe', () => {
   });
 });
 
+describe('a workspace mate', () => {
+  it("cannot process somebody else's track, nor poll their job", async () => {
+    const mate = createTestApp(stemRoutes, db, { userId: crypto.randomUUID(), workspaceId: owner.workspaceId });
+    expect((await mate.post('/split', { trackId: owner.trackId })).status).toBe(404);
+    expect((await mate.post('/transcribe', { trackId: owner.trackId })).status).toBe(404);
+    const { jobId } = await (
+      await createTestApp(stemRoutes, db, owner).post('/split', { trackId: owner.trackId })
+    ).json();
+    expect((await mate.get(`/jobs/${jobId}`)).status).toBe(404);
+  });
+});
+
 describe('GET /jobs/:jobId', () => {
   it.each([unknownId, 'nonexistent-job-id'])('answers 404 for job %s', async (id) => {
     const res = await createTestApp(stemRoutes, db, owner).get(`/jobs/${id}`);

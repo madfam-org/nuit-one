@@ -32,6 +32,8 @@ export interface JobOutcome {
  * must be safe to repeat: storage keys are fixed per job, and rows are written in `commit`.
  */
 export interface JobHandler {
+  /** What people are told when it fails. The cause goes to the log, not to them. */
+  failure: string;
   run(context: JobContext): Promise<JobOutcome>;
   /** Writes what the job's failure means for its track or content. Same transaction as the state. */
   onFailed?(tx: Transaction, job: Job): Promise<void>;

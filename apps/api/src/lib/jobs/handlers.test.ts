@@ -18,12 +18,12 @@ let runJobs: () => Promise<void>;
 
 const DEMUCS = `#!/bin/sh
 # demucs -n htdemucs -o OUT INPUT
-[ -f "$FAIL_DEMUCS" ] && { echo "out of memory" >&2; exit 1; }
+[ -f "$(dirname "$0")/../fail-demucs" ] && { echo "out of memory" >&2; exit 1; }
 dir="$4/htdemucs/input"; mkdir -p "$dir"
 printf ' 50%%|#####     |\\r100%%|##########|\\n' >&2
 for stem in vocals drums bass other; do cp "$5" "$dir/$stem.wav"; done`;
 const BASIC_PITCH = `#!/bin/sh
-[ -f "$FAIL_BASIC_PITCH" ] && exit 1
+[ -f "$(dirname "$0")/../fail-basic-pitch" ] && exit 1
 # basic-pitch --save-note-events OUT INPUT
 printf 'start_time_s,end_time_s,pitch_midi,velocity,pitch_bend\\n0.5,1.0,40,90\\n' > "$2/input_basic_pitch.csv"`;
 const YT_DLP = `#!/bin/sh
@@ -47,8 +47,6 @@ beforeAll(async () => {
   }
   vi.stubEnv('PATH', [join(root, 'bin'), process.env.PATH].join(delimiter));
   vi.stubEnv('TMPDIR', join(root, 'tmp'));
-  vi.stubEnv('FAIL_DEMUCS', join(root, 'fail-demucs'));
-  vi.stubEnv('FAIL_BASIC_PITCH', join(root, 'fail-basic-pitch'));
   vi.stubEnv('STORAGE_MODE', 'local');
   vi.stubEnv('LOCAL_STORAGE_PATH', join(root, 'storage'));
 
@@ -135,10 +133,12 @@ describe('split', () => {
     await writeFile(join(root, 'fail-demucs'), '');
     const job = await split();
     await runJobs();
-    expect(await readJob(job.id)).toMatchObject({
-      state: 'error',
-      error: 'demucs exited with code 1: out of memory',
-    });
+    // The person is told it failed; the tool's own words go to the log.
+    expect(await readJob(job.id)).toMatchObject({ state: 'error', error: 'Processing failed' });
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('failed'),
+      expect.objectContaining({ message: 'demucs exited with code 1: out of memory' }),
+    );
     expect((await readTrack(owner.trackId))?.status).toBe('error');
     expect(await readdir(join(root, 'tmp'))).toEqual([]);
   });

@@ -10,8 +10,7 @@ import { uploadFile } from './storage.js';
  * file and stores its outputs next to the track's content.
  *
  * The engine runs in the worker and is optional per deployment. `NUIT_TRANSCRIBER_BIN` names the
- * executable (default: `nuit-transcribe` on PATH). Where intake is not offered, the endpoint answers
- * 503 rather than queueing a job nobody can run.
+ * executable and is off when unset: the endpoint then answers 503 and queues nothing.
  */
 
 export const GUITAR_OUTPUTS = [
@@ -25,25 +24,12 @@ export function transcriberBin(): string {
   return process.env.NUIT_TRANSCRIBER_BIN || 'nuit-transcribe';
 }
 
-let engineOnPath: Promise<boolean> | null = null;
-
 /**
- * Whether this deployment offers guitar intake. `NUIT_TRANSCRIBER_BIN` is the switch: setting it on
- * the API says the workers have the engine. Without it, intake is offered only where the engine runs
- * on this very machine (checked once per process with `--version`), which is a developer's set-up.
+ * Whether this deployment offers guitar intake. `NUIT_TRANSCRIBER_BIN` is the switch, set on whatever
+ * serves the API: the production image always carries the engine, so finding it proves nothing.
  */
-export function guitarIntakeAvailable(): Promise<boolean> {
-  if (process.env.NUIT_TRANSCRIBER_BIN) return Promise.resolve(true);
-  engineOnPath ??= runProcess(transcriberBin(), ['--version'], { signal: AbortSignal.timeout(15_000) }).then(
-    () => true,
-    () => false,
-  );
-  return engineOnPath;
-}
-
-/** Test hook: forget the cached availability check. */
-export function resetGuitarIntakeAvailability(): void {
-  engineOnPath = null;
+export function guitarIntakeAvailable(): boolean {
+  return !!process.env.NUIT_TRANSCRIBER_BIN;
 }
 
 /** Storage prefix for a track's guitar outputs: next to imported content, else under the track. */

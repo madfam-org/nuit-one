@@ -1,14 +1,14 @@
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { requireTrack } from '$lib/server/access.js';
+import { requireWorkspaceTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
   if (!locals.userId) throw error(401, 'Unauthorized');
   const userId = locals.userId;
-  const track = await requireTrack(locals, params.id);
+  const track = await requireWorkspaceTrack(locals, params.id);
 
   // Personal performances
   const performances = await db

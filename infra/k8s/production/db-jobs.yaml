@@ -1,7 +1,64 @@
-# Schema changes, run by hand. Both are suspended and never start on their own; an operator
-# triggers one with `enclii ops jobs trigger`. They run from the API image of the current release,
-# which carries the migrations that release needs. See docs/architecture/jobs-and-migrations.md.
+# Schema changes, run by hand. All are suspended and never start on their own; an operator triggers
+# one with `enclii ops jobs trigger`. They run from the API image of the current release, which
+# carries the migrations that release needs. See docs/architecture/migrations.md.
 
+# Read only: what is applied, what is pending, and how the schema compares with the baseline.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nuit-one-db-status
+  namespace: nuit-one
+  labels:
+    app: nuit-one-db-status
+    app.kubernetes.io/name: nuit-one-db-status
+    app.kubernetes.io/part-of: nuit-one
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: nuit-one-db-status
+            app.kubernetes.io/name: nuit-one-db-status
+            app.kubernetes.io/part-of: nuit-one
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+          - name: ghcr-credentials
+          containers:
+          - name: migrate
+            image: ghcr.io/madfam-org/nuit-one/api:latest
+            command: ["node", "dist/migrate.js", "status"]
+            env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nuit-one-secrets
+                  key: DATABASE_URL
+            resources:
+              requests:
+                cpu: "25m"
+                memory: "96Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+            securityContext:
+              privileged: false
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+---
 # Once per database that existed before migrations did: records migration 0000 as applied after
 # checking that the schema matches it. Changes no application table.
 apiVersion: batch/v1
@@ -41,9 +98,12 @@ spec:
           - name: migrate
             image: ghcr.io/madfam-org/nuit-one/api:latest
             command: ["node", "dist/migrate.js", "baseline"]
-            envFrom:
-            - secretRef:
-                name: nuit-one-secrets
+            env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nuit-one-secrets
+                  key: DATABASE_URL
             resources:
               requests:
                 cpu: "25m"
@@ -95,9 +155,69 @@ spec:
           - name: migrate
             image: ghcr.io/madfam-org/nuit-one/api:latest
             command: ["node", "dist/migrate.js", "up"]
-            envFrom:
-            - secretRef:
-                name: nuit-one-secrets
+            env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nuit-one-secrets
+                  key: DATABASE_URL
+            resources:
+              requests:
+                cpu: "25m"
+                memory: "96Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+            securityContext:
+              privileged: false
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+---
+# Only after a release was taken back: frees the tracks, content and jobs it left unfinished.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nuit-one-db-reset-processing
+  namespace: nuit-one
+  labels:
+    app: nuit-one-db-reset-processing
+    app.kubernetes.io/name: nuit-one-db-reset-processing
+    app.kubernetes.io/part-of: nuit-one
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: nuit-one-db-reset-processing
+            app.kubernetes.io/name: nuit-one-db-reset-processing
+            app.kubernetes.io/part-of: nuit-one
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+          - name: ghcr-credentials
+          containers:
+          - name: migrate
+            image: ghcr.io/madfam-org/nuit-one/api:latest
+            command: ["node", "dist/migrate.js", "reset-processing"]
+            env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nuit-one-secrets
+                  key: DATABASE_URL
             resources:
               requests:
                 cpu: "25m"

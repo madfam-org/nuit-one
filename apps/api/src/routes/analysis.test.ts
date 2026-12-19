@@ -18,13 +18,15 @@ beforeAll(async () => {
 afterAll(() => close());
 
 describe('analysis routes', () => {
-  it('answer 404 to a caller from another workspace', async () => {
-    const app = createTestApp(analysisRoutes, db, stranger);
-    expect((await app.post(`/${owner.trackId}`)).status).toBe(404);
-    expect((await app.get(`/${owner.trackId}`)).status).toBe(404);
+  it('answer 404 to a caller from another workspace and to a workspace mate', async () => {
+    for (const caller of [stranger, { userId: crypto.randomUUID(), workspaceId: owner.workspaceId }]) {
+      const app = createTestApp(analysisRoutes, db, caller);
+      expect((await app.post(`/${owner.trackId}`)).status).toBe(404);
+      expect((await app.get(`/${owner.trackId}`)).status).toBe(404);
+    }
   });
 
-  it('queue a job whose state only its workspace can poll', async () => {
+  it('queue a job whose state only the caller can poll', async () => {
     const app = createTestApp(analysisRoutes, db, owner);
     const res = await app.post(`/${owner.trackId}`);
     expect(res.status).toBe(200);

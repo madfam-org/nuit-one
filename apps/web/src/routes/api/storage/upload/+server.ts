@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { requireStorageKey } from '$lib/server/access.js';
+import { requireWritableKey } from '$lib/server/access.js';
 import { isLocalStorage, writeLocalFile } from '$lib/server/storage.js';
 import type { RequestHandler } from './$types';
 
@@ -15,7 +15,7 @@ export const PUT: RequestHandler = async ({ request, url, locals }) => {
   if (!key.startsWith('tracks/')) {
     throw error(403, 'Forbidden path');
   }
-  await requireStorageKey(locals, key);
+  await requireWritableKey(locals, key);
 
   const body = await request.arrayBuffer();
   await writeLocalFile(key, new Uint8Array(body));

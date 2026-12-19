@@ -1,8 +1,5 @@
 # Nuit One — Enclii Deployment Configuration
 # Deployed on Hetzner via Enclii (Kubernetes + Cloudflare Tunnel)
-#
-# Replicas, CPU, memory and storage are not repeated here: infra/k8s/production is what ArgoCD
-# deploys, and the only place those numbers are set.
 
 project:
   name: nuit-one
@@ -13,6 +10,10 @@ services:
     name: nuit-one-web
     dockerfile: apps/web/Dockerfile
     port: 3000
+    replicas: 2
+    resources:
+      cpu: 500m
+      memory: 512Mi
     env:
       - name: NODE_ENV
         value: production
@@ -34,8 +35,6 @@ services:
         value: nuit-one-stems
       - name: SESSION_SECRET
         secret: session-secret
-      - name: API_URL
-        value: http://nuit-one-api
     headers:
       # CRITICAL: Required for SharedArrayBuffer (WASM AudioWorklet)
       Cross-Origin-Opener-Policy: same-origin
@@ -50,6 +49,10 @@ services:
     name: nuit-one-api
     dockerfile: apps/api/Dockerfile
     port: 3001
+    replicas: 2
+    resources:
+      cpu: 2000m
+      memory: 3Gi
     env:
       - name: NODE_ENV
         value: production
@@ -70,31 +73,6 @@ services:
     healthCheck:
       path: /health
       port: 3001
-      interval: 30s
-      timeout: 5s
-
-  # Claims jobs from the database and runs them. No route: nothing connects to it.
-  worker:
-    name: nuit-one-worker
-    dockerfile: apps/api/Dockerfile
-    target: worker
-    port: 3002
-    env:
-      - name: NODE_ENV
-        value: production
-      - name: DATABASE_URL
-        secret: database-url
-      - name: R2_ENDPOINT
-        secret: r2-endpoint
-      - name: R2_ACCESS_KEY_ID
-        secret: r2-access-key-id
-      - name: R2_SECRET_ACCESS_KEY
-        secret: r2-secret-access-key
-      - name: R2_BUCKET_NAME
-        value: nuit-one-stems
-    healthCheck:
-      path: /health
-      port: 3002
       interval: 30s
       timeout: 5s
 

@@ -194,10 +194,10 @@ geometry, the API endpoints and the web karaoke view.
 - Technique labels come from signal processing with modest confidence.
 - Right-hand fingering follows classical defaults, not observation.
 
-**Deployment:** the engine is part of the worker image
-([jobs-and-migrations.md](./jobs-and-migrations.md)) and is off.
+**Deployment:** the engine is part of the API image ([jobs.md](./jobs.md)) and
+is off.
 `POST /api/guitar/intake` answers 503 until `NUIT_TRANSCRIBER_BIN` is set on the
-API Deployment.
+API.
 
 ## Next steps
 

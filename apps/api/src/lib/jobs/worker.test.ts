@@ -3,6 +3,7 @@ import { runMigrationCli } from '@nuit-one/db/migrate-cli';
 import { createServerDatabase, createTestDb, migrationsFolder } from '@nuit-one/db/testing';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UserFacingError } from '../errors.js';
 import { claimJob, enqueueJob, type Job, jobView, releaseJob, renewJob } from './queue.js';
 import type { JobHandler } from './types.js';
 import { Worker } from './worker.js';
@@ -28,7 +29,11 @@ const read = async (job: Job) => (await db.query.jobs.findFirst({ where: eq(jobs
 const expireLease = (job: Job) =>
   db.update(jobs).set({ leaseExpiresAt: sql`now() - interval '1 second'` }).where(eq(jobs.id, job.id));
 
-function workerWith(handler: JobHandler, options: Partial<ConstructorParameters<typeof Worker>[0]> = {}) {
+function workerWith(
+  steps: Omit<JobHandler, 'failure'>,
+  options: Partial<ConstructorParameters<typeof Worker>[0]> = {},
+) {
+  const handler = { failure: 'Processing failed', ...steps };
   const handlers = new Proxy({} as Record<JobKind, JobHandler>, { get: () => handler });
   return new Worker({ db, handlers, workerId: 'worker-b', pollMs: 5, ...options });
 }
@@ -83,11 +88,17 @@ describe('worker', () => {
   it('fails a job with its error, and lets the kind record what that means', async () => {
     const job = await enqueue();
     const onFailed = vi.fn().mockResolvedValue(undefined);
-    await workerWith({ run: () => Promise.reject(new Error('no audio stream')), onFailed }).runOnce();
-    expect(await read(job)).toMatchObject({ state: 'error', error: 'no audio stream' });
+    await workerWith({ run: () => Promise.reject(new Error('stderr: /work/secret-path')), onFailed }).runOnce();
+    expect(await read(job)).toMatchObject({ state: 'error', error: 'Processing failed' });
     expect(onFailed).toHaveBeenCalledOnce();
     // A failed job is finished: the same work can be asked for again.
     expect((await enqueue({ trackId: job.trackId ?? undefined })).id).not.toBe(job.id);
+  });
+
+  it('shows an error that was written for the person', async () => {
+    const job = await enqueue();
+    await workerWith({ run: () => Promise.reject(new UserFacingError('The track was deleted')) }).runOnce();
+    expect(await read(job)).toMatchObject({ state: 'error', error: 'The track was deleted' });
   });
 
   it('writes nothing when another worker took the job over', async () => {

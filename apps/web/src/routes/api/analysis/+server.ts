@@ -1,14 +1,14 @@
 import { schema } from '@nuit-one/db';
 import { error, json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { requireTrack } from '$lib/server/access.js';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
   const trackId = url.searchParams.get('trackId');
   if (!trackId) throw error(400, 'Missing trackId');
-  const track = await requireTrack(locals, trackId);
+  const track = await requireUserTrack(locals, trackId);
 
   const analysis = await db.query.trackAnalysis.findFirst({
     where: eq(schema.trackAnalysis.trackId, track.id),
@@ -38,7 +38,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const body = await request.json();
   if (!body.trackId) throw error(400, 'Missing trackId');
 
-  const track = await requireTrack(locals, body.trackId);
+  const track = await requireUserTrack(locals, body.trackId);
 
   // Upsert analysis
   const existing = await db.query.trackAnalysis.findFirst({

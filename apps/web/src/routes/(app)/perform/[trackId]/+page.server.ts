@@ -3,7 +3,7 @@ import type { NoteEvent } from '@nuit-one/shared';
 import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { env } from '$env/dynamic/private';
-import { requireTrack } from '$lib/server/access.js';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
@@ -21,7 +21,7 @@ function validateNotes(data: unknown): NoteEvent[] {
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const track = await requireTrack(locals, params.trackId);
+  const track = await requireUserTrack(locals, params.trackId);
 
   // If track has contentSourceId, check content source status
   if (track.contentSourceId) {

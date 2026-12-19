@@ -1,5 +1,5 @@
 import type { Database, JobKind, JobStage, Transaction } from '@nuit-one/db';
-import { isConnectionFault } from '../errors.js';
+import { isConnectionFault, UserFacingError } from '../errors.js';
 import {
   claimJob,
   completeJob,
@@ -162,7 +162,11 @@ export class Worker {
       return;
     }
     const timedOut = reason instanceof DOMException && reason.name === 'TimeoutError';
-    await this.fail(job, timedOut ? 'The job took too long' : reason instanceof Error ? reason.message : 'Job failed');
+    const failure = this.handlers[job.kind]?.failure ?? 'Processing failed';
+    await this.fail(
+      job,
+      timedOut ? 'The job took too long' : reason instanceof UserFacingError ? reason.message : failure,
+    );
   }
 
   private async fail(job: Job, message: string): Promise<void> {

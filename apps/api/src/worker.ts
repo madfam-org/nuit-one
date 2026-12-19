@@ -1,12 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import { readdir, rm } from 'node:fs/promises';
-import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { createDb } from '@nuit-one/db';
 import { Hono } from 'hono';
-import { jobHandlers } from './lib/jobs/handlers.js';
-import { Worker } from './lib/jobs/worker.js';
+import { createWorker } from './lib/jobs/create-worker.js';
 
 // Claims jobs from the database and runs them: imports, stem separation, transcription, analysis
 // and guitar intake. Serves no API; its port answers health checks only.
@@ -22,12 +19,7 @@ if (scratch) {
   process.env.TMPDIR = scratch;
 }
 
-const worker = new Worker({
-  db: createDb(url),
-  handlers: jobHandlers,
-  // Unique per process: a restarted container must not be mistaken for the one it replaces.
-  workerId: `${hostname()}-${randomUUID().slice(0, 8)}`,
-});
+const worker = createWorker(createDb(url));
 
 const health = new Hono();
 health.get('/health', (c) => c.json({ status: 'ok', service: 'nuit-one-worker' }));

@@ -1,3 +1,8 @@
+/** An error whose message may be shown to the person who asked for the work. */
+export class UserFacingError extends Error {
+  override name = 'UserFacingError';
+}
+
 /** Postgres: the table a query names does not exist. */
 const UNDEFINED_TABLE = '42P01';
 

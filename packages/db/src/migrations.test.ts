@@ -1,6 +1,13 @@
 import postgres from 'postgres';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { markBaseline, migrationStatus, readMigrations, runMigrations } from './migrations.js';
+import {
+  markBaseline,
+  migrationStatus,
+  normaliseDefault,
+  readMigrations,
+  resetProcessing,
+  runMigrations,
+} from './migrations.js';
 import { createServerDatabase, createTestDb, migrationsFolder, seedTenant } from './testing.js';
 
 describe('committed migrations', () => {
@@ -14,6 +21,21 @@ describe('committed migrations', () => {
     expect(await db.query.jobs.findMany()).toEqual([]);
     expect((await db.query.tracks.findFirst())?.id).toBe(tenant.trackId);
     await close();
+  });
+});
+
+describe('normaliseDefault', () => {
+  it.each([
+    ["'4/4'::text", "'4/4'"],
+    ["'full_mix'::character varying(20)", "'full_mix'"],
+    ['gen_random_uuid()', 'gen_random_uuid()'],
+    ['now()', 'now()'],
+    [120, '120'],
+    [true, 'true'],
+    [null, null],
+    [undefined, null],
+  ])('%j', (value, expected) => {
+    expect(normaliseDefault(value)).toBe(expected);
   });
 });
 
@@ -73,18 +95,74 @@ describe.skipIf(!server)('migration tool', () => {
     await sql`alter table stems drop constraint stems_track_id_tracks_id_fk`;
     await sql`alter table stems add foreign key (track_id) references tracks (id)`;
     await sql`alter table tracks alter column id drop default`;
+    await sql`alter table projects alter column time_signature set default '3/4'`;
+    await sql`alter table performances add column strict int not null`;
 
     const { baselineDifferences } = await migrationStatus(sql, migrationsFolder);
-    expect(baselineDifferences.sort()).toEqual([
-      'column projects.name is nullable, expected the other',
-      'column tracks.id lacks its default',
+    expect(baselineDifferences).toEqual([
+      'column performances.strict is not in the baseline and rows cannot be inserted without it',
+      'column projects.name is nullable, expected not null',
+      "column projects.time_signature has default '3/4', expected '4/4'",
+      'column tracks.id has default none, expected gen_random_uuid()',
       'column tracks.sort_order is missing',
-      'constraint is missing: foreign key on stems (track_id) to tracks, on delete cascade',
+      'constraint is missing: foreign key on stems (track_id) to tracks (id), on delete cascade',
       'constraint is missing: unique on workspace_members (user_id, workspace_id)',
       'table catalog_tracks is missing',
     ]);
     await expect(markBaseline(sql, migrationsFolder)).rejects.toThrow('nothing was recorded');
     expect((await migrationStatus(sql, migrationsFolder)).applied).toEqual([]);
+  });
+
+  it('reports what the database has besides the baseline, and records it all the same', async () => {
+    await createUnrecorded();
+    await sql`create table leftovers (id int primary key)`;
+    await sql`alter table tracks add column mood text`;
+    await sql`create index tracks_title_idx on tracks (title)`;
+    await sql`alter table projects add constraint tempo_positive check (tempo_bpm > 0)`;
+    await sql`alter table projects add constraint one_name unique (workspace_id, name)`;
+    await sql`alter table stems enable row level security`;
+    const status = await migrationStatus(sql, migrationsFolder);
+    expect(status.baselineDifferences).toEqual([]);
+    expect(status.notInBaseline).toEqual([
+      'column tracks.mood',
+      'constraint unique on projects (name, workspace_id)',
+      'table leftovers',
+      'check tempo_positive on projects: CHECK ((tempo_bpm > 0))',
+      'index tracks_title_idx on tracks: CREATE INDEX tracks_title_idx ON public.tracks USING btree (title)',
+      'row security on stems',
+    ]);
+    expect(await markBaseline(sql, migrationsFolder)).toBe(true);
+  });
+
+  it('frees what a withdrawn release left unfinished, and nothing else', async () => {
+    const id = () => crypto.randomUUID();
+    const [me, p, up, busy, waiting, done, cs] = [id(), id(), id(), id(), id(), id(), id()];
+    await runMigrations(sql, migrationsFolder);
+    await sql`insert into projects (id, workspace_id, name, created_by) values (${p}, ${me}, 'P', ${me})`;
+    await sql`insert into content_sources (id, workspace_id, normalized_url, source_type, original_url, title, r2_key_prefix, imported_by)
+      values (${cs}, ${me}, 'u', 'x', 'u', 't', 'k', ${me})`;
+    await sql`insert into tracks (id, project_id, user_id, title, status, r2_key, content_source_id) values
+      (${up}, ${p}, ${me}, 'never confirmed', 'processing', null, null),
+      (${busy}, ${p}, ${me}, 'uploaded', 'processing', 'k', null),
+      (${waiting}, ${p}, ${me}, 'imported', 'processing', 'k', ${cs}),
+      (${done}, ${p}, ${me}, 'finished', 'ready', 'k', null)`;
+    await sql`insert into jobs (kind, payload, workspace_id, user_id, state)
+      values ('split', '{}', ${me}, ${me}, 'running'), ('split', '{}', ${me}, ${me}, 'complete')`;
+
+    expect(await resetProcessing(sql)).toEqual({ jobs: 1, tracks: 1, contentSources: 1 });
+    const status = await sql`select title, status from tracks order by title`;
+    expect(status.map((row) => [row.title, row.status])).toEqual([
+      ['finished', 'ready'],
+      ['imported', 'processing'],
+      ['never confirmed', 'processing'],
+      ['uploaded', 'uploaded'],
+    ]);
+    expect(await resetProcessing(sql)).toEqual({ jobs: 0, tracks: 0, contentSources: 0 });
+  });
+
+  it('resets a database that has no jobs table yet', async () => {
+    await createUnrecorded();
+    expect(await resetProcessing(sql)).toEqual({ jobs: 0, tracks: 0, contentSources: 0 });
   });
 
   it('refuses to record the baseline on an empty database', async () => {

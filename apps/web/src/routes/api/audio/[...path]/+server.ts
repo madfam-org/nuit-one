@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
 import { and, eq, lt } from 'drizzle-orm';
-import { requireStorageKey } from '$lib/server/access.js';
+import { requireReadableKey } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import { getDownloadUrl, isLocalStorage, readLocalFile } from '$lib/server/storage.js';
 import type { RequestHandler } from './$types';
@@ -53,7 +53,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
   if (!r2Key.startsWith('tracks/') && !r2Key.startsWith('content/')) {
     throw error(403, 'Forbidden path');
   }
-  await requireStorageKey(locals, r2Key);
+  await requireReadableKey(locals, r2Key);
 
   // Track access for content sources (debounced: only update if last access > 1 hour ago)
   if (r2Key.startsWith('content/')) {

@@ -31,7 +31,6 @@ Nuit One is MADFAM's audio-processing platform: stem separation (demucs), pitch 
 | -------------- | ------------- | -------------- |
 | `nuit-one-web` | nuit.one      | 3000           |
 | `nuit-one-api` | api.nuit.one  | 3001           |
-| `nuit-one-worker` | none (claims jobs from Postgres) | 3002 (health) |
 
 **Kubernetes namespace**: `nuit-one`
 **Cluster**: bare-metal k3s (see topology section below).
@@ -53,7 +52,7 @@ Nuit One is MADFAM's audio-processing platform: stem separation (demucs), pitch 
 - `DATABASE_URL — Postgres`
 - `R2_* — audio storage`
 - `JANUA_JWKS_URI — auth`
-- `HF_HOME, TORCH_HOME — model caches, set in the worker image (required for non-root Docker)`
+- `HF_HOME, TORCH_HOME — model caches, set in the API image (required for non-root Docker)`
 
 ---
 

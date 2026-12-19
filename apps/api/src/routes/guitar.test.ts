@@ -2,9 +2,10 @@ import { type Database, schema } from '@nuit-one/db';
 import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guitarPrefix, parseProgressLine, resetGuitarIntakeAvailability } from '../lib/guitar-intake.js';
+import { guitarPrefix, parseProgressLine } from '../lib/guitar-intake.js';
 import { createTestApp } from '../test-utils/app.js';
 import { guitarRoutes } from './guitar.js';
+import { stemRoutes } from './stems.js';
 
 vi.mock('../lib/storage.js', () => ({
   downloadFile: vi.fn().mockRejectedValue(new Error('not stored')),
@@ -24,10 +25,7 @@ beforeAll(async () => {
 afterAll(() => close());
 
 beforeEach(() => {
-  // No engine on this machine, and nothing that says the workers have one.
-  vi.stubEnv('PATH', '/nonexistent');
   vi.stubEnv('NUIT_TRANSCRIBER_BIN', '');
-  resetGuitarIntakeAvailability();
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -52,6 +50,20 @@ describe('POST /intake', () => {
   it('answers 404 to a caller from another workspace', async () => {
     const res = await createTestApp(guitarRoutes, db, stranger).post('/intake', { trackId: owner.trackId });
     expect(res.status).toBe(404);
+  });
+
+  it('is open to the workspace of the track, who may all poll the job, and to no other session', async () => {
+    vi.stubEnv('NUIT_TRANSCRIBER_BIN', 'nuit-transcribe');
+    const track = await seedTenant(db);
+    const ask = (caller: { userId: string; workspaceId: string }) =>
+      createTestApp(guitarRoutes, db, caller).post('/intake', { trackId: track.trackId });
+    const mate = { userId: crypto.randomUUID(), workspaceId: track.workspaceId };
+    const asked = await ask(track);
+    const { jobId } = await asked.json();
+    expect((await (await ask(mate)).json()).jobId).toBe(jobId);
+    expect((await createTestApp(stemRoutes, db, mate).get(`/jobs/${jobId}`)).status).toBe(200);
+    expect((await createTestApp(stemRoutes, db, stranger).get(`/jobs/${jobId}`)).status).toBe(404);
+    expect((await ask({ userId: track.userId, workspaceId: stranger.workspaceId })).status).toBe(404);
   });
 
   it('answers 503 by default', async () => {

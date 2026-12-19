@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs the worker image the way production does (uid 1001, no capabilities, the memory limit, a
+# Runs a worker from the image the way production does (uid 1001, no capabilities, the memory limit, a
 # scratch volume) on a network with no way out, and gives it a separation of a four-minute piece, a
-# transcription, an analysis and a guitar intake (imports need the network). Part-way through the first job the worker is killed; a second one must finish it.
+# transcription, an analysis and a guitar intake (imports need the network). Part-way through the first job the worker is killed; a second one must finish it. Then the API, from the same
+# image, runs a job itself, and leaves one alone when it is told that there are workers.
 #
-#   scripts/smoke-worker-image.sh <image>
+#   scripts/smoke-jobs.sh <image>
 #
 # The music is the repository's own synthetic étude.
 set -euo pipefail
@@ -15,7 +16,7 @@ track=00000000-0000-4000-8000-00000000000a
 stem=00000000-0000-4000-8000-00000000000b
 
 cleanup() {
-  docker rm -f "$run-db" "$run-first" "$run-second" >/dev/null 2>&1 || true
+  docker rm -f "$run-db" "$run-first" "$run-second" "$run-api" >/dev/null 2>&1 || true
   docker volume rm -f "$run-storage" "$run-work" >/dev/null 2>&1 || true
   docker network rm "$run" >/dev/null 2>&1 || true
 }
@@ -38,13 +39,17 @@ wait_for() {
   done
 }
 
-worker() { # worker <name>
-  docker run -d --name "$1" --network "$run" --user 1001 --cap-drop ALL --security-opt no-new-privileges \
+start() { # start <name> <docker options and command...>, with the image where the options end: --
+  local name=$1 options=()
+  shift
+  while [ "$1" != -- ]; do options+=("$1"); shift; done
+  shift
+  docker run -d --name "$name" --network "$run" --user 1001 --cap-drop ALL --security-opt no-new-privileges \
     --memory "$memory" --memory-swap "$memory" --cpus 2 -e OMP_NUM_THREADS=2 \
-    -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work \
     -v "$run-storage:/storage" -e STORAGE_MODE=local -e LOCAL_STORAGE_PATH=/storage \
-    -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "$image" >/dev/null
+    -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "${options[@]}" "$image" "$@" >/dev/null
 }
+worker() { start "$1" -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work -- node dist/worker.js; }
 
 docker network create --internal "$run" >/dev/null
 docker run -d --name "$run-db" --network "$run" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null
@@ -118,4 +123,28 @@ peak=$(docker exec "$run-second" cat /sys/fs/cgroup/memory.peak 2>/dev/null || e
 echo "notes: $notes; peak memory of the worker: $((peak / 1024 / 1024)) MiB of $memory"
 docker stop -t 30 "$run-second" >/dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$run-second")" = 0 ] || fail "the worker did not stop cleanly"
+
+api_health() {
+  local deadline=$((SECONDS + 60))
+  until docker exec "$run-api" node -e 'fetch("http://localhost:3001/health").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'; do
+    [ $SECONDS -lt $deadline ] || fail "the API did not start"
+    sleep 1
+  done
+}
+
+echo "== the API leaves jobs alone when there are workers"
+enqueue transcribe "{\"stemId\":\"$stem\",\"r2Key\":\"tracks/$track/stems/bass.wav\"}"
+start "$run-api" -e API_RUNS_JOBS=false --
+api_health
+sleep 5 # two polls of a worker, had there been one
+[ "$(sql "select count(*) from jobs where state = 'queued' and attempts = 0")" = 1 ] || fail "the API took a job"
+docker rm -f "$run-api" >/dev/null
+
+echo "== and runs them itself otherwise"
+start "$run-api" --
+wait_for 120 0 "select count(*) from jobs where state in ('queued', 'running')"
+[ "$(sql "select count(*) from jobs where state = 'complete'")" = 5 ] || fail "the API did not complete the job"
+api_health
+docker stop -t 30 "$run-api" >/dev/null
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$run-api")" = 0 ] || fail "the API did not stop cleanly"
 echo "OK"

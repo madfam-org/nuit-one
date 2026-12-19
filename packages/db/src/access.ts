@@ -1,12 +1,13 @@
 import { and, eq } from 'drizzle-orm';
-import type { Database } from './index.js';
+import type { Queryable } from './index.js';
 import { contentSources, projects, stems, tracks } from './schema/index.js';
 
 /**
  * Ownership checks shared by the API and the web app.
  *
- * Every helper answers «this row, if it belongs to the caller», and null otherwise, so a route
- * can give the same 404 for a row that does not exist and for one that is somebody else's.
+ * Every helper answers «this row, if the caller may have it», and null otherwise, so a route can
+ * give the same 404 for a row that does not exist and for one that is somebody else's. A route picks
+ * the rule by name: the person who uploaded the track, or the workspace the track is in.
  */
 export interface Caller {
   userId?: string | null;
@@ -17,7 +18,6 @@ export interface Caller {
 export type Track = typeof tracks.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Stem = typeof stems.$inferSelect;
-export type ContentSource = typeof contentSources.$inferSelect;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,7 +27,7 @@ export function isUuid(value: unknown): value is string {
 }
 
 /** The project, if it is in the caller's workspace. */
-export async function findOwnProject(db: Database, projectId: unknown, caller: Caller): Promise<Project | null> {
+export async function findOwnProject(db: Queryable, projectId: unknown, caller: Caller): Promise<Project | null> {
   if (!isUuid(projectId) || !isUuid(caller.workspaceId)) return null;
   const project = await db.query.projects.findFirst({
     where: and(eq(projects.id, projectId), eq(projects.workspaceId, caller.workspaceId)),
@@ -35,15 +35,10 @@ export async function findOwnProject(db: Database, projectId: unknown, caller: C
   return project ?? null;
 }
 
-/**
- * The track, if it is the caller's own or sits in a project of the caller's workspace, with the
- * workspace it belongs to.
- */
-export async function findOwnTrack(
-  db: Database,
-  trackId: unknown,
-  caller: Caller,
-): Promise<(Track & { workspaceId: string }) | null> {
+/** A track with the workspace it is in. */
+export type LocatedTrack = Track & { workspaceId: string };
+
+async function findTrack(db: Queryable, trackId: unknown): Promise<LocatedTrack | null> {
   if (!isUuid(trackId)) return null;
   const [row] = await db
     .select({ track: tracks, workspaceId: projects.workspaceId })
@@ -51,31 +46,31 @@ export async function findOwnTrack(
     .innerJoin(projects, eq(tracks.projectId, projects.id))
     .where(eq(tracks.id, trackId))
     .limit(1);
-  if (!row) return null;
-  const own = !!caller.userId && row.track.userId === caller.userId;
-  const inWorkspace = !!caller.workspaceId && row.workspaceId === caller.workspaceId;
-  return own || inWorkspace ? { ...row.track, workspaceId: row.workspaceId } : null;
+  return row ? { ...row.track, workspaceId: row.workspaceId } : null;
 }
 
-/** The content source, if it is in the caller's workspace or one of the caller's own tracks plays it. */
-export async function findOwnContentSource(
-  db: Database,
-  contentSourceId: unknown,
+const isUploader = (track: Track, caller: Caller) => !!caller.userId && track.userId === caller.userId;
+const isInWorkspace = (row: { workspaceId: string }, caller: Caller) =>
+  !!caller.workspaceId && row.workspaceId === caller.workspaceId;
+
+/** The track, if the caller uploaded or imported it. */
+export async function findUserTrack(db: Queryable, trackId: unknown, caller: Caller): Promise<LocatedTrack | null> {
+  const track = await findTrack(db, trackId);
+  return track && isUploader(track, caller) ? track : null;
+}
+
+/** The track, if it is in the workspace the caller's session is scoped to. */
+export async function findWorkspaceTrack(
+  db: Queryable,
+  trackId: unknown,
   caller: Caller,
-): Promise<ContentSource | null> {
-  if (!isUuid(contentSourceId)) return null;
-  const source = await db.query.contentSources.findFirst({ where: eq(contentSources.id, contentSourceId) });
-  if (!source) return null;
-  if (caller.workspaceId && source.workspaceId === caller.workspaceId) return source;
-  if (!isUuid(caller.userId)) return null;
-  const ownTrack = await db.query.tracks.findFirst({
-    where: and(eq(tracks.contentSourceId, source.id), eq(tracks.userId, caller.userId)),
-  });
-  return ownTrack ? source : null;
+): Promise<LocatedTrack | null> {
+  const track = await findTrack(db, trackId);
+  return track && isInWorkspace(track, caller) ? track : null;
 }
 
 /** A stem of this track: its own, or one of the imported content the track plays. */
-export async function findTrackStem(db: Database, track: Track, stemId: unknown): Promise<Stem | null> {
+export async function findTrackStem(db: Queryable, track: Track, stemId: unknown): Promise<Stem | null> {
   if (!isUuid(stemId)) return null;
   const stem = await db.query.stems.findFirst({ where: eq(stems.id, stemId) });
   if (!stem) return null;
@@ -94,13 +89,24 @@ export function parseStorageKey(key: string): { area: 'tracks' | 'content'; id: 
   return { area, id };
 }
 
-/** Whether a stored object (audio, stem, transcription) belongs to the caller. */
-export async function ownsStorageKey(db: Database, key: string, caller: Caller): Promise<boolean> {
+/**
+ * Whether the caller may hear or read a stored object. The play pages link to the caller's own tracks
+ * and the studio to its workspace's, so either is enough; imported content is shared by its workspace
+ * and by whoever has a track that plays it.
+ */
+export async function canReadStorageKey(db: Queryable, key: string, caller: Caller): Promise<boolean> {
   const parsed = parseStorageKey(key);
   if (!parsed) return false;
-  const owner =
-    parsed.area === 'tracks'
-      ? await findOwnTrack(db, parsed.id, caller)
-      : await findOwnContentSource(db, parsed.id, caller);
-  return owner !== null;
+  if (parsed.area === 'tracks') {
+    const track = await findTrack(db, parsed.id);
+    return track !== null && (isUploader(track, caller) || isInWorkspace(track, caller));
+  }
+  const source = await db.query.contentSources.findFirst({ where: eq(contentSources.id, parsed.id) });
+  if (!source) return false;
+  if (isInWorkspace(source, caller)) return true;
+  if (!isUuid(caller.userId)) return false;
+  const ownTrack = await db.query.tracks.findFirst({
+    where: and(eq(tracks.contentSourceId, source.id), eq(tracks.userId, caller.userId)),
+  });
+  return ownTrack !== undefined;
 }

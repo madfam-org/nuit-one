@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  findOwnContentSource,
+  canReadStorageKey,
   findOwnProject,
-  findOwnTrack,
   findTrackStem,
-  ownsStorageKey,
+  findUserTrack,
+  findWorkspaceTrack,
   parseStorageKey,
 } from './access.js';
 import { type Database, schema } from './index.js';
@@ -43,14 +43,17 @@ const callers = () => ({
 });
 
 describe('ownership', () => {
-  it('gives a track to its uploader and their workspace only', async () => {
+  it('tells the uploader of a track from the workspace it is in', async () => {
     const { mate, elsewhere, anonymous } = callers();
-    expect(await findOwnTrack(db, owner.trackId, owner)).toMatchObject({ workspaceId: owner.workspaceId });
-    expect(await findOwnTrack(db, owner.trackId, mate)).not.toBeNull();
-    expect(await findOwnTrack(db, owner.trackId, elsewhere)).not.toBeNull();
-    expect(await findOwnTrack(db, owner.trackId, stranger)).toBeNull();
-    expect(await findOwnTrack(db, owner.trackId, anonymous)).toBeNull();
-    expect(await findOwnTrack(db, 'not-a-uuid', owner)).toBeNull();
+    const answers = async (find: typeof findUserTrack) =>
+      Promise.all(
+        [owner, mate, elsewhere, stranger, anonymous].map(async (who) => (await find(db, owner.trackId, who)) !== null),
+      );
+    //                                            owner, mate, elsewhere, stranger, anonymous
+    expect(await answers(findUserTrack)).toEqual([true, false, true, false, false]);
+    expect(await answers(findWorkspaceTrack)).toEqual([true, true, false, false, false]);
+    expect(await findUserTrack(db, owner.trackId, owner)).toMatchObject({ workspaceId: owner.workspaceId });
+    expect(await findUserTrack(db, 'not-a-uuid', owner)).toBeNull();
   });
 
   it('gives a project to its workspace only', async () => {
@@ -61,28 +64,18 @@ describe('ownership', () => {
     }
   });
 
-  it('gives imported content to its workspace and to whoever has a track that plays it', async () => {
-    const { mate, elsewhere, anonymous } = callers();
-    for (const caller of [owner, mate, elsewhere]) {
-      expect(await findOwnContentSource(db, contentId, caller)).not.toBeNull();
-    }
-    for (const caller of [stranger, anonymous]) {
-      expect(await findOwnContentSource(db, contentId, caller)).toBeNull();
-    }
-  });
-
   it('matches a stem with its track or the content the track plays', async () => {
-    const track = await findOwnTrack(db, owner.trackId, owner);
+    const track = await findUserTrack(db, owner.trackId, owner);
     if (!track) throw new Error('missing');
     expect(await findTrackStem(db, track, owner.stemId)).not.toBeNull();
     expect(await findTrackStem(db, track, stranger.stemId)).toBeNull();
   });
 
-  it('decides a storage key by the track or content it names', async () => {
-    const keys = [`tracks/${owner.trackId}/stems/bass.wav`, `content/${contentId}/original/Étude #1.wav`];
-    for (const key of keys) {
-      expect(await ownsStorageKey(db, key, owner)).toBe(true);
-      expect(await ownsStorageKey(db, key, stranger)).toBe(false);
+  it('lets the uploader and the workspace read what is stored, and nobody else', async () => {
+    const { mate, elsewhere, anonymous } = callers();
+    for (const key of [`tracks/${owner.trackId}/stems/bass.wav`, `content/${contentId}/original/Étude #1.wav`]) {
+      for (const who of [owner, mate, elsewhere]) expect(await canReadStorageKey(db, key, who)).toBe(true);
+      for (const who of [stranger, anonymous]) expect(await canReadStorageKey(db, key, who)).toBe(false);
     }
   });
 });

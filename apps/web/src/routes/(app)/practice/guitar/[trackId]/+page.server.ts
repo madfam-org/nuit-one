@@ -1,7 +1,7 @@
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { requireTrack } from '$lib/server/access.js';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
@@ -11,7 +11,7 @@ function audioUrlFor(r2Key: string): string {
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const track = await requireTrack(locals, params.trackId);
+  const track = await requireUserTrack(locals, params.trackId);
 
   const summary = { id: track.id, title: track.title };
 

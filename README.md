@@ -26,10 +26,9 @@ Evidence-based snapshot of what this repository verifiably contains today:
   (`apps/api/src/lib/demucs.ts` runs `demucs -n htdemucs`) and yt-dlp
   media metadata/import (`apps/api/src/lib/media-extractor.ts`), plus
   Basic Pitch/ONNX plans per the roadmap. The API queues this work in
-  Postgres and a worker runs it
-  ([jobs and migrations](./docs/architecture/jobs-and-migrations.md)).
+  Postgres and a worker runs it ([jobs](./docs/architecture/jobs.md)).
 - **Deploy target:** Enclii (Hetzner Kubernetes) with Janua SSO. ArgoCD
-  deploys `infra/k8s/production`: web, API and worker.
+  deploys `infra/k8s/production`.
 
 ### Open decision: product identity
 
@@ -67,7 +66,7 @@ README reported CI as red; that status dates from 2026-07-04.
 
 ```bash
 pnpm install
-pnpm dev        # run the web app, the API and a worker (Turborepo)
+pnpm dev        # run the web app and the API, which runs the jobs (Turborepo)
 pnpm test       # run tests
 pnpm lint       # biome check . (currently failing repo-wide, see above)
 pnpm build      # build all packages

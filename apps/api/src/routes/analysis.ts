@@ -1,4 +1,4 @@
-import { findOwnTrack, schema } from '@nuit-one/db';
+import { findUserTrack, schema } from '@nuit-one/db';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { ANALYSIS_VERSION } from '../lib/analysis.js';
@@ -13,7 +13,7 @@ analysisRoutes.post('/:trackId', async (c) => {
   const auth = c.get('auth');
   const db = c.get('db');
 
-  const track = await findOwnTrack(db, c.req.param('trackId'), auth);
+  const track = await findUserTrack(db, c.req.param('trackId'), auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
   if (!track.r2Key) return c.json({ error: 'Track has no uploaded file' }, 400);
 
@@ -43,7 +43,7 @@ analysisRoutes.get('/jobs/:jobId', getJobStatus);
 // GET /api/analysis/:trackId — Retrieve analysis results
 analysisRoutes.get('/:trackId', async (c) => {
   const db = c.get('db');
-  const track = await findOwnTrack(db, c.req.param('trackId'), c.get('auth'));
+  const track = await findUserTrack(db, c.req.param('trackId'), c.get('auth'));
   if (!track) return c.json({ error: 'Track not found' }, 404);
 
   const row = await db.query.trackAnalysis.findFirst({

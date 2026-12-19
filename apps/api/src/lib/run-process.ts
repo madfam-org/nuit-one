@@ -10,6 +10,20 @@ export interface RunProcessOptions {
 /** Error text kept from a failed tool; enough for the cause, not the whole log. */
 const STDERR_TAIL = 2000;
 
+/**
+ * What the media tools may know about this process. They handle files and pages from anywhere, so
+ * they get what they need to run and nothing else: no database, storage or sign-in settings.
+ */
+const CHILD_ENV = new Set([
+  ...['PATH', 'HOME', 'USER', 'TMPDIR', 'TZ', 'LANG', 'LC_ALL', 'LC_CTYPE', 'XDG_CACHE_HOME'],
+  ...['HF_HOME', 'HF_HUB_OFFLINE', 'TORCH_HOME', 'OMP_NUM_THREADS', 'NUMBA_CACHE_DIR', 'MPLCONFIGDIR'],
+  ...['NUIT_BEAT_THIS_CHECKPOINT', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY'],
+]);
+
+export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => CHILD_ENV.has(name)));
+}
+
 /** Run a command to completion. Rejects with the end of its stderr when it fails. */
 export function runProcess(command: string, args: string[], options: RunProcessOptions = {}): Promise<void> {
   const { signal, onStdout, onStderr } = options;
@@ -19,7 +33,7 @@ export function runProcess(command: string, args: string[], options: RunProcessO
       return;
     }
     // Its own process group, so that the helpers it spawns (ffmpeg) stop with it.
-    const proc = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const proc = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: childEnv() });
     let stderr = '';
 
     const kill = () => {

@@ -41,21 +41,28 @@ describe('POST /', () => {
     expect((await createTestApp(performanceRoutes, db, owner).post('/', body)).status).toBe(404);
   });
 
-  it('stores the performance of a workspace mate on the track', async () => {
+  it("answers 404 for a workspace mate's track", async () => {
     const mate = { userId: crypto.randomUUID(), workspaceId: owner.workspaceId };
     const app = createTestApp(performanceRoutes, db, mate);
+    expect((await app.post('/', { trackId: owner.trackId, ...score })).status).toBe(404);
+    expect((await app.get(`/${owner.trackId}`)).status).toBe(404);
+  });
+
+  it('stores the performance of the player on their own track', async () => {
+    const app = createTestApp(performanceRoutes, db, owner);
     const res = await app.post('/', { trackId: owner.trackId, stemId: owner.stemId, ...score });
     expect(res.status).toBe(201);
     const { id } = await res.json();
     const row = await db.query.performances.findFirst({ where: eq(schema.performances.id, id) });
-    expect(row).toMatchObject({ trackId: owner.trackId, stemId: owner.stemId, userId: mate.userId });
+    expect(row).toMatchObject({ trackId: owner.trackId, stemId: owner.stemId, userId: owner.userId });
     expect(await (await app.get(`/${owner.trackId}`)).json()).toHaveLength(1);
   });
 });
 
 describe('GET /:trackId', () => {
   it('answers an empty list before the caller has played', async () => {
-    const res = await createTestApp(performanceRoutes, db, owner).get(`/${owner.trackId}`);
+    const tenant = await seedTenant(db);
+    const res = await createTestApp(performanceRoutes, db, tenant).get(`/${tenant.trackId}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([]);
   });

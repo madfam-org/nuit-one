@@ -1,5 +1,7 @@
-# Two images from one build: `api` (the default target) serves requests, `worker` runs the heavy
-# jobs. Both carry the migration tool (`node dist/migrate.js`).
+# One image, three commands, so that they are always the same release:
+#   node dist/index.js     the API (the default)
+#   node dist/worker.js    a worker that only runs jobs
+#   node dist/migrate.js   the schema migrations
 FROM node:22-bookworm-slim AS base
 RUN corepack enable
 
@@ -19,14 +21,14 @@ RUN pnpm --filter @nuit-one/api build
 # tsup leaves dependencies external, so the runtime image must ship node_modules.
 RUN pnpm --filter @nuit-one/api deploy --prod /deploy
 
-# What both images run: the bundles, their dependencies and the SQL migrations.
+# What the runtime image adds to its tools: the bundles, their dependencies and the SQL migrations.
 RUN mkdir /release \
     && mv /deploy/package.json /deploy/node_modules /release/ \
     && mv apps/api/dist /release/dist \
     && cp -r packages/db/src/migrations /release/migrations
 
-# ── Worker image ─────────────────────────────────────────────────────────────
-FROM base AS worker
+# ── Runtime stage ────────────────────────────────────────────────────────────
+FROM base AS runtime
 
 # ffmpeg for every media tool; libgl and glib for the video reader (OpenCV, MediaPipe); the
 # certificates Python and ffmpeg need for https
@@ -66,16 +68,6 @@ RUN python -c "from demucs.pretrained import get_model; get_model('htdemucs')" \
     && python -c "from beat_this.inference import load_model; load_model('final0')" \
     && nuit-transcribe --version
 
-ENV NODE_ENV=production WORKER_PORT=3002
-EXPOSE 3002
-CMD ["node", "dist/worker.js"]
-
-# ── API image ────────────────────────────────────────────────────────────────
-FROM base AS api
-WORKDIR /app
-COPY --from=build /release ./
-
-ENV NODE_ENV=production
-ENV PORT=3001
-EXPOSE 3001
+ENV NODE_ENV=production PORT=3001 WORKER_PORT=3002
+EXPOSE 3001 3002
 CMD ["node", "dist/index.js"]

@@ -7,7 +7,7 @@ import type { ChordEvent, NoteEvent } from '@nuit-one/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import { ANALYSIS_VERSION, analyzeAudio, parseWav } from '../analysis.js';
 import { runDemucs, type StemResult } from '../demucs.js';
-import { isConnectionFault } from '../errors.js';
+import { isConnectionFault, UserFacingError } from '../errors.js';
 import { runGuitarIntake } from '../guitar-intake.js';
 import { extractMedia, type MediaResult } from '../media-extractor.js';
 import { getOrCreateProject } from '../projects.js';
@@ -30,6 +30,7 @@ function payloadOf<K extends JobKind>(job: Job, _kind: K): JobPayloads[K] {
 
 /** Separate an uploaded track into stems. */
 const split: JobHandler = {
+  failure: 'Processing failed',
   async run({ job, signal, report }) {
     const { trackId, r2Key } = payloadOf(job, 'split');
     const stems = await runDemucs(r2Key, `tracks/${trackId}`, { signal, report });
@@ -49,6 +50,7 @@ const split: JobHandler = {
 
 /** Transcribe one stem to notes. */
 const transcribe: JobHandler = {
+  failure: 'Transcription failed',
   async run({ job, signal, report }) {
     const { stemId, r2Key } = payloadOf(job, 'transcribe');
     const notes = await runTranscription(r2Key, { signal, report });
@@ -73,6 +75,7 @@ export function difficultyTier(chords: ChordEvent[]): 'easy' | 'medium' | 'hard'
 
 /** Chords, key and tempo of a stored track. */
 const analysis: JobHandler = {
+  failure: 'Analysis failed',
   async run({ job, signal, report }) {
     const { trackId, r2Key } = payloadOf(job, 'analysis');
     const workDir = await mkdtemp(join(tmpdir(), 'nuit-analysis-'));
@@ -108,6 +111,7 @@ const analysis: JobHandler = {
 
 /** Guitar performance document: string, fret, fingering and techniques. */
 const guitar: JobHandler = {
+  failure: 'Guitar intake failed',
   async run({ job, signal, report }) {
     const { sourceUrl, r2Key, prefix } = payloadOf(job, 'guitar');
     const workDir = await mkdtemp(join(tmpdir(), 'nuit-guitar-src-'));
@@ -119,7 +123,7 @@ const guitar: JobHandler = {
         source = join(workDir, `source${extname(r2Key) || '.wav'}`);
         await downloadFile(r2Key, source, signal);
       }
-      if (!source) throw new Error('Track has no media to transcribe');
+      if (!source) throw new UserFacingError('Track has no media to transcribe');
       return { result: { keys: await runGuitarIntake(source, prefix, { signal, report }) } };
     } finally {
       await rm(workDir, { recursive: true, force: true }).catch(() => {});
@@ -129,6 +133,7 @@ const guitar: JobHandler = {
 
 /** Download a URL's audio, separate it and transcribe every stem. */
 const importMedia: JobHandler = {
+  failure: 'Import failed',
   async run(context) {
     const { job, signal, report } = context;
     const { url, contentSourceId } = payloadOf(job, 'import');
@@ -261,7 +266,7 @@ async function recordImportedTrack(
       .where(eq(schema.tracks.id, trackId))
       .returning({ id: schema.tracks.id });
     if (revived.length === 0) {
-      if (job.trackId) throw new Error('The track was deleted');
+      if (job.trackId) throw new UserFacingError('The track was deleted');
       const project = await getOrCreateProject(tx, job.workspaceId, job.userId);
       await tx.insert(schema.tracks).values({
         ...values,

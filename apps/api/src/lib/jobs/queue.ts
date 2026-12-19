@@ -51,13 +51,16 @@ export async function enqueueJob(db: Queryable, input: EnqueueInput): Promise<Jo
   return active;
 }
 
-/** The job, if it belongs to the caller or their workspace. */
+/**
+ * The job, if the caller asked for it. Guitar intake is offered to the whole workspace, and asking
+ * for one already under way answers that one, so its workspace may poll it too.
+ */
 export async function findOwnJob(db: Database, jobId: string, caller: Caller): Promise<Job | null> {
   if (!isUuid(jobId)) return null;
   const job = await db.query.jobs.findFirst({ where: eq(jobs.id, jobId) });
   if (!job) return null;
-  const own = job.userId === caller.userId || (!!caller.workspaceId && job.workspaceId === caller.workspaceId);
-  return own ? job : null;
+  if (job.userId === caller.userId) return job;
+  return job.kind === 'guitar' && !!caller.workspaceId && job.workspaceId === caller.workspaceId ? job : null;
 }
 
 /** What the polling endpoints answer. `status` is the stage while a job runs, else its state. */

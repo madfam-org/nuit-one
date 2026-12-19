@@ -1,12 +1,12 @@
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { requireTrack } from '$lib/server/access.js';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const track = await requireTrack(locals, params.id);
+  const track = await requireUserTrack(locals, params.id);
   if (track.status !== 'ready') throw error(400, 'Track is not ready for playback');
 
   // Load project for tempo/time sig

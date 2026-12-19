@@ -8,7 +8,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "turbo dev dev:worker",
+    "dev": "turbo dev",
     "build": "turbo build",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

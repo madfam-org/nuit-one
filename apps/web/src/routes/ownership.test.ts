@@ -150,16 +150,34 @@ const cases: Case[] = [
 ];
 
 describe('ownership', () => {
-  it.each(
-    cases.filter(([name]) => !name.includes('upload')),
-  )('%s: a workspace mate, and a malformed id', async (_name, module, pick, call) => {
+  // Who else may have it: a workspace mate, or the uploader in a session of another workspace.
+  const rules: Record<string, { mate: number; elsewhere: number }> = {
+    '/perform/[trackId]': { mate: 404, elsewhere: 200 },
+    '/practice/guitar/[trackId]': { mate: 404, elsewhere: 200 },
+    '/tracks/[id]': { mate: 404, elsewhere: 200 },
+    '/tracks/[id]/stats': { mate: 200, elsewhere: 404 },
+    '/audience/[trackId]': { mate: 404, elsewhere: 200 },
+    '/studio/[projectId]': { mate: 200, elsewhere: 404 },
+    '/studio/[projectId]/settings': { mate: 200, elsewhere: 404 },
+    '/projects/[id]/settings': { mate: 200, elsewhere: 404 },
+    'GET /api/analysis': { mate: 404, elsewhere: 200 },
+    'GET /api/audio (track)': { mate: 200, elsewhere: 200 },
+    'PUT /api/storage/upload': { mate: 404, elsewhere: 200 },
+    'POST /api/upload': { mate: 200, elsewhere: 404 },
+  };
+
+  it('has a rule for every case', () => {
+    expect(Object.keys(rules).sort()).toEqual(cases.map(([name]) => name).sort());
+  });
+
+  it.each(cases)('%s: a workspace mate, the uploader elsewhere, a malformed id', async (name, module, pick, call) => {
     const handler = pick(await module());
     const mate = { ...owner, userId: crypto.randomUUID() };
-    expect(await statusAs(mate, handler, call())).toBe(200);
-    const broken = JSON.parse(
-      JSON.stringify(call()).replaceAll(owner.trackId, 'nope').replaceAll(owner.projectId, 'nope'),
-    );
-    expect(await statusAs(owner, handler, broken)).toBe(404);
+    const elsewhere = { ...owner, workspaceId: stranger.workspaceId };
+    expect(await statusAs(mate, handler, call())).toBe(rules[name]?.mate);
+    expect(await statusAs(elsewhere, handler, call())).toBe(rules[name]?.elsewhere);
+    const text = JSON.stringify(call()).replaceAll(owner.trackId, 'nope').replaceAll(owner.projectId, 'nope');
+    expect(await statusAs(owner, handler, JSON.parse(text))).toBe(404);
   });
 
   it.each(cases)('%s', async (_name, module, pick, call) => {
@@ -172,6 +190,7 @@ describe('ownership', () => {
     const { POST } = await import('./api/analysis/+server.js');
     const call = { json: { trackId: owner.trackId, key: 'A minor' } };
     expect(await statusAs(stranger, POST, call)).toBe(404);
+    expect(await statusAs({ ...owner, userId: crypto.randomUUID() }, POST, call)).toBe(404);
     expect(await db.query.trackAnalysis.findMany()).toEqual([]);
     expect(await statusAs(owner, POST, call)).toBe(201);
   });
@@ -181,6 +200,7 @@ describe('ownership', () => {
     await db.update(schema.tracks).set({ status: 'pending_upload' }).where(eq(schema.tracks.id, owner.trackId));
     const call = { json: { trackId: owner.trackId } };
     expect(await statusAs(stranger, POST, call)).toBe(404);
+    expect(await statusAs({ ...owner, userId: crypto.randomUUID() }, POST, call)).toBe(404);
     expect(await statusAs(owner, POST, call)).toBe(200);
   });
 

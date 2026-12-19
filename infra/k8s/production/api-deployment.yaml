@@ -41,11 +41,10 @@ spec:
           requests:
             cpu: "25m"
             memory: "96Mi"
-            ephemeral-storage: "128Mi"
           limits:
             cpu: "1000m"
-            memory: "1Gi"
-            ephemeral-storage: "1Gi"
+            # Stem separation, which runs here, peaks above 2 GiB on a four-minute song.
+            memory: "3Gi"
         securityContext:
           privileged: false
           allowPrivilegeEscalation: false

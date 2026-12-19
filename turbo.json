@@ -5,10 +5,6 @@
       "cache": false,
       "persistent": true
     },
-    "dev:worker": {
-      "cache": false,
-      "persistent": true
-    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".svelte-kit/**", "dist/**", "build/**"]

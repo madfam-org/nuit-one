@@ -1,4 +1,4 @@
-import { findOwnTrack, schema } from '@nuit-one/db';
+import { findUserTrack, schema } from '@nuit-one/db';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import type { JobPayloads } from '../lib/jobs/handlers.js';
@@ -15,7 +15,7 @@ stemRoutes.post('/split', async (c) => {
   if (!trackId) return c.json({ error: 'Missing trackId' }, 400);
 
   const db = c.get('db');
-  const track = await findOwnTrack(db, trackId, auth);
+  const track = await findUserTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
   const job = await db.transaction(async (tx) => {
     // Locked, so a separation that is finishing is seen either under way or done.
@@ -59,7 +59,7 @@ stemRoutes.post('/transcribe', async (c) => {
   if (!trackId) return c.json({ error: 'Missing trackId' }, 400);
 
   const db = c.get('db');
-  const track = await findOwnTrack(db, trackId, auth);
+  const track = await findUserTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
 
   const bassStem = await db.query.stems.findFirst({

@@ -58,11 +58,10 @@ jobs:
       image_prefix: ghcr.io/madfam-org/nuit-one
       kustomization_path: infra/k8s/production
       enclii_notify_event: ''
-      # Omit service path filters so a release keeps building every image.
+      # Omit service path filters so a release keeps building both images.
       services: |
         [
-          {"name":"api","context":".","dockerfile":"apps/api/Dockerfile","target":"api"},
-          {"name":"worker","context":".","dockerfile":"apps/api/Dockerfile","target":"worker"},
+          {"name":"api","context":".","dockerfile":"apps/api/Dockerfile"},
           {"name":"web","context":".","dockerfile":"apps/web/Dockerfile"}
         ]
     secrets:

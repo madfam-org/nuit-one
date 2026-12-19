@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseDemucsPercent } from './demucs.js';
-import { runProcess } from './run-process.js';
+import { childEnv, runProcess } from './run-process.js';
 
 describe('runProcess', () => {
   it('reports output and the cause of a failure', async () => {
@@ -25,6 +25,28 @@ describe('runProcess', () => {
     // Dead at once, and gone when init has reaped it.
     await vi.waitFor(() => expect(() => process.kill(child, 0)).toThrow('ESRCH'), 5_000);
     await expect(runProcess('sh', ['-c', 'true'], { signal: controller.signal })).rejects.toThrow('stopped');
+  });
+});
+
+describe('childEnv', () => {
+  it('passes what a tool needs to run and none of the service settings', async () => {
+    const settings = {
+      PATH: '/bin:/usr/bin',
+      HOME: '/home/nuit',
+      TORCH_HOME: '/opt/models/torch',
+      DATABASE_URL: 'postgres://example',
+      R2_SECRET_ACCESS_KEY: 'x',
+      JANUA_CLIENT_SECRET: 'x',
+      SESSION_SECRET: 'x',
+    };
+    expect(Object.keys(childEnv(settings)).sort()).toEqual(['HOME', 'PATH', 'TORCH_HOME']);
+
+    vi.stubEnv('DATABASE_URL', 'postgres://example');
+    let seen = '';
+    await runProcess('env', [], { onStdout: (text) => (seen += text) });
+    vi.unstubAllEnvs();
+    expect(seen).toContain('PATH=');
+    expect(seen).not.toContain('DATABASE_URL');
   });
 });
 

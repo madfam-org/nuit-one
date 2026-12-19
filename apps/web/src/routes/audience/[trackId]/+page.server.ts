@@ -1,7 +1,7 @@
 import { schema } from '@nuit-one/db';
 import type { NoteEvent } from '@nuit-one/shared';
 import { eq } from 'drizzle-orm';
-import { requireTrack } from '$lib/server/access.js';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
@@ -19,7 +19,7 @@ function validateNotes(data: unknown): NoteEvent[] {
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const track = await requireTrack(locals, params.trackId);
+  const track = await requireUserTrack(locals, params.trackId);
 
   const trackStems = await db.select().from(schema.stems).where(eq(schema.stems.trackId, track.id));
 

@@ -29,7 +29,7 @@ interface SnapshotColumn {
 interface SnapshotTable {
   name: string;
   columns: Record<string, SnapshotColumn>;
-  foreignKeys: Record<string, { columnsFrom: string[]; tableTo: string; onDelete: string }>;
+  foreignKeys: Record<string, { columnsFrom: string[]; tableTo: string; columnsTo: string[]; onDelete: string }>;
   uniqueConstraints: Record<string, { columns: string[] }>;
 }
 
@@ -65,8 +65,10 @@ export interface MigrationStatus {
   applied: string[];
   /** Tags a migrate run would apply. */
   pending: string[];
-  /** Differences between the database and the baseline schema; empty when it matches. */
+  /** What the baseline has and the database lacks or has otherwise; empty when it matches. */
   baselineDifferences: string[];
+  /** What the database has besides the baseline. It does not stop the baseline being recorded. */
+  notInBaseline: string[];
   /** Whether the connected role may create what the migrations need. */
   canCreate: boolean;
 }
@@ -83,9 +85,21 @@ function normaliseType(type: string): string {
   return type === 'timestamp' ? 'timestamp without time zone' : type;
 }
 
+/** Postgres writes a default with its type (`'4/4'::text`); the snapshot leaves it out. */
+export function normaliseDefault(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  return String(value)
+    .replace(/::[a-z][a-z0-9_ "]*(\(\d+(,\d+)?\))?(\[\])?$/i, '')
+    .trim();
+}
+
 /** Constraints are compared by what they do; their names may differ between databases. */
 function describeConstraint(kind: string, table: string, columns: string[], target = ''): string {
   return `${kind} on ${table} (${[...columns].sort().join(', ')})${target}`;
+}
+
+function describeTarget(table: string, columns: string[], onDelete: string): string {
+  return ` to ${table} (${[...columns].sort().join(', ')}), on delete ${onDelete}`;
 }
 
 function expectedConstraints(table: SnapshotTable): string[] {
@@ -97,87 +111,139 @@ function expectedConstraints(table: SnapshotTable): string[] {
       keys.map((column) => column.name),
     ),
     ...Object.values(table.uniqueConstraints).map(({ columns }) => describeConstraint('unique', table.name, columns)),
-    ...Object.values(table.foreignKeys).map(({ columnsFrom, tableTo, onDelete }) =>
-      describeConstraint('foreign key', table.name, columnsFrom, ` to ${tableTo}, on delete ${onDelete}`),
+    ...Object.values(table.foreignKeys).map(({ columnsFrom, tableTo, columnsTo, onDelete }) =>
+      describeConstraint('foreign key', table.name, columnsFrom, describeTarget(tableTo, columnsTo, onDelete)),
     ),
   ];
 }
 
-async function readConstraints(sql: postgres.Sql): Promise<Set<string>> {
-  const rows = await sql<
-    { kind: string; table: string; columns: string[]; target: string | null; on_delete: string }[]
-  >`
+interface ConstraintRow {
+  kind: string;
+  table: string;
+  columns: string[];
+  target: string | null;
+  target_columns: string[];
+  on_delete: string;
+  valid: boolean;
+}
+
+/** Valid primary, unique and foreign keys, by table. */
+async function readConstraints(sql: postgres.Sql): Promise<{ table: string; description: string }[]> {
+  const rows = await sql<ConstraintRow[]>`
     select case c.contype when 'p' then 'primary key' when 'u' then 'unique' else 'foreign key' end as kind,
            t.relname as table,
            array(select a.attname::text from pg_attribute a where a.attrelid = t.oid and a.attnum = any(c.conkey)) as columns,
            f.relname as target,
+           array(select a.attname::text from pg_attribute a where a.attrelid = f.oid and a.attnum = any(c.confkey)) as target_columns,
            case c.confdeltype when 'c' then 'cascade' when 'n' then 'set null' when 'r' then 'restrict'
-             when 'd' then 'set default' else 'no action' end as on_delete
+             when 'd' then 'set default' else 'no action' end as on_delete,
+           c.convalidated as valid
     from pg_constraint c
     join pg_class t on t.oid = c.conrelid
-    join pg_namespace n on n.oid = t.relnamespace
     left join pg_class f on f.oid = c.confrelid
-    where n.nspname = 'public' and c.contype in ('p', 'u', 'f')`;
-  return new Set(
-    rows.map((row) =>
+    where t.relnamespace = 'public'::regnamespace and c.contype in ('p', 'u', 'f')`;
+  return rows.map((row) => ({
+    table: row.table,
+    description:
       describeConstraint(
         row.kind,
         row.table,
         row.columns,
-        row.target ? ` to ${row.target}, on delete ${row.on_delete}` : '',
-      ),
-    ),
-  );
+        row.target ? describeTarget(row.target, row.target_columns, row.on_delete) : '',
+      ) + (row.valid ? '' : ', not validated'),
+  }));
 }
 
-async function compareWithBaseline(sql: postgres.Sql, folder: string): Promise<string[]> {
+/** Objects of the public schema that the baseline never has: reported, because they may matter. */
+async function readOtherObjects(sql: postgres.Sql): Promise<string[]> {
+  const rows = await sql<{ description: string }[]>`
+    select 'index ' || i.relname || ' on ' || t.relname || ': ' || pg_get_indexdef(i.oid) as description
+      from pg_index x join pg_class i on i.oid = x.indexrelid join pg_class t on t.oid = x.indrelid
+      where t.relnamespace = 'public'::regnamespace
+        and not exists (select 1 from pg_constraint c where c.conindid = x.indexrelid and c.contype in ('p', 'u', 'x'))
+    union all
+    select 'check ' || c.conname || ' on ' || t.relname || ': ' || pg_get_constraintdef(c.oid)
+      from pg_constraint c join pg_class t on t.oid = c.conrelid
+      where t.relnamespace = 'public'::regnamespace and c.contype in ('c', 'x')
+    union all
+    select 'trigger ' || g.tgname || ' on ' || t.relname
+      from pg_trigger g join pg_class t on t.oid = g.tgrelid
+      where t.relnamespace = 'public'::regnamespace and not g.tgisinternal
+    union all
+    select 'row security on ' || t.relname || case when t.relforcerowsecurity then ', forced' else '' end
+      from pg_class t where t.relnamespace = 'public'::regnamespace and t.relrowsecurity
+    order by 1`;
+  return rows.map((row) => row.description);
+}
+
+interface ColumnRow {
+  table: string;
+  column: string;
+  type: string;
+  nullable: boolean;
+  default: string | null;
+}
+
+async function compareWithBaseline(
+  sql: postgres.Sql,
+  folder: string,
+): Promise<Pick<MigrationStatus, 'baselineDifferences' | 'notInBaseline'>> {
   const snapshot = readJson<Snapshot>(join(folder, 'meta/0000_snapshot.json'));
-  const rows = await sql<
-    { table_name: string; column_name: string; data_type: string; is_nullable: string; has_default: boolean }[]
-  >`
-    select table_name, column_name, data_type, is_nullable, column_default is not null as has_default
-    from information_schema.columns
-    where table_schema = 'public'`;
-  const actual = new Map(rows.map((row) => [`${row.table_name}.${row.column_name}`, row]));
-  const actualTables = new Set(rows.map((row) => row.table_name));
-  const actualConstraints = await readConstraints(sql);
+  const expectedTables = new Set(Object.values(snapshot.tables).map((table) => table.name));
+  const rows = await sql<ColumnRow[]>`
+    select c.table_name as table, c.column_name as column, c.data_type as type,
+           c.is_nullable = 'YES' as nullable, c.column_default as default
+    from information_schema.columns c
+    join information_schema.tables t using (table_schema, table_name)
+    where c.table_schema = 'public' and t.table_type = 'BASE TABLE'`;
+  const constraints = await readConstraints(sql);
+  const actualTables = new Set(rows.map((row) => row.table));
 
   const differences: string[] = [];
+  const extras = [...actualTables].filter((table) => !expectedTables.has(table)).map((table) => `table ${table}`);
+
   for (const table of Object.values(snapshot.tables)) {
     if (!actualTables.has(table.name)) {
       differences.push(`table ${table.name} is missing`);
       continue;
     }
-    const expected = new Set<string>();
+    const actual = new Map(rows.filter((row) => row.table === table.name).map((row) => [row.column, row]));
     for (const column of Object.values(table.columns)) {
       const key = `${table.name}.${column.name}`;
-      expected.add(key);
-      const found = actual.get(key);
+      const found = actual.get(column.name);
       if (!found) {
         differences.push(`column ${key} is missing`);
         continue;
       }
-      if (found.data_type !== normaliseType(column.type)) {
-        differences.push(`column ${key} is ${found.data_type}, expected ${normaliseType(column.type)}`);
+      actual.delete(column.name);
+      const type = normaliseType(column.type);
+      if (found.type !== type) differences.push(`column ${key} is ${found.type}, expected ${type}`);
+      if (found.nullable === column.notNull) {
+        const [is, expected] = found.nullable ? ['nullable', 'not null'] : ['not null', 'nullable'];
+        differences.push(`column ${key} is ${is}, expected ${expected}`);
       }
-      if ((found.is_nullable === 'NO') !== column.notNull) {
-        differences.push(
-          `column ${key} is ${found.is_nullable === 'NO' ? 'not null' : 'nullable'}, expected the other`,
-        );
-      }
-      if (found.has_default !== (column.default !== undefined)) {
-        differences.push(`column ${key} ${found.has_default ? 'has a default, expected none' : 'lacks its default'}`);
+      const [actualDefault, expectedDefault] = [normaliseDefault(found.default), normaliseDefault(column.default)];
+      if (actualDefault !== expectedDefault) {
+        differences.push(`column ${key} has default ${actualDefault ?? 'none'}, expected ${expectedDefault ?? 'none'}`);
       }
     }
+    // An extra column stops the baseline only when the code could not insert a row without it.
+    for (const { column, nullable, default: value } of actual.values()) {
+      const key = `column ${table.name}.${column}`;
+      if (nullable || value !== null) extras.push(key);
+      else differences.push(`${key} is not in the baseline and rows cannot be inserted without it`);
+    }
+
+    const present = new Set(constraints.filter((c) => c.table === table.name).map((c) => c.description));
     for (const constraint of expectedConstraints(table)) {
-      if (!actualConstraints.has(constraint)) differences.push(`constraint is missing: ${constraint}`);
+      if (!present.delete(constraint)) differences.push(`constraint is missing: ${constraint}`);
     }
-    for (const row of rows) {
-      const key = `${row.table_name}.${row.column_name}`;
-      if (row.table_name === table.name && !expected.has(key)) differences.push(`column ${key} is not in the baseline`);
-    }
+    extras.push(...[...present].map((constraint) => `constraint ${constraint}`));
   }
-  return differences;
+  return {
+    baselineDifferences: differences.sort(),
+    notInBaseline: [...extras.sort(), ...(await readOtherObjects(sql))],
+  };
 }
 
 /** Read-only: where this database stands. */
@@ -194,7 +260,7 @@ export async function migrationStatus(sql: postgres.Sql, folder: string): Promis
     tables: tables.map((row) => row.table_name),
     applied: files.filter((file) => last !== null && file.when <= last).map((file) => file.tag),
     pending: files.filter((file) => last === null || file.when > last).map((file) => file.tag),
-    baselineDifferences: await compareWithBaseline(sql, folder),
+    ...(await compareWithBaseline(sql, folder)),
     canCreate: privileges?.can_create === true,
   };
 }
@@ -230,7 +296,7 @@ export async function markBaseline(sql: postgres.Sql, folder: string): Promise<b
     if ((await lastApplied(tx)) !== null) return false;
     const [baseline] = readMigrations(folder);
     if (!baseline) throw new Error(`No migrations in ${folder}`);
-    const differences = await compareWithBaseline(tx, folder);
+    const { baselineDifferences: differences } = await compareWithBaseline(tx, folder);
     if (differences.length > 0) {
       throw new Error(
         `The database does not match ${baseline.tag}; nothing was recorded:\n- ${differences.join('\n- ')}`,
@@ -262,5 +328,34 @@ export async function runMigrations(sql: postgres.Sql, folder: string): Promise<
       await record(tx, file);
     }
     return pending.map((file) => file.tag);
+  });
+}
+
+export interface ResetCounts {
+  jobs: number;
+  tracks: number;
+  contentSources: number;
+}
+
+/**
+ * After a release that processes tracks was taken back: whatever it left at `processing` has nobody
+ * working on it. Uploaded tracks go back to `uploaded`, so they can be processed again; imported
+ * content goes to `error`, so importing its URL starts over and brings its tracks back; unfinished
+ * jobs are closed, so they do not start when the release returns.
+ */
+export async function resetProcessing(sql: postgres.Sql): Promise<ResetCounts> {
+  return locked(sql, async (tx) => {
+    const [table] = await tx`select to_regclass('public.jobs') is not null as present`;
+    const jobs = table?.present
+      ? await tx`
+          update jobs set state = 'error', error = 'Stopped. Please try again.', stage = null,
+                          lease_expires_at = null, finished_at = now(), updated_at = now()
+          where state in ('queued', 'running')`
+      : { count: 0 };
+    const tracks = await tx`
+      update tracks set status = 'uploaded'
+      where status = 'processing' and content_source_id is null and r2_key is not null`;
+    const contentSources = await tx`update content_sources set status = 'error' where status = 'processing'`;
+    return { jobs: jobs.count, tracks: tracks.count, contentSources: contentSources.count };
   });
 }

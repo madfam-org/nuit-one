@@ -3,8 +3,9 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { isMigrationPending } from './lib/errors.js';
+import { createWorker } from './lib/jobs/create-worker.js';
 import { jwtAuth } from './middleware/auth.js';
-import { dbMiddleware } from './middleware/db.js';
+import { dbMiddleware, getDb } from './middleware/db.js';
 import { adminRoutes } from './routes/admin.js';
 import { analysisRoutes } from './routes/analysis.js';
 import { guitarRoutes } from './routes/guitar.js';
@@ -51,3 +52,11 @@ const port = parseInt(process.env.API_PORT ?? '3001', 10);
 console.log(`Nuit One API running on port ${port}`);
 
 serve({ fetch: app.fetch, port });
+
+// Queued jobs run here unless the deployment has workers of its own (`API_RUNS_JOBS=false`).
+if (process.env.API_RUNS_JOBS !== 'false' && process.env.DATABASE_URL) {
+  const worker = createWorker(getDb());
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => worker.stop());
+  await worker.start();
+  process.exit(0);
+}

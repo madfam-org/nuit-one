@@ -22,8 +22,6 @@
                           |             |
                        Soketi       ONNX Runtime
                     (WebSocket)    (AI inference)
-
-  nuit-one-worker claims jobs from PostgreSQL, reads and writes media in R2
 ```
 
 ### Component Responsibilities
@@ -31,10 +29,9 @@
 | Component | Role |
 |---|---|
 | **nuit-one-web** | SvelteKit app. SSR for initial load, SPA for workspace navigation. Serves WASM binaries and AudioWorklet scripts from `/static`. Handles OAuth callback and session cookies. |
-| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Queues heavy work as rows in the `jobs` table and answers polls from it; runs none of it. |
-| **nuit-one-worker** | Claims jobs and runs them: yt-dlp import, Demucs 4-stem separation, Basic Pitch transcription, chord analysis and the guitar engine. Its image carries Python 3, ffmpeg and the model weights. See [jobs-and-migrations.md](./jobs-and-migrations.md). |
+| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Queues heavy work as rows in the `jobs` table, answers polls from it, and runs the jobs: yt-dlp import, Demucs 4-stem separation, Basic Pitch transcription, chord analysis and the guitar engine. The same image runs a worker that does only that. See [jobs.md](./jobs.md). |
 | **Janua SSO** | Self-hosted OAuth 2.0 / OpenID Connect provider. Manages user identities, workspace organizations, and role assignments. Publishes JWKS for stateless JWT verification. |
-| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/`. Tables include projects, tracks, stems, performances, calibration_profiles and jobs. |
+| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/` ([migrations.md](./migrations.md)). Tables include projects, tracks, stems, performances, calibration_profiles and jobs. |
 | **Cloudflare R2** | Object storage for audio stems, WASM binaries, and exported mixes. S3-compatible API. No egress fees. Browser uploads via presigned PUT URLs. In local dev mode (`STORAGE_MODE=local`), a filesystem adapter stores files under `./storage/` instead. |
 | **Soketi** | Self-hosted Pusher-compatible WebSocket server. Powers real-time collaboration: presence, cursor sync, stem delivery notifications (Phase 4+). |
 | **ONNX Runtime** | Runs AI models (Demucs, Basic Pitch, SongDriver) locally in the browser via WASM or WebGPU backends. No server round-trips during live performance. |
@@ -403,7 +400,7 @@ YouTube Import Flow:
 
 Requirements: `yt-dlp` and `ffmpeg` must be on PATH. Basic Pitch is invoked with `--save-note-events` to produce CSV output; the CSV uses `start_time_s,end_time_s` columns (duration is computed as `endTime - startTime`). Each stem is transcribed independently with per-stem error handling (non-fatal).
 
-In local dev, the setup script installs both via Homebrew and creates a Python venv with compatible dependency pins. In production they are in the worker image, with the htdemucs model cached at build time.
+In local dev, the setup script installs both via Homebrew and creates a Python venv with compatible dependency pins. In production they are in the API image, with the htdemucs model cached at build time.
 
 ## Multi-Player Performance Architecture (Phase 3)
 
@@ -462,12 +459,11 @@ The API and worker dev scripts (`apps/api/package.json`) use `--env-file=../../.
 
 ## Production Deployment
 
-`apps/api/Dockerfile` builds two images: `api`, which is Node only, and `worker`, which adds ffmpeg,
-the Python AI tools and the cached model weights. Their resources are set in `infra/k8s/production`,
-the manifests ArgoCD deploys. Jobs, images, resources and how schema changes reach production are in
-[jobs-and-migrations.md](./jobs-and-migrations.md).
+`apps/api/Dockerfile` builds one image with Node, ffmpeg, the Python AI tools and the cached model weights. It
+runs the API, the workers and the schema migrations. Resources are set in `infra/k8s/production`, the manifests
+ArgoCD deploys. See [jobs.md](./jobs.md) and [migrations.md](./migrations.md).
 
 ### Capacity Notes
 
-- A worker runs one job at a time. To run more at once, raise the replicas of `nuit-one-worker`.
+- Each process runs one job at a time.
 - Basic Pitch transcription runs on all 4 stems sequentially after Demucs completes. Each stem takes ~10-30s on CPU.

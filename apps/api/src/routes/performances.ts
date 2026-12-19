@@ -1,4 +1,4 @@
-import { findOwnTrack, findTrackStem, schema } from '@nuit-one/db';
+import { findTrackStem, findUserTrack, schema } from '@nuit-one/db';
 import type { SavePerformanceRequest } from '@nuit-one/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -15,7 +15,7 @@ performanceRoutes.post('/', async (c) => {
   if (typeof body.accuracy !== 'number') return c.json({ error: 'Missing accuracy' }, 400);
 
   const db = c.get('db');
-  const track = await findOwnTrack(db, body.trackId, auth);
+  const track = await findUserTrack(db, body.trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
   if (body.stemId && !(await findTrackStem(db, track, body.stemId))) return c.json({ error: 'Stem not found' }, 404);
 
@@ -55,7 +55,7 @@ performanceRoutes.post('/', async (c) => {
 performanceRoutes.get('/:trackId', async (c) => {
   const auth = c.get('auth');
   const db = c.get('db');
-  const track = await findOwnTrack(db, c.req.param('trackId'), auth);
+  const track = await findUserTrack(db, c.req.param('trackId'), auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
 
   const rows = await db

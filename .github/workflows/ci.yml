@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,8 +29,10 @@ jobs:
         run: pip install pyyaml
       - name: Run NetworkPolicy port lint
         run: python3 scripts/check-networkpolicy-ports.py infra/k8s/
-      - name: Render the production manifests
-        run: kubectl kustomize infra/k8s/production > /dev/null
+      - name: Render the production manifests, every image pinned by digest
+        run: |
+          kubectl kustomize infra/k8s/production > rendered.yaml
+          ! grep -E '^ *image: ' rendered.yaml | grep -v '@sha256:'
 
   transcriber:
     name: Transcriber (ruff + fast tests)
@@ -61,7 +62,7 @@ jobs:
   quality-gates:
     runs-on: ubuntu-latest
     services:
-      # The migration tool and the job queue are tested on several real connections.
+      # The migration tool is tested on real connections.
       postgres:
         image: postgres:16
         env:

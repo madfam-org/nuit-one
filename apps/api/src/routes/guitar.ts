@@ -1,4 +1,4 @@
-import { findOwnTrack, schema } from '@nuit-one/db';
+import { findWorkspaceTrack, schema } from '@nuit-one/db';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { guitarIntakeAvailable, guitarPrefix, readPerformance } from '../lib/guitar-intake.js';
@@ -10,10 +10,10 @@ export const guitarRoutes = new Hono();
 
 // GET /api/guitar/:trackId: the track's guitar performance document, if transcribed
 guitarRoutes.get('/:trackId', async (c) => {
-  const track = await findOwnTrack(c.get('db'), c.req.param('trackId'), c.get('auth'));
+  const track = await findWorkspaceTrack(c.get('db'), c.req.param('trackId'), c.get('auth'));
   if (!track) return c.json({ error: 'Track not found' }, 404);
   const performance = await readPerformance(guitarPrefix(track.id, track.contentSourceId), downloadFile);
-  return c.json({ performance, available: await guitarIntakeAvailable() });
+  return c.json({ performance, available: guitarIntakeAvailable() });
 });
 
 // POST /api/guitar/intake: queue a transcription of a track's guitar part (string, fret, fingering, techniques)
@@ -23,10 +23,10 @@ guitarRoutes.post('/intake', async (c) => {
   if (!trackId) return c.json({ error: 'Missing trackId' }, 400);
 
   const db = c.get('db');
-  const track = await findOwnTrack(db, trackId, auth);
+  const track = await findWorkspaceTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
 
-  if (!(await guitarIntakeAvailable())) {
+  if (!guitarIntakeAvailable()) {
     return c.json({ error: 'Guitar intake is not available on this server' }, 503);
   }
 
