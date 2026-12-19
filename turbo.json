@@ -5,6 +5,10 @@
       "cache": false,
       "persistent": true
     },
+    "dev:worker": {
+      "cache": false,
+      "persistent": true
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [".svelte-kit/**", "dist/**", "build/**"]
@@ -16,7 +20,8 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "env": ["TEST_DATABASE_URL"]
     },
     "test:e2e": {
       "dependsOn": ["^build"],

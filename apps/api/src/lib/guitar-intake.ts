@@ -1,17 +1,17 @@
-import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { updateJob } from './job-manager.js';
+import type { StepHooks } from './jobs/types.js';
+import { runProcess } from './run-process.js';
 import { uploadFile } from './storage.js';
 
 /**
  * Guitar intake: runs the `nuit-transcribe` engine (apps/transcriber) on a source URL or media
  * file and stores its outputs next to the track's content.
  *
- * The engine is optional per deployment. `NUIT_TRANSCRIBER_BIN` points at the executable (default:
- * `nuit-transcribe` on PATH); when it cannot be run, the intake endpoints answer 503 rather than
- * failing a job halfway.
+ * The engine runs in the worker and is optional per deployment. `NUIT_TRANSCRIBER_BIN` names the
+ * executable (default: `nuit-transcribe` on PATH). Where intake is not offered, the endpoint answers
+ * 503 rather than queueing a job nobody can run.
  */
 
 export const GUITAR_OUTPUTS = [
@@ -25,44 +25,25 @@ export function transcriberBin(): string {
   return process.env.NUIT_TRANSCRIBER_BIN || 'nuit-transcribe';
 }
 
-let availability: Promise<boolean> | null = null;
+let engineOnPath: Promise<boolean> | null = null;
 
-/** Whether the engine can be executed here (checked once per process with `--version`). */
-export function transcriberAvailable(): Promise<boolean> {
-  if (!availability) {
-    availability = new Promise<boolean>((resolve) => {
-      let settled = false;
-      const done = (ok: boolean) => {
-        if (!settled) {
-          settled = true;
-          resolve(ok);
-        }
-      };
-      try {
-        const proc = spawn(transcriberBin(), ['--version'], { stdio: ['ignore', 'pipe', 'ignore'] });
-        const timer = setTimeout(() => {
-          proc.kill();
-          done(false);
-        }, 15_000);
-        proc.on('error', () => {
-          clearTimeout(timer);
-          done(false);
-        });
-        proc.on('close', (code) => {
-          clearTimeout(timer);
-          done(code === 0);
-        });
-      } catch {
-        done(false);
-      }
-    });
-  }
-  return availability;
+/**
+ * Whether this deployment offers guitar intake. `NUIT_TRANSCRIBER_BIN` is the switch: setting it on
+ * the API says the workers have the engine. Without it, intake is offered only where the engine runs
+ * on this very machine (checked once per process with `--version`), which is a developer's set-up.
+ */
+export function guitarIntakeAvailable(): Promise<boolean> {
+  if (process.env.NUIT_TRANSCRIBER_BIN) return Promise.resolve(true);
+  engineOnPath ??= runProcess(transcriberBin(), ['--version'], { signal: AbortSignal.timeout(15_000) }).then(
+    () => true,
+    () => false,
+  );
+  return engineOnPath;
 }
 
 /** Test hook: forget the cached availability check. */
-export function resetTranscriberAvailability(): void {
-  availability = null;
+export function resetGuitarIntakeAvailability(): void {
+  engineOnPath = null;
 }
 
 /** Storage prefix for a track's guitar outputs: next to imported content, else under the track. */
@@ -89,44 +70,38 @@ export function parseProgressLine(line: string): ProgressLine | null {
   }
 }
 
-/** Map engine progress (0..1) onto the job's 5..90 % band; storage upload takes the rest. */
-export function jobProgress(engineProgress: number): number {
-  const clamped = Math.min(Math.max(engineProgress, 0), 1);
-  return Math.round(5 + clamped * 85);
-}
-
-export async function runGuitarIntake(jobId: string, source: string, prefix: string): Promise<string[]> {
+export async function runGuitarIntake(source: string, prefix: string, hooks: StepHooks = {}): Promise<string[]> {
+  const { signal, report } = hooks;
   const outDir = await mkdtemp(join(tmpdir(), 'nuit-guitar-'));
-  const cacheDir = process.env.NUIT_INTAKE_CACHE || join(tmpdir(), 'nuit-intake-cache');
+  // Downloads are dropped with the job unless a cache directory is configured.
+  const cacheDir = process.env.NUIT_INTAKE_CACHE || join(outDir, 'cache');
   try {
-    updateJob(jobId, { status: 'processing', progress: 5 });
-    await new Promise<void>((resolve, reject) => {
-      const proc = spawn(transcriberBin(), [source, '--out', outDir, '--cache', cacheDir, '--progress', 'json']);
-      let buffer = '';
-      let stderr = '';
-      let failure: string | undefined;
-      proc.stdout.on('data', (chunk: Buffer) => {
-        buffer += chunk.toString();
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-        for (const line of lines) {
-          const parsed = parseProgressLine(line);
-          if (!parsed) continue;
-          if (parsed.stage === 'error') failure = parsed.error ?? 'guitar intake failed';
-          else updateJob(jobId, { status: 'processing', progress: jobProgress(parsed.progress) });
-        }
+    report?.('processing', 0.05);
+    let buffer = '';
+    let failure: string | undefined;
+    const readLine = (line: string) => {
+      const parsed = parseProgressLine(line);
+      if (!parsed) return;
+      if (parsed.stage === 'error') failure = parsed.error ?? 'guitar intake failed';
+      else report?.('processing', 0.05 + parsed.progress * 0.85);
+    };
+    const args = ['--out', outDir, '--cache', cacheDir, '--progress', 'json', '--', source];
+    try {
+      await runProcess(transcriberBin(), args, {
+        signal,
+        onStdout: (text) => {
+          const lines = (buffer + text).split('\n');
+          buffer = lines.pop() ?? '';
+          lines.forEach(readLine);
+        },
       });
-      proc.stderr.on('data', (chunk: Buffer) => {
-        stderr = (stderr + chunk.toString()).slice(-4000);
-      });
-      proc.on('error', reject);
-      proc.on('close', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(failure ?? `nuit-transcribe exited with code ${code}: ${stderr.slice(-500)}`));
-      });
-    });
+    } catch (err) {
+      readLine(buffer);
+      // The engine's own explanation beats its exit code, but a stopped job stays a stopped job.
+      throw failure && !signal?.aborted ? new Error(failure) : err;
+    }
 
-    updateJob(jobId, { status: 'uploading', progress: 92 });
+    report?.('uploading', 0.92);
     const keys: string[] = [];
     for (const { file, contentType } of GUITAR_OUTPUTS) {
       const path = join(outDir, file);

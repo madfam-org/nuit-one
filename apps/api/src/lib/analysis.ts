@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import type { ChordEvent } from '@nuit-one/shared';
 
 export const ANALYSIS_VERSION = '1.0.0';
@@ -210,14 +211,23 @@ function detectBpm(samples: Float32Array, sampleRate: number): number {
   return Math.round(bpm * 10) / 10;
 }
 
+/** Chord frames analysed between two turns of the event loop. */
+const FRAMES_PER_TURN = 10;
+
 /**
  * Analyze audio samples for chord progression, musical key, and BPM.
+ * Gives way to the event loop as it goes, so the worker keeps renewing its lease on a long track.
  *
  * @param samples - Mono PCM float samples in [-1, 1] range
  * @param sampleRate - Sample rate in Hz (e.g. 44100)
+ * @param signal - Stops the analysis when aborted
  * @returns Detected chords, key, and BPM
  */
-export function analyzeAudio(samples: Float32Array, sampleRate: number): AnalysisResult {
+export async function analyzeAudio(
+  samples: Float32Array,
+  sampleRate: number,
+  signal?: AbortSignal,
+): Promise<AnalysisResult> {
   const hopSize = Math.floor(sampleRate * 0.5); // 0.5-second hop for chord detection
   const frameSize = Math.floor(sampleRate * 1.0); // 1-second analysis window
   const numFrames = Math.floor((samples.length - frameSize) / hopSize);
@@ -228,6 +238,10 @@ export function analyzeAudio(samples: Float32Array, sampleRate: number): Analysi
   let chordStart = 0;
 
   for (let f = 0; f <= numFrames; f++) {
+    if (f % FRAMES_PER_TURN === 0) {
+      await setImmediate();
+      signal?.throwIfAborted();
+    }
     const offset = f * hopSize;
     const frame = samples.slice(offset, offset + frameSize);
     const chroma = computeChroma(frame, sampleRate);

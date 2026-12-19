@@ -1,85 +1,67 @@
-import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
-import { describe, expect, it } from 'vitest';
-import { createMockDbMiddleware } from '../test-utils/mock-db.js';
+import { type Database, schema } from '@nuit-one/db';
+import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp } from '../test-utils/app.js';
 import { performanceRoutes } from './performances.js';
 
-function createTestApp(userId = 'test-user-123', workspaceId = 'ws-456') {
-  const app = new Hono();
+let db: Database;
+let close: () => Promise<void>;
+let owner: Tenant;
+let stranger: Tenant;
 
-  const fakeAuth = createMiddleware(async (c, next) => {
-    c.set('auth', { userId, workspaceId });
-    await next();
-  });
+beforeAll(async () => {
+  ({ db, close } = await createTestDb());
+  owner = await seedTenant(db);
+  stranger = await seedTenant(db);
+});
+afterAll(() => close());
 
-  app.use('/*', fakeAuth);
-  app.use('/*', createMockDbMiddleware());
-  app.route('/', performanceRoutes);
-  return app;
-}
+const score = { totalScore: 100, accuracy: 50 };
 
 describe('POST /', () => {
-  it('returns 400 when trackId is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ totalScore: 100, accuracy: 50 }),
-    });
+  it.each([
+    [{ totalScore: 100, accuracy: 50 }, 'Missing trackId'],
+    [{ trackId: 'x', accuracy: 50 }, 'Missing totalScore'],
+    [{ trackId: 'x', totalScore: 100 }, 'Missing accuracy'],
+  ])('refuses %j', async (body, message) => {
+    const res = await createTestApp(performanceRoutes, db, owner).post('/', body);
     expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing trackId');
+    expect((await res.json()).error).toBe(message);
   });
 
-  it('returns 400 when totalScore is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId: '00000000-0000-0000-0000-000000000000', accuracy: 50 }),
-    });
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing totalScore');
+  it('answers 404 to a caller from another workspace and stores nothing', async () => {
+    const res = await createTestApp(performanceRoutes, db, stranger).post('/', { trackId: owner.trackId, ...score });
+    expect(res.status).toBe(404);
+    expect(await db.query.performances.findMany()).toEqual([]);
   });
 
-  it('returns 400 when accuracy is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId: '00000000-0000-0000-0000-000000000000', totalScore: 100 }),
-    });
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing accuracy');
+  it('answers 404 for a stem of another track', async () => {
+    const body = { trackId: owner.trackId, stemId: stranger.stemId, ...score };
+    expect((await createTestApp(performanceRoutes, db, owner).post('/', body)).status).toBe(404);
   });
 
-  it('returns 201 with id when all fields provided', async () => {
-    const app = createTestApp();
-    const res = await app.request('/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        trackId: '00000000-0000-0000-0000-000000000000',
-        totalScore: 100,
-        accuracy: 50,
-      }),
-    });
-    // Mock DB returns [{ id: 'mock-id' }] from insert().values().returning()
+  it('stores the performance of a workspace mate on the track', async () => {
+    const mate = { userId: crypto.randomUUID(), workspaceId: owner.workspaceId };
+    const app = createTestApp(performanceRoutes, db, mate);
+    const res = await app.post('/', { trackId: owner.trackId, stemId: owner.stemId, ...score });
     expect(res.status).toBe(201);
-    const body = await res.json();
-    expect(body.id).toBe('mock-id');
+    const { id } = await res.json();
+    const row = await db.query.performances.findFirst({ where: eq(schema.performances.id, id) });
+    expect(row).toMatchObject({ trackId: owner.trackId, stemId: owner.stemId, userId: mate.userId });
+    expect(await (await app.get(`/${owner.trackId}`)).json()).toHaveLength(1);
   });
 });
 
 describe('GET /:trackId', () => {
-  it('returns 200 with empty array when no performances exist', async () => {
-    const app = createTestApp();
-    const res = await app.request('/00000000-0000-0000-0000-000000000000');
-    // Mock DB returns [] from select().from().where().orderBy()
+  it('answers an empty list before the caller has played', async () => {
+    const res = await createTestApp(performanceRoutes, db, owner).get(`/${owner.trackId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body).toEqual([]);
+    expect(await res.json()).toEqual([]);
+  });
+
+  it('answers 404 to a caller from another workspace', async () => {
+    const res = await createTestApp(performanceRoutes, db, stranger).get(`/${owner.trackId}`);
+    expect(res.status).toBe(404);
   });
 });

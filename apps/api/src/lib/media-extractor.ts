@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
-import { mkdtemp, readdir, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runProcess } from './run-process.js';
 
 export interface MediaMetadata {
   title: string;
@@ -34,79 +34,43 @@ export function parseYtDlpJson(json: Record<string, unknown>): MediaMetadata {
 }
 
 /** Extract metadata from a URL without downloading */
-export async function extractMetadata(url: string): Promise<MediaMetadata> {
-  return new Promise((resolve, reject) => {
-    const proc = spawn('yt-dlp', ['--dump-json', '--no-warnings', '--no-download', url]);
-    let stdout = '';
-    let stderr = '';
-    proc.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString();
-    });
-    proc.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString();
-    });
-    proc.on('close', (code) => {
-      if (code !== 0) {
-        reject(new Error(`yt-dlp metadata extraction failed: ${stderr.slice(0, 500)}`));
-        return;
-      }
-      try {
-        const json = JSON.parse(stdout) as Record<string, unknown>;
-        resolve(parseYtDlpJson(json));
-      } catch (err) {
-        reject(new Error(`Failed to parse yt-dlp JSON: ${err}`));
-      }
-    });
-    proc.on('error', reject);
+export async function extractMetadata(url: string, signal?: AbortSignal): Promise<MediaMetadata> {
+  let stdout = '';
+  await runProcess('yt-dlp', ['--dump-json', '--no-warnings', '--no-download', '--', url], {
+    signal,
+    onStdout: (text) => {
+      stdout += text;
+    },
   });
+  try {
+    return parseYtDlpJson(JSON.parse(stdout) as Record<string, unknown>);
+  } catch (err) {
+    throw new Error(`Failed to parse yt-dlp JSON: ${err}`);
+  }
 }
 
-/** Download audio as WAV and return metadata + file info */
-export async function extractMedia(url: string): Promise<MediaResult> {
-  // First get metadata
-  const metadata = await extractMetadata(url);
-
-  // Then download
+/** Download audio as WAV and return metadata + file info. The caller removes the file's directory. */
+export async function extractMedia(url: string, signal?: AbortSignal): Promise<MediaResult> {
+  const metadata = await extractMetadata(url, signal);
   const workDir = await mkdtemp(join(tmpdir(), 'nuit-media-'));
 
-  await new Promise<void>((resolve, reject) => {
-    const proc = spawn('yt-dlp', [
+  try {
+    const args = [
       // A session that only gets the muxed stream (no separate audio formats) must still succeed.
-      '-f',
-      'bestaudio/best',
-      '-x',
-      '--audio-format',
-      'wav',
-      '--audio-quality',
-      '0',
-      '-o',
-      join(workDir, 'audio.%(ext)s'),
-      '--no-warnings',
-      url,
-    ]);
+      ...['-f', 'bestaudio/best', '-x', '--audio-format', 'wav', '--audio-quality', '0'],
+      ...['-o', join(workDir, 'audio.%(ext)s'), '--no-warnings', '--', url],
+    ];
+    await runProcess('yt-dlp', args, { signal });
 
-    let stderr = '';
-    proc.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString();
-    });
-    proc.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`yt-dlp download failed: ${stderr.slice(0, 500)}`));
-    });
-    proc.on('error', reject);
-  });
+    const files = await readdir(workDir);
+    const wavFile = files.find((f) => f.endsWith('.wav'));
+    if (!wavFile) throw new Error('yt-dlp did not produce a WAV file');
 
-  const files = await readdir(workDir);
-  const wavFile = files.find((f) => f.endsWith('.wav'));
-  if (!wavFile) throw new Error('yt-dlp did not produce a WAV file');
-
-  const filePath = join(workDir, wavFile);
-  const fileInfo = await stat(filePath);
-
-  return {
-    ...metadata,
-    sourceUrl: url,
-    filePath,
-    fileSizeBytes: fileInfo.size,
-  };
+    const filePath = join(workDir, wavFile);
+    const fileInfo = await stat(filePath);
+    return { ...metadata, sourceUrl: url, filePath, fileSizeBytes: fileInfo.size };
+  } catch (err) {
+    await rm(workDir, { recursive: true, force: true }).catch(() => {});
+    throw err;
+  }
 }
