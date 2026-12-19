@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/migrate.ts'],
+  entry: ['src/index.ts', 'src/worker.ts', 'src/migrate.ts'],
   format: ['esm'],
   dts: true,
   // Workspace packages export raw .ts (`"exports": "./src/index.ts"`),

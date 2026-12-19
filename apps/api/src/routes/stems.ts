@@ -1,109 +1,80 @@
-import { schema } from '@nuit-one/db';
+import { findUserTrack, schema } from '@nuit-one/db';
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { runDemucs } from '../lib/demucs.js';
-import { createJob, getJob, updateJob } from '../lib/job-manager.js';
-import { runTranscription } from '../lib/transcription.js';
+import type { JobPayloads } from '../lib/jobs/handlers.js';
+import { enqueueJob, findActiveJob } from '../lib/jobs/queue.js';
+import { getJobStatus } from './jobs.js';
 
 export const stemRoutes = new Hono();
 
-// POST /api/stems/split — Trigger Demucs stem splitting
+// POST /api/stems/split — Queue Demucs stem splitting
 stemRoutes.post('/split', async (c) => {
   const auth = c.get('auth');
   const { trackId } = await c.req.json<{ trackId: string }>();
 
   if (!trackId) return c.json({ error: 'Missing trackId' }, 400);
 
-  // Verify track exists and is uploaded
   const db = c.get('db');
-  const track = await db.query.tracks.findFirst({
-    where: eq(schema.tracks.id, trackId),
-  });
-
+  const track = await findUserTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
-  if (track.status !== 'uploaded') {
-    return c.json({ error: `Track not ready for processing (status: ${track.status})` }, 400);
-  }
-  if (!track.r2Key) return c.json({ error: 'Track has no uploaded file' }, 400);
-
-  // Create job and start processing in background
-  const job = createJob(trackId);
-
-  // Update track status
-  await db.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, trackId));
-
-  // Run Demucs in background (don't await)
-  const r2Key = track.r2Key;
-  void (async () => {
-    try {
-      const stems = await runDemucs(job.id, trackId, r2Key);
-
-      // Insert stem records into DB
-      for (const stem of stems) {
-        await db.insert(schema.stems).values({
-          trackId,
-          stemType: stem.stemType,
-          r2Key: stem.r2Key,
-          fileSizeBytes: stem.fileSizeBytes,
-          source: 'demucs',
-          createdBy: auth.userId,
-        });
-      }
-
-      // Update track status to ready
-      await db.update(schema.tracks).set({ status: 'ready' }).where(eq(schema.tracks.id, trackId));
-      updateJob(job.id, { status: 'complete', progress: 100 });
-    } catch (err) {
-      console.error(`Job ${job.id} failed:`, err);
-      const message = err instanceof Error ? err.message : 'Processing failed';
-      updateJob(job.id, { status: 'error', error: message });
-      await db.update(schema.tracks).set({ status: 'error' }).where(eq(schema.tracks.id, trackId));
+  const job = await db.transaction(async (tx) => {
+    // Locked, so a separation that is finishing is seen either under way or done.
+    const [current] = await tx
+      .select({ status: schema.tracks.status, r2Key: schema.tracks.r2Key })
+      .from(schema.tracks)
+      .where(eq(schema.tracks.id, track.id))
+      .for('update');
+    if (!current) return { refusal: 'Track not found', code: 404 } as const;
+    // A track can say `processing` with nothing under way: its job is gone, so it may start again.
+    const stalled =
+      current.status === 'processing' && !track.contentSourceId && !(await findActiveJob(tx, 'split', track.id));
+    if (current.status !== 'uploaded' && !stalled) {
+      return { refusal: `Track not ready for processing (status: ${current.status})`, code: 400 } as const;
     }
-  })();
+    if (!current.r2Key) return { refusal: 'Track has no uploaded file', code: 400 } as const;
 
-  return c.json({ jobId: job.id, trackId });
+    const payload: JobPayloads['split'] = { trackId: track.id, r2Key: current.r2Key };
+    await tx.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, track.id));
+    return enqueueJob(tx, {
+      kind: 'split',
+      payload,
+      workspaceId: track.workspaceId,
+      userId: auth.userId,
+      trackId: track.id,
+    });
+  });
+  if ('refusal' in job) return c.json({ error: job.refusal }, job.code);
+
+  return c.json({ jobId: job.id, trackId: track.id });
 });
 
 // GET /api/stems/jobs/:jobId — Poll job status
-stemRoutes.get('/jobs/:jobId', (c) => {
-  const jobId = c.req.param('jobId');
-  const job = getJob(jobId);
-  if (!job) return c.json({ error: 'Job not found' }, 404);
-  return c.json(job);
-});
+stemRoutes.get('/jobs/:jobId', getJobStatus);
 
-// POST /api/stems/transcribe — Trigger Basic Pitch audio-to-MIDI
+// POST /api/stems/transcribe — Queue Basic Pitch audio-to-MIDI
 stemRoutes.post('/transcribe', async (c) => {
-  c.get('auth'); // verify authenticated
+  const auth = c.get('auth');
   const { trackId } = await c.req.json<{ trackId: string }>();
 
   if (!trackId) return c.json({ error: 'Missing trackId' }, 400);
 
   const db = c.get('db');
-  // Find the bass stem for this track
-  const bassStem = await db.query.stems.findFirst({
-    where: and(eq(schema.stems.trackId, trackId), eq(schema.stems.stemType, 'bass')),
-  });
+  const track = await findUserTrack(db, trackId, auth);
+  if (!track) return c.json({ error: 'Track not found' }, 404);
 
+  const bassStem = await db.query.stems.findFirst({
+    where: and(eq(schema.stems.trackId, track.id), eq(schema.stems.stemType, 'bass')),
+  });
   if (!bassStem) return c.json({ error: 'No bass stem found' }, 404);
 
-  const job = createJob(trackId);
-
-  // Run transcription in background
-  void (async () => {
-    try {
-      const notes = await runTranscription(job.id, bassStem.r2Key);
-
-      // Store note data on the stem
-      await db.update(schema.stems).set({ midiData: notes }).where(eq(schema.stems.id, bassStem.id));
-
-      updateJob(job.id, { status: 'complete', progress: 100 });
-    } catch (err) {
-      console.error(`Job ${job.id} failed:`, err);
-      const message = err instanceof Error ? err.message : 'Transcription failed';
-      updateJob(job.id, { status: 'error', error: message });
-    }
-  })();
+  const payload: JobPayloads['transcribe'] = { stemId: bassStem.id, r2Key: bassStem.r2Key };
+  const job = await enqueueJob(db, {
+    kind: 'transcribe',
+    payload,
+    workspaceId: track.workspaceId,
+    userId: auth.userId,
+    trackId: track.id,
+  });
 
   return c.json({ jobId: job.id, stemId: bassStem.id });
 });

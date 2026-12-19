@@ -38,8 +38,8 @@ URL / file ─► acquire ─► audio ─► notes (Basic Pitch + guitar clean-
 ```
 
 Implementation: the Python package in [`apps/transcriber`](../../apps/transcriber/README.md).
-The API invokes it as a subprocess, the same way it already runs Demucs and
-Basic Pitch.
+The job runner invokes it as a subprocess, the same way it runs Demucs and Basic
+Pitch.
 
 ## Stages and the evidence behind them
 
@@ -194,19 +194,17 @@ geometry, the API endpoints and the web karaoke view.
 - Technique labels come from signal processing with modest confidence.
 - Right-hand fingering follows classical defaults, not observation.
 
-**Deployment:** the engine is not part of the API image yet. The production
-API pod is sized for request handling, not for this workload. Until a worker
-deployment exists, `POST /api/guitar/intake` answers 503 there. The engine
-runs wherever `NUIT_TRANSCRIBER_BIN` points at an installed `nuit-transcribe`.
+**Deployment:** the engine is part of the API image ([jobs.md](./jobs.md)) and
+is off.
+`POST /api/guitar/intake` answers 503 until `NUIT_TRANSCRIBER_BIN` is set on the
+API.
 
 ## Next steps
 
-1. A worker deployment for heavy jobs: guitar intake, separation,
-   transcription.
-2. alphaTab for the TAB/notation view with hit/miss colouring, fed by the
+1. alphaTab for the TAB/notation view with hit/miss colouring, fed by the
    MusicXML export.
-3. Meter detection that copes with rubato and additive rhythms (3-3-2).
-4. Learned technique detectors trained on CC-BY data, then labelled nylon
+2. Meter detection that copes with rubato and additive rhythms (3-3-2).
+3. Learned technique detectors trained on CC-BY data, then labelled nylon
    recordings.
-5. The `guitar-neck` cartridge in the hyperobjects commons, so the twin is a
+4. The `guitar-neck` cartridge in the hyperobjects commons, so the twin is a
    published hyperobject rather than a preset.

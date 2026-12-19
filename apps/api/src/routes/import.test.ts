@@ -1,66 +1,85 @@
-import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
-import { describe, expect, it } from 'vitest';
-import { createMockDbMiddleware } from '../test-utils/mock-db.js';
+import { type Database, schema } from '@nuit-one/db';
+import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp } from '../test-utils/app.js';
 import { importRoutes } from './import.js';
 
-/**
- * Build a test app that mounts importRoutes behind a fake auth
- * middleware and a mock DB middleware, matching the pattern from
- * stems.test.ts.
- */
-function createTestApp(userId = 'test-user-123', workspaceId = 'ws-456') {
-  const app = new Hono();
+let db: Database;
+let close: () => Promise<void>;
+let owner: Tenant;
 
-  const fakeAuth = createMiddleware(async (c, next) => {
-    c.set('auth', { userId, workspaceId });
-    await next();
-  });
+beforeAll(async () => {
+  ({ db, close } = await createTestDb());
+  owner = await seedTenant(db);
+});
+afterAll(() => close());
 
-  app.use('/*', fakeAuth);
-  app.use('/*', createMockDbMiddleware());
-  app.route('/', importRoutes);
-  return app;
-}
+const url = 'https://example.com/original-etude';
 
 describe('POST /youtube', () => {
-  it('returns 400 when url is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/youtube', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing url');
+  it.each([
+    [{}, 400, 'Missing url'],
+    [{ url: 'not-a-valid-url' }, 400, 'Invalid URL'],
+  ])('refuses %j', async (body, status, message) => {
+    const res = await createTestApp(importRoutes, db, owner).post('/youtube', body);
+    expect(res.status).toBe(status);
+    expect((await res.json()).error).toBe(message);
   });
 
-  it('returns 400 for invalid URL format', async () => {
-    const app = createTestApp();
-    const res = await app.request('/youtube', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: 'not-a-valid-url' }),
-    });
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Invalid URL');
+  it('refuses a session without a workspace', async () => {
+    const res = await createTestApp(importRoutes, db, { userId: owner.userId }).post('/youtube', { url });
+    expect(res.status).toBe(403);
   });
 
-  it('returns a jobId for a valid URL', async () => {
-    const app = createTestApp();
-    const res = await app.request('/youtube', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: 'https://soundcloud.com/artist/track' }),
+  it('writes the content source and its job together, and queues again only after a failure', async () => {
+    const app = createTestApp(importRoutes, db, owner);
+    const { jobId } = await (await app.post('/youtube', { url })).json();
+    const job = await db.query.jobs.findFirst({ where: eq(schema.jobs.id, jobId) });
+    const source = await db.query.contentSources.findFirst({
+      where: eq(schema.contentSources.workspaceId, owner.workspaceId),
     });
-    // The route creates a job and returns immediately with 200.
-    // The background download will fail (no yt-dlp in test), but that
-    // does not affect the synchronous response.
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.jobId).toBeDefined();
-    expect(typeof body.jobId).toBe('string');
+    expect(source).toMatchObject({ status: 'processing', r2KeyPrefix: `content/${source?.id}` });
+    expect(job).toMatchObject({
+      kind: 'import',
+      workspaceId: owner.workspaceId,
+      userId: owner.userId,
+      payload: { url, contentSourceId: source?.id },
+    });
+
+    // Under way: no second job
+    expect(await (await app.post('/youtube', { url })).json()).toMatchObject({ processing: true });
+    expect(await db.query.jobs.findMany({ where: eq(schema.jobs.kind, 'import') })).toHaveLength(1);
+
+    // ...but the asker gets a track that will play it
+    const waiting = () => db.query.tracks.findMany({ where: eq(schema.tracks.contentSourceId, source?.id as string) });
+    expect((await waiting()).map((track) => track.status)).toEqual(['processing']);
+
+    await db.update(schema.contentSources).set({ status: 'error' });
+    expect((await (await app.post('/youtube', { url })).json()).jobId).toBeDefined();
+    expect(await db.query.jobs.findMany({ where: eq(schema.jobs.kind, 'import') })).toHaveLength(2);
+  });
+
+  it('starts again when the content says processing and no job is behind it', async () => {
+    const app = createTestApp(importRoutes, db, await seedTenant(db));
+    const { jobId } = await (await app.post('/youtube', { url })).json();
+    await db.delete(schema.jobs).where(eq(schema.jobs.id, jobId));
+    expect((await (await app.post('/youtube', { url })).json()).jobId).toBeDefined();
+  });
+
+  it('answers a track at once for content that is ready', async () => {
+    const tenant = await seedTenant(db);
+    const app = createTestApp(importRoutes, db, tenant);
+    await app.post('/youtube', { url });
+    await db
+      .update(schema.contentSources)
+      .set({ status: 'ready' })
+      .where(eq(schema.contentSources.workspaceId, tenant.workspaceId));
+    const answer = await (await app.post('/youtube', { url })).json();
+    expect(answer).toEqual({ cached: true, trackId: expect.any(String) });
+    expect(await db.query.tracks.findFirst({ where: eq(schema.tracks.id, answer.trackId) })).toMatchObject({
+      status: 'ready',
+      userId: tenant.userId,
+    });
   });
 });

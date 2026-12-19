@@ -8,24 +8,29 @@ function localPath(key: string): string {
   return join(LOCAL_STORAGE_PATH, key);
 }
 
-export async function downloadFile(key: string, destPath: string): Promise<void> {
+export async function downloadFile(key: string, destPath: string, signal?: AbortSignal): Promise<void> {
   if (STORAGE_MODE === 'local') {
     await mkdir(dirname(destPath), { recursive: true });
     await copyFile(localPath(key), destPath);
   } else {
     const { downloadFromR2 } = await import('./r2.js');
-    await downloadFromR2(key, destPath);
+    await downloadFromR2(key, destPath, signal);
   }
 }
 
-export async function uploadFile(key: string, filePath: string, contentType: string): Promise<void> {
+export async function uploadFile(
+  key: string,
+  filePath: string,
+  contentType: string,
+  signal?: AbortSignal,
+): Promise<void> {
   if (STORAGE_MODE === 'local') {
     const dest = localPath(key);
     await mkdir(dirname(dest), { recursive: true });
     await copyFile(filePath, dest);
   } else {
     const { uploadToR2 } = await import('./r2.js');
-    await uploadToR2(key, filePath, contentType);
+    await uploadToR2(key, filePath, contentType, signal);
   }
 }
 

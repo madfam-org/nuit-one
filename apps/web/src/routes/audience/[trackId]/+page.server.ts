@@ -1,7 +1,7 @@
 import { schema } from '@nuit-one/db';
 import type { NoteEvent } from '@nuit-one/shared';
-import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireUserTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
@@ -19,13 +19,7 @@ function validateNotes(data: unknown): NoteEvent[] {
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  if (!locals.userId) throw error(401, 'Unauthorized');
-
-  const track = await db.query.tracks.findFirst({
-    where: eq(schema.tracks.id, params.trackId),
-  });
-
-  if (!track) throw error(404, 'Track not found');
+  const track = await requireUserTrack(locals, params.trackId);
 
   const trackStems = await db.select().from(schema.stems).where(eq(schema.stems.trackId, track.id));
 

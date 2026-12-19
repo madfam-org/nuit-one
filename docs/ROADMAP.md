@@ -160,7 +160,7 @@ Features that define Nuit One's unique position. No single competitor combines a
 
 #### Phase B -- Stem Separation
 - Demucs CLI wrapper (`--two-stems bass`) producing bass + no_bass stems
-- In-memory job manager with status polling (3s interval)
+- Jobs in Postgres, run by a worker, with status polling (3s interval)
 - Storage adapter (local/R2) for stems on API service
 - SvelteKit → Hono API bridge routes for processing
 - ProcessingStatus component with progress bar (accepts external jobId to prevent double-trigger)
@@ -482,8 +482,8 @@ Items that Enclii does not handle and must be managed separately.
 | Soketi deployment | Custom K8s manifest (`deploy/k8s/soketi.yaml`) |
 | WASM binary hosting | Serve from SvelteKit static or R2 with CORP headers |
 | COOP/COEP headers | Configured in `deploy/enclii.yaml` service headers |
-| API Python/AI runtime | Handled in `apps/api/Dockerfile` — Python 3, ffmpeg, demucs, basic-pitch, yt-dlp installed; htdemucs model pre-downloaded at build time |
-| API resource sizing | API pod requires 2000m CPU + 3Gi memory for Demucs stem separation (configured in `deploy/enclii.yaml`) |
+| Python/AI runtime | Handled in `apps/api/Dockerfile` — Python 3, ffmpeg, demucs, basic-pitch, yt-dlp and the guitar engine; model weights cached at build time |
+| API resource sizing | Stem separation needs above 2 GiB; the limit is set in `infra/k8s/production` |
 | SSL certificates | Handled by Cloudflare Tunnel (no manual cert management) |
 | CI/CD pipeline | GitHub Actions (build, test, push images, deploy via Enclii CLI) |
 | Monitoring stack | Self-host Prometheus + Grafana on same cluster (Phase 7) |

@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process';
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { updateJob } from './job-manager.js';
+import type { StepHooks } from './jobs/types.js';
+import { runProcess } from './run-process.js';
 import { downloadFile, uploadFile } from './storage.js';
 
 export type DemucsStemType = 'vocals' | 'drums' | 'bass' | 'other';
@@ -13,45 +13,31 @@ export interface StemResult {
   fileSizeBytes: number;
 }
 
-export async function runDemucs(
-  jobId: string,
-  trackId: string,
-  r2Key: string,
-  r2KeyPrefix?: string,
-): Promise<StemResult[]> {
+/** The last percentage in a chunk of Demucs's progress bar. */
+export function parseDemucsPercent(text: string): number | null {
+  const last = [...text.matchAll(/(\d{1,3})%/g)].at(-1);
+  return last ? Math.min(Number(last[1]), 100) : null;
+}
+
+/** Separate a stored track into four stems and store them under `<keyPrefix>/stems/`. */
+export async function runDemucs(r2Key: string, keyPrefix: string, hooks: StepHooks = {}): Promise<StemResult[]> {
+  const { signal, report } = hooks;
   const workDir = await mkdtemp(join(tmpdir(), 'nuit-demucs-'));
   const inputPath = join(workDir, 'input.wav');
   const outputDir = join(workDir, 'output');
 
   try {
-    // Download original audio from R2
-    updateJob(jobId, { status: 'downloading', progress: 10 });
-    await downloadFile(r2Key, inputPath);
+    report?.('downloading', 0);
+    await downloadFile(r2Key, inputPath, signal);
 
-    // Run Demucs: 4-stem separation (vocals, drums, bass, other)
-    updateJob(jobId, { status: 'processing', progress: 20 });
-    await new Promise<void>((resolve, reject) => {
-      const proc = spawn('demucs', ['-n', 'htdemucs', '-o', outputDir, inputPath]);
-
-      let stderr = '';
-      proc.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString();
-        // Parse Demucs progress from stderr (rough estimate)
-        if (stderr.includes('%')) {
-          const match = stderr.match(/(\d+)%/);
-          if (match) {
-            const pct = parseInt(match[1]!, 10);
-            updateJob(jobId, { progress: 20 + Math.round(pct * 0.6) });
-          }
-        }
-      });
-
-      proc.on('close', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`Demucs exited with code ${code}: ${stderr}`));
-      });
-
-      proc.on('error', reject);
+    // 4-stem separation (vocals, drums, bass, other)
+    report?.('processing', 0.1);
+    await runProcess('demucs', ['-n', 'htdemucs', '-o', outputDir, inputPath], {
+      signal,
+      onStderr: (text) => {
+        const percent = parseDemucsPercent(text);
+        if (percent !== null) report?.('processing', 0.1 + (percent / 100) * 0.75);
+      },
     });
 
     // Find output stems
@@ -63,21 +49,19 @@ export async function runDemucs(
 
     const VALID_STEMS: Set<string> = new Set(['vocals', 'drums', 'bass', 'other']);
 
-    // Upload stems to R2
-    updateJob(jobId, { status: 'uploading', progress: 85 });
+    report?.('uploading', 0.85);
     const results: StemResult[] = [];
 
     for (const file of stemFiles) {
+      signal?.throwIfAborted();
       if (!file.endsWith('.wav')) continue;
       const stemName = file.replace('.wav', '');
       if (!VALID_STEMS.has(stemName)) continue;
       const stemType = stemName as DemucsStemType;
       const filePath = join(stemDir, file);
-      const r2StemKey = r2KeyPrefix
-        ? `${r2KeyPrefix}/stems/${stemType}.wav`
-        : `tracks/${trackId}/stems/${stemType}.wav`;
+      const r2StemKey = `${keyPrefix}/stems/${stemType}.wav`;
 
-      await uploadFile(r2StemKey, filePath, 'audio/wav');
+      await uploadFile(r2StemKey, filePath, 'audio/wav', signal);
       const fileInfo = await stat(filePath);
 
       results.push({
@@ -87,7 +71,6 @@ export async function runDemucs(
       });
     }
 
-    updateJob(jobId, { status: 'complete', progress: 100 });
     return results;
   } finally {
     // Clean up temp directory

@@ -11,6 +11,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
   if (!socketId || !channel) throw error(400, 'Missing socket_id or channel_name');
 
+  // Both channels belong to a workspace; only its sessions may join.
+  const { workspaceId } = locals;
+  if (!workspaceId || ![`presence-workspace-${workspaceId}`, `private-workspace-${workspaceId}`].includes(channel)) {
+    throw error(403, 'Invalid channel');
+  }
+
   const pusher = getPusher();
 
   // Presence channels need user data
@@ -18,17 +24,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const auth = pusher.authorizeChannel(socketId, channel, {
       user_id: locals.userId,
       user_info: {
-        workspaceId: locals.workspaceId ?? '',
+        workspaceId,
       },
     });
     return json(auth);
   }
 
   // Private channels just need authorization
-  if (channel.startsWith('private-')) {
-    const auth = pusher.authorizeChannel(socketId, channel);
-    return json(auth);
-  }
-
-  throw error(403, 'Invalid channel');
+  return json(pusher.authorizeChannel(socketId, channel));
 };

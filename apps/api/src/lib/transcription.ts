@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { NoteEvent } from '@nuit-one/shared';
-import { updateJob } from './job-manager.js';
+import type { StepHooks } from './jobs/types.js';
+import { runProcess } from './run-process.js';
 import { downloadFile } from './storage.js';
 
 /** Parse Basic Pitch 0.4+ note-events CSV (start_time_s,end_time_s,pitch_midi,velocity,...) */
@@ -31,47 +31,26 @@ export function parseNoteEventsCsv(csvContent: string): NoteEvent[] {
   return notes;
 }
 
-export async function runTranscription(jobId: string, r2Key: string): Promise<NoteEvent[]> {
+/** Transcribe one stored stem with Basic Pitch. */
+export async function runTranscription(r2Key: string, hooks: StepHooks = {}): Promise<NoteEvent[]> {
+  const { signal, report } = hooks;
   const workDir = await mkdtemp(join(tmpdir(), 'nuit-pitch-'));
   const inputPath = join(workDir, 'input.wav');
   const outputDir = join(workDir, 'output');
 
   try {
-    // Download stem from storage
-    updateJob(jobId, { status: 'downloading', progress: 10 });
-    await downloadFile(r2Key, inputPath);
+    report?.('downloading', 0);
+    await downloadFile(r2Key, inputPath, signal);
 
-    // Create output directory (basic-pitch requires it to exist)
+    // basic-pitch requires the output directory to exist
     await mkdir(outputDir, { recursive: true });
 
-    // Run Basic Pitch with --save-note-events for CSV output
-    updateJob(jobId, { status: 'processing', progress: 30 });
-    await new Promise<void>((resolve, reject) => {
-      const proc = spawn('basic-pitch', ['--save-note-events', outputDir, inputPath]);
+    report?.('processing', 0.2);
+    await runProcess('basic-pitch', ['--save-note-events', outputDir, inputPath], { signal });
 
-      let stderr = '';
-      proc.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString();
-      });
-
-      proc.on('close', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(`Basic Pitch exited with code ${code}: ${stderr}`));
-      });
-
-      proc.on('error', reject);
-    });
-
-    // Parse CSV output
     // Basic Pitch 0.4+ outputs: start_time_s,end_time_s,pitch_midi,velocity,pitch_bend...
-    updateJob(jobId, { status: 'uploading', progress: 80 });
-
     const csvPath = join(outputDir, 'input_basic_pitch.csv');
-    const csvContent = await readFile(csvPath, 'utf-8');
-    const notes = parseNoteEventsCsv(csvContent);
-
-    updateJob(jobId, { status: 'complete', progress: 100 });
-    return notes;
+    return parseNoteEventsCsv(await readFile(csvPath, 'utf-8'));
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => {});
   }

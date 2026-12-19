@@ -52,7 +52,7 @@ Nuit One is MADFAM's audio-processing platform: stem separation (demucs), pitch 
 - `DATABASE_URL — Postgres`
 - `R2_* — audio storage`
 - `JANUA_JWKS_URI — auth`
-- `TORCH_HOME — demucs model cache path (required for non-root Docker)`
+- `HF_HOME, TORCH_HOME — model caches, set in the API image (required for non-root Docker)`
 
 ---
 

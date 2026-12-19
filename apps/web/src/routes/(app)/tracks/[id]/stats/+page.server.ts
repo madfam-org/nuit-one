@@ -1,33 +1,20 @@
 import { schema } from '@nuit-one/db';
 import { error } from '@sveltejs/kit';
 import { and, desc, eq, sql } from 'drizzle-orm';
+import { requireWorkspaceTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
   if (!locals.userId) throw error(401, 'Unauthorized');
   const userId = locals.userId;
-  const workspaceId = locals.workspaceId ?? '';
-
-  // Workspace-scoped track lookup: allow viewing stats for any track in the workspace
-  const trackRow = await db
-    .select({
-      id: schema.tracks.id,
-      title: schema.tracks.title,
-    })
-    .from(schema.tracks)
-    .innerJoin(schema.projects, eq(schema.tracks.projectId, schema.projects.id))
-    .where(and(eq(schema.tracks.id, params.id), eq(schema.projects.workspaceId, workspaceId)))
-    .limit(1);
-
-  const track = trackRow[0];
-  if (!track) throw error(404, 'Track not found');
+  const track = await requireWorkspaceTrack(locals, params.id);
 
   // Personal performances
   const performances = await db
     .select()
     .from(schema.performances)
-    .where(and(eq(schema.performances.trackId, params.id), eq(schema.performances.userId, userId)))
+    .where(and(eq(schema.performances.trackId, track.id), eq(schema.performances.userId, userId)))
     .orderBy(desc(schema.performances.createdAt));
 
   const mapped = performances.map((p) => {
@@ -66,7 +53,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       lastPlayed: sql<string>`MAX(${schema.performances.createdAt})`.as('last_played'),
     })
     .from(schema.performances)
-    .where(eq(schema.performances.trackId, params.id))
+    .where(eq(schema.performances.trackId, track.id))
     .groupBy(schema.performances.userId)
     .orderBy(sql`MAX(COALESCE((${schema.performances.midiData}->>'totalScore')::int, 0)) DESC`);
 

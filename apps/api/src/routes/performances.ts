@@ -1,4 +1,4 @@
-import { schema } from '@nuit-one/db';
+import { findTrackStem, findUserTrack, schema } from '@nuit-one/db';
 import type { SavePerformanceRequest } from '@nuit-one/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
@@ -15,6 +15,9 @@ performanceRoutes.post('/', async (c) => {
   if (typeof body.accuracy !== 'number') return c.json({ error: 'Missing accuracy' }, 400);
 
   const db = c.get('db');
+  const track = await findUserTrack(db, body.trackId, auth);
+  if (!track) return c.json({ error: 'Track not found' }, 404);
+  if (body.stemId && !(await findTrackStem(db, track, body.stemId))) return c.json({ error: 'Stem not found' }, 404);
 
   const totalNotes = (body.perfectCount ?? 0) + (body.greatCount ?? 0) + (body.goodCount ?? 0) + (body.missCount ?? 0);
   const scoreOverall = totalNotes > 0 ? (body.totalScore / (totalNotes * 400)) * 100 : 0;
@@ -26,7 +29,7 @@ performanceRoutes.post('/', async (c) => {
   const [row] = await db
     .insert(schema.performances)
     .values({
-      trackId: body.trackId,
+      trackId: track.id,
       userId: auth.userId,
       stemId: body.stemId ?? null,
       scorePitch: body.accuracy,
@@ -51,13 +54,14 @@ performanceRoutes.post('/', async (c) => {
 // GET /api/performances/:trackId — Get all performances for a track
 performanceRoutes.get('/:trackId', async (c) => {
   const auth = c.get('auth');
-  const trackId = c.req.param('trackId');
-
   const db = c.get('db');
+  const track = await findUserTrack(db, c.req.param('trackId'), auth);
+  if (!track) return c.json({ error: 'Track not found' }, 404);
+
   const rows = await db
     .select()
     .from(schema.performances)
-    .where(and(eq(schema.performances.trackId, trackId), eq(schema.performances.userId, auth.userId)))
+    .where(and(eq(schema.performances.trackId, track.id), eq(schema.performances.userId, auth.userId)))
     .orderBy(desc(schema.performances.createdAt));
 
   return c.json(rows);

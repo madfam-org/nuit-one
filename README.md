@@ -23,11 +23,12 @@ Evidence-based snapshot of what this repository verifiably contains today:
   tempo/time-signature display, metronome. MIDI editing, effects chains,
   cloud sync, and real-time collaboration are later phases (not started).
 - **AI/media pipeline in code:** server-side Demucs stem separation
-  (`apps/api/src/lib/demucs.ts` spawns `demucs -n htdemucs`) and yt-dlp
+  (`apps/api/src/lib/demucs.ts` runs `demucs -n htdemucs`) and yt-dlp
   media metadata/import (`apps/api/src/lib/media-extractor.ts`), plus
-  Basic Pitch/ONNX plans per the roadmap.
-- **Deploy target:** Enclii (Hetzner Kubernetes) with Janua SSO, per
-  `deploy/enclii.yaml` and docs. Not independently verified as live here.
+  Basic Pitch/ONNX plans per the roadmap. The API queues this work in
+  Postgres and runs it from there ([jobs](./docs/architecture/jobs.md)).
+- **Deploy target:** Enclii (Hetzner Kubernetes) with Janua SSO. ArgoCD
+  deploys `infra/k8s/production`.
 
 ### Open decision: product identity
 
@@ -65,7 +66,7 @@ README reported CI as red; that status dates from 2026-07-04.
 
 ```bash
 pnpm install
-pnpm dev        # run apps in dev mode (Turborepo)
+pnpm dev        # run the web app and the API, which runs the jobs (Turborepo)
 pnpm test       # run tests
 pnpm lint       # biome check . (currently failing repo-wide, see above)
 pnpm build      # build all packages

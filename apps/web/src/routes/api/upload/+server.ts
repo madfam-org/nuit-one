@@ -2,6 +2,7 @@ import { schema } from '@nuit-one/db';
 import { MAX_UPLOAD_SIZE_BYTES, SUPPORTED_MIME_TYPES } from '@nuit-one/shared';
 import { error, json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireProject } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import { getUploadUrl } from '$lib/server/storage.js';
 import type { RequestHandler } from './$types';
@@ -39,9 +40,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
   // Use requested project or find/create default
   let project = requestedProjectId
-    ? await db.query.projects.findFirst({
-        where: eq(schema.projects.id, requestedProjectId),
-      })
+    ? await requireProject(locals, requestedProjectId)
     : await db.query.projects.findFirst({
         where: eq(schema.projects.workspaceId, workspaceId),
       });
@@ -78,7 +77,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     })
     .returning();
 
-  const r2Key = `tracks/${track?.id}/original/${filename}`;
+  // The last segment of the name, so the key always stays under the track it belongs to.
+  const basename = filename.split(/[/\\]/).pop() ?? '';
+  const r2Key = `tracks/${track?.id}/original/${['', '.', '..'].includes(basename) ? 'audio' : basename}`;
 
   // Update track with R2 key
   await db.update(schema.tracks).set({ r2Key }).where(eq(schema.tracks.id, track?.id));

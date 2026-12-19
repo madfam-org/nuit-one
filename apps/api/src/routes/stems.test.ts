@@ -1,89 +1,131 @@
-import { Hono } from 'hono';
-import { createMiddleware } from 'hono/factory';
-import { describe, expect, it } from 'vitest';
-import { createMockDbMiddleware } from '../test-utils/mock-db.js';
+import { type Database, schema } from '@nuit-one/db';
+import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTestApp } from '../test-utils/app.js';
 import { stemRoutes } from './stems.js';
 
-/**
- * Build a test app that mounts stemRoutes behind a fake auth
- * middleware and a mock DB middleware, avoiding real JWT verification
- * and database connections while still providing the context variables
- * that the route handlers read via `c.get('auth')` and `c.get('db')`.
- */
-function createTestApp(userId = 'test-user-123', workspaceId = 'ws-456') {
-  const app = new Hono();
+let db: Database;
+let close: () => Promise<void>;
+let owner: Tenant;
+let stranger: Tenant;
 
-  const fakeAuth = createMiddleware(async (c, next) => {
-    c.set('auth', { userId, workspaceId });
-    await next();
-  });
+beforeAll(async () => {
+  ({ db, close } = await createTestDb());
+  stranger = await seedTenant(db);
+});
+afterAll(() => close());
+beforeEach(async () => {
+  owner = await seedTenant(db);
+});
 
-  app.use('/*', fakeAuth);
-  app.use('/*', createMockDbMiddleware());
-  app.route('/', stemRoutes);
-  return app;
-}
+const unknownId = '00000000-0000-4000-8000-000000000000';
+const trackStatus = async (id: string) =>
+  (await db.query.tracks.findFirst({ where: eq(schema.tracks.id, id) }))?.status;
 
 describe('POST /split', () => {
-  it('returns 400 when trackId is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/split', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
+  it('requires a trackId', async () => {
+    const res = await createTestApp(stemRoutes, db, owner).post('/split');
     expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing trackId');
   });
 
-  it('returns 404 for non-existent track', async () => {
-    const app = createTestApp();
-    const res = await app.request('/split', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId: '00000000-0000-0000-0000-000000000000' }),
-    });
-    // Mock DB returns null from findFirst, so handler returns 404
+  it.each([unknownId, 'not-a-uuid'])('answers 404 for track %s', async (trackId) => {
+    const res = await createTestApp(stemRoutes, db, owner).post('/split', { trackId });
     expect(res.status).toBe(404);
-    const body = await res.json();
-    expect(body.error).toBe('Track not found');
+  });
+
+  it('answers 404 to a caller from another workspace and queues nothing', async () => {
+    const res = await createTestApp(stemRoutes, db, stranger).post('/split', { trackId: owner.trackId });
+    expect(res.status).toBe(404);
+    expect(await trackStatus(owner.trackId)).toBe('uploaded');
+    expect(await db.query.jobs.findFirst({ where: eq(schema.jobs.trackId, owner.trackId) })).toBeUndefined();
+  });
+
+  it('queues one job, owned by the caller, and marks the track', async () => {
+    const app = createTestApp(stemRoutes, db, owner);
+    const res = await app.post('/split', { trackId: owner.trackId });
+    expect(res.status).toBe(200);
+    const { jobId } = await res.json();
+    const job = await db.query.jobs.findFirst({ where: eq(schema.jobs.id, jobId) });
+    expect(job).toMatchObject({
+      kind: 'split',
+      state: 'queued',
+      trackId: owner.trackId,
+      workspaceId: owner.workspaceId,
+      userId: owner.userId,
+      payload: { trackId: owner.trackId, r2Key: `tracks/${owner.trackId}/original/etude.wav` },
+    });
+    expect(await trackStatus(owner.trackId)).toBe('processing');
+    // Already under way
+    expect((await app.post('/split', { trackId: owner.trackId })).status).toBe(400);
+  });
+});
+
+describe('POST /split on a track left at processing', () => {
+  it('starts again when no job is behind it', async () => {
+    await db.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, owner.trackId));
+    const app = createTestApp(stemRoutes, db, owner);
+    expect((await app.post('/split', { trackId: owner.trackId })).status).toBe(200);
+    expect((await app.post('/split', { trackId: owner.trackId })).status).toBe(400);
   });
 });
 
 describe('POST /transcribe', () => {
-  it('returns 400 when trackId is missing', async () => {
-    const app = createTestApp();
-    const res = await app.request('/transcribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
+  it('requires a trackId', async () => {
+    const res = await createTestApp(stemRoutes, db, owner).post('/transcribe');
     expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe('Missing trackId');
   });
 
-  it('returns 404 when no bass stem exists', async () => {
-    const app = createTestApp();
-    const res = await app.request('/transcribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId: '00000000-0000-0000-0000-000000000000' }),
-    });
-    // Mock DB returns null from findFirst, so handler returns 404
+  it('answers 404 to a caller from another workspace', async () => {
+    const res = await createTestApp(stemRoutes, db, stranger).post('/transcribe', { trackId: owner.trackId });
     expect(res.status).toBe(404);
-    const body = await res.json();
-    expect(body.error).toBe('No bass stem found');
+  });
+
+  it('answers 404 when the track has no bass stem', async () => {
+    await db.delete(schema.stems).where(eq(schema.stems.id, owner.stemId));
+    const res = await createTestApp(stemRoutes, db, owner).post('/transcribe', { trackId: owner.trackId });
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toBe('No bass stem found');
+  });
+
+  it('answers the job already under way when asked twice', async () => {
+    const app = createTestApp(stemRoutes, db, owner);
+    const first = await (await app.post('/transcribe', { trackId: owner.trackId })).json();
+    const second = await (await app.post('/transcribe', { trackId: owner.trackId })).json();
+    expect(first.jobId).toBeDefined();
+    expect(second).toEqual(first);
+  });
+});
+
+describe('a workspace mate', () => {
+  it("cannot process somebody else's track, nor poll their job", async () => {
+    const mate = createTestApp(stemRoutes, db, { userId: crypto.randomUUID(), workspaceId: owner.workspaceId });
+    expect((await mate.post('/split', { trackId: owner.trackId })).status).toBe(404);
+    expect((await mate.post('/transcribe', { trackId: owner.trackId })).status).toBe(404);
+    const { jobId } = await (
+      await createTestApp(stemRoutes, db, owner).post('/split', { trackId: owner.trackId })
+    ).json();
+    expect((await mate.get(`/jobs/${jobId}`)).status).toBe(404);
   });
 });
 
 describe('GET /jobs/:jobId', () => {
-  it('returns 404 for non-existent job', async () => {
-    const app = createTestApp();
-    const res = await app.request('/jobs/nonexistent-job-id');
+  it.each([unknownId, 'nonexistent-job-id'])('answers 404 for job %s', async (id) => {
+    const res = await createTestApp(stemRoutes, db, owner).get(`/jobs/${id}`);
     expect(res.status).toBe(404);
-    const body = await res.json();
-    expect(body.error).toBe('Job not found');
+  });
+
+  it('shows the job to its owner and answers 404 to a caller from another workspace', async () => {
+    const app = createTestApp(stemRoutes, db, owner);
+    const { jobId } = await (await app.post('/split', { trackId: owner.trackId })).json();
+    const res = await app.get(`/jobs/${jobId}`);
+    expect(await res.json()).toEqual({
+      id: jobId,
+      trackId: owner.trackId,
+      status: 'queued',
+      progress: 0,
+      createdAt: expect.any(Number),
+    });
+    expect((await createTestApp(stemRoutes, db, stranger).get(`/jobs/${jobId}`)).status).toBe(404);
   });
 });

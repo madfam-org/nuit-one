@@ -51,7 +51,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   const trackId = url.searchParams.get('trackId');
   if (!trackId) throw error(400, 'Missing trackId');
 
-  const res = await fetch(`${API_URL}/api/performances/${trackId}`, {
+  const res = await fetch(`${API_URL}/api/performances/${encodeURIComponent(trackId)}`, {
     headers: {
       Authorization: `Bearer ${locals.accessToken}`,
     },
