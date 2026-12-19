@@ -71,6 +71,8 @@ enclii ops pods logs "$POD" --project nuit-one -n nuit-one --tail 400
 
 - `status`: go on only when `baselineDifferences` is empty and `canCreate` is `true`. If `canCreate` is `false`, stop: the
   service's role may not create what the migrations add.
+- A line that says the database does not accept connections yet is normal at the start: a new pod is refused for some
+  seconds, and the command waits up to 90.
 - `baseline` ends with `Baseline recorded as applied`.
 - `up` ends with `Applied: 0001_jobs`, or on an empty database with `Applied: 0000_baseline, 0001_jobs`.
 
