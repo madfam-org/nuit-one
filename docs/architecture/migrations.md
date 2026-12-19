@@ -36,8 +36,11 @@ the service can see.
 ## In production
 
 Nothing migrates on its own. Suspended CronJobs (`infra/k8s/production/db-jobs.yaml`) hold the commands, and
-an operator triggers them through Enclii. They run from the API image of the current release, so wait for
-the release that brings a migration to be pinned and running, and they receive only the database address. Without `--apply` a command prints its plan.
+an operator triggers them through Enclii. Without `--apply` a command prints its plan. They receive only the
+database address.
+
+They run from the API image that is pinned, so first wait until the release that brings the migration is pinned and
+its API pods run that digest. Before that the job runs the image before it, which fails with «Cannot find module».
 
 ```bash
 enclii ops jobs trigger nuit-one-db-status --project nuit-one -n nuit-one --apply --reason "Read the schema status"
@@ -51,6 +54,26 @@ enclii ops jobs trigger nuit-one-db-baseline --project nuit-one -n nuit-one --ap
 enclii ops jobs trigger nuit-one-db-migrate --project nuit-one -n nuit-one --apply --reason "Apply pending migrations"
 ```
 
+### Reading what a job printed
+
+A trigger answers with the name of the job it created (`data.job`), not with its output. The pod's name starts with
+it, and this lists the pods, with their phase and image:
+
+```bash
+enclii ops pods diagnose --project nuit-one -n nuit-one --json
+```
+
+The output is in the pod's log, which is read by the pod's name. Put that name in `POD`, then:
+
+```bash
+enclii ops pods logs "$POD" --project nuit-one -n nuit-one --tail 400
+```
+
+- `status`: go on only when `baselineDifferences` is empty and `canCreate` is `true`. If `canCreate` is `false`, stop: the
+  service's role may not create what the migrations add.
+- `baseline` ends with `Baseline recorded as applied`.
+- `up` ends with `Applied: 0001_jobs`, or on an empty database with `Applied: 0000_baseline, 0001_jobs`.
+
 ### Order of releases
 
 The migration goes out in an earlier release than the code that depends on it, and the second release is merged after
@@ -61,8 +84,9 @@ When the releases are stacked pull requests:
 
 - **Use a merge commit, not a squash.** The way back below is `git revert -m 1`, which refuses a commit that is not a
   merge, and after a squash the next pull request conflicts with its own earlier commits.
+- **Before each merge, confirm that the head is the commit whose checks passed.**
 - **After each merge, set the next pull request's base to `main`** by hand. Merged branches are kept here, so GitHub does
-  not do it.
+  not do it. Changing the base does not run the checks again.
 - **Never merge a pull request of the stack into the branch below it.** The first merge to `main` would then carry all of
   them at once, the code together with the migration it waits for.
 
@@ -87,8 +111,9 @@ An entry that says a table is missing for every table means the database is empt
 
 ## Taking a release back
 
-Revert its merge commit on `main` (`git revert -m 1 <merge commit>`) and let the release workflow build and pin again. Do not revert the pin commit
-alone: the manifests would stay ahead of the image.
+Revert its merge commit through a pull request: the Revert button on the merged pull request makes it, or
+`git revert -m 1` on a branch. Merging that runs the checks, a build and a pin like any release, so wait for the pin and
+for the API pods to run it. Do not revert the pin commit alone: the manifests would stay ahead of the image.
 
 A schema change stays. Nothing earlier than the release reads what it added.
 
@@ -112,5 +137,6 @@ update content_sources set status = 'error' where status = 'processing';
 
 An uploaded track can then be processed again, and importing a URL again starts over and brings its waiting
 tracks back. It refuses while a worker holds a job; a job whose worker is gone is free within two minutes.
-`node dist/migrate.js reset-processing --force` skips that check. Work that a release without the `jobs` table's queue does
-in its own memory cannot be seen: run the command when nobody is processing anything.
+`node dist/migrate.js reset-processing --force` skips that check. A release from before the queue keeps its work in memory
+and marks tracks `processing` while it separates or imports them, and the command cannot tell those from abandoned
+ones: run it when nobody is importing or separating.
