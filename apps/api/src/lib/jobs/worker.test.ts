@@ -130,17 +130,18 @@ describe('worker', () => {
     expect(await read(job)).toMatchObject({ state: 'complete', attempts: 2 });
   });
 
-  it('settles the other lost jobs when one cannot be settled', async () => {
+  it('keeps claiming when what a lost job means cannot be recorded', async () => {
     const jobs = [await enqueue(), await enqueue()];
     for (const job of jobs) await db.update(schema.jobs).set({ maxAttempts: 1 }).where(eq(schema.jobs.id, job.id));
     for (const job of jobs) {
       await claimJob(db, 'crashed');
       await expireLease(job);
     }
-    const onFailed = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('broken'));
-    await expect(workerWith({ run: vi.fn(), onFailed }).runOnce()).rejects.toThrow('broken');
-    const states = await Promise.all(jobs.map(async (job) => (await read(job)).state));
-    expect(states.sort()).toEqual(['error', 'running']);
+    const onFailed = vi.fn().mockRejectedValueOnce(new Error('broken'));
+    const waiting = await enqueue();
+    expect(await workerWith({ run: async () => ({}), onFailed }).runOnce()).toBe(true);
+    const states = await Promise.all([...jobs, waiting].map(async (job) => (await read(job)).state));
+    expect(states).toEqual(['error', 'error', 'complete']);
   });
 
   it('gives up on a job that keeps killing its worker', async () => {

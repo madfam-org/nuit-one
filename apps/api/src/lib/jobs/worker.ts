@@ -1,4 +1,4 @@
-import type { Database, JobKind, JobStage } from '@nuit-one/db';
+import type { Database, JobKind, JobStage, Transaction } from '@nuit-one/db';
 import { isConnectionFault } from '../errors.js';
 import {
   claimJob,
@@ -167,19 +167,31 @@ export class Worker {
 
   private async fail(job: Job, message: string): Promise<void> {
     await this.db.transaction(async (tx) => {
-      if (await failJob(tx, job, message)) await this.handlers[job.kind]?.onFailed?.(tx, job);
+      if (await failJob(tx, job, message)) await this.recordFailure(tx, job);
     });
   }
 
+  /**
+   * What the failure means for the job's track or content. In a savepoint: the job is over even when
+   * this cannot be written, or it would come back for ever and nothing behind it would run.
+   */
+  private async recordFailure(tx: Transaction, job: Job): Promise<void> {
+    try {
+      await tx.transaction(async (savepoint) => this.handlers[job.kind]?.onFailed?.(savepoint, job));
+    } catch (err) {
+      if (isConnectionFault(err)) throw err;
+      console.error(`[worker] could not record what the failure of ${job.id} means:`, err);
+    }
+  }
+
   private async failExhausted(): Promise<void> {
-    // Each in its own transaction, so one that cannot be settled does not hold back the others.
     const failNext = () =>
       this.db.transaction(async (tx) => {
         const job = await lockExhaustedJob(tx);
         if (!job) return false;
         console.error(`[worker] ${job.kind} ${job.id} lost its worker ${job.attempts} times`);
         await failLockedJob(tx, job, 'Processing stopped unexpectedly. Please try again.');
-        await this.handlers[job.kind]?.onFailed?.(tx, job);
+        await this.recordFailure(tx, job);
         return true;
       });
     while (await failNext());
