@@ -97,6 +97,16 @@ health checks meanwhile. CI does this whenever something that goes into the imag
   the release workflow builds, commits a pin, and the worker, the API and the web roll again. That holds for the release
   that adds the worker and for its revert. Check the pods after the pin, not only after the merge.
 - The worker receives the database and storage settings and no others.
+- **The worker needs the bucket to exist first.** `enclii buckets create` makes it, with a key that opens only that
+  bucket, and writes the settings into `nuit-one-secrets`; the endpoint is there as `R2_ENDPOINT_URL`. Without them the
+  worker's pod does not start. The API and the web start without them and cannot reach any file.
+
+```bash
+enclii buckets create nuit-one-stems --project nuit-one --secret-name nuit-one-secrets
+```
+
+- **The browser uploads straight to the bucket**, so the bucket needs a CORS rule that allows `PUT` with the
+  `Content-Type` header from `https://nuit.one`. Enclii does not set it. Downloads go through the web and need none.
 
 **When a sync failed or is stuck** on the worker, fix or revert, and once the twenty minutes are over sync again: ArgoCD
 may not try the same commit twice by itself.

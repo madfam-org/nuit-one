@@ -63,11 +63,12 @@ spec:
             secretKeyRef:
               name: nuit-one-secrets
               key: DATABASE_URL
+        # `enclii buckets create` writes the endpoint under this key.
         - name: R2_ENDPOINT
           valueFrom:
             secretKeyRef:
               name: nuit-one-secrets
-              key: R2_ENDPOINT
+              key: R2_ENDPOINT_URL
         - name: R2_ACCESS_KEY_ID
           valueFrom:
             secretKeyRef:

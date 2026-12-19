@@ -48,6 +48,13 @@ spec:
         # nuit-one-worker runs the jobs.
         - name: API_RUNS_JOBS
           value: "false"
+        # `enclii buckets create` writes the endpoint under this key.
+        - name: R2_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_ENDPOINT_URL
+              optional: true
         resources:
           requests:
             cpu: "25m"
