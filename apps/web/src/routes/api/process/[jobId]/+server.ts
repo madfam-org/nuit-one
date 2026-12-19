@@ -7,7 +7,7 @@ const API_URL = env.API_URL ?? 'http://localhost:3001';
 export const GET: RequestHandler = async ({ params, locals }) => {
   if (!locals.accessToken) throw error(401, 'Unauthorized');
 
-  const res = await fetch(`${API_URL}/api/stems/jobs/${params.jobId}`, {
+  const res = await fetch(`${API_URL}/api/stems/jobs/${encodeURIComponent(params.jobId)}`, {
     headers: {
       Authorization: `Bearer ${locals.accessToken}`,
     },

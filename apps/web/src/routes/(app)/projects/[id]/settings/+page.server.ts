@@ -1,21 +1,13 @@
 import { schema } from '@nuit-one/db';
-import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireProject } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const ALLOWED_TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '5/4', '7/8', '12/8'];
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  if (!locals.userId) throw error(401, 'Unauthorized');
-  const workspaceId = locals.workspaceId ?? '';
-
-  const project = await db.query.projects.findFirst({
-    where: eq(schema.projects.id, params.id),
-  });
-
-  if (!project) throw error(404, 'Project not found');
-  if (project.workspaceId !== workspaceId) throw error(403, 'Forbidden');
+  const project = await requireProject(locals, params.id);
 
   return {
     project: {
@@ -28,7 +20,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-  updateTempo: async ({ request, params }) => {
+  updateTempo: async ({ request, params, locals }) => {
     const formData = await request.formData();
     const tempoBpm = parseInt(formData.get('tempoBpm') as string, 10);
 
@@ -36,12 +28,13 @@ export const actions: Actions = {
       return { error: 'Tempo must be between 20 and 300 BPM' };
     }
 
-    await db.update(schema.projects).set({ tempoBpm }).where(eq(schema.projects.id, params.id));
+    const project = await requireProject(locals, params.id);
+    await db.update(schema.projects).set({ tempoBpm }).where(eq(schema.projects.id, project.id));
 
     return { success: true };
   },
 
-  updateTimeSignature: async ({ request, params }) => {
+  updateTimeSignature: async ({ request, params, locals }) => {
     const formData = await request.formData();
     const timeSignature = formData.get('timeSignature') as string;
 
@@ -49,7 +42,8 @@ export const actions: Actions = {
       return { error: 'Invalid time signature' };
     }
 
-    await db.update(schema.projects).set({ timeSignature }).where(eq(schema.projects.id, params.id));
+    const project = await requireProject(locals, params.id);
+    await db.update(schema.projects).set({ timeSignature }).where(eq(schema.projects.id, project.id));
 
     return { success: true };
   },

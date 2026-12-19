@@ -1,19 +1,11 @@
 import { schema } from '@nuit-one/db';
-import { error } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireProject } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  if (!locals.userId) throw error(401, 'Unauthorized');
-  const workspaceId = locals.workspaceId ?? '';
-
-  const project = await db.query.projects.findFirst({
-    where: eq(schema.projects.id, params.projectId),
-  });
-
-  if (!project) throw error(404, 'Project not found');
-  if (project.workspaceId !== workspaceId) throw error(403, 'Forbidden');
+  const project = await requireProject(locals, params.projectId);
 
   // Get tracks for this project
   const tracks = await db.select().from(schema.tracks).where(eq(schema.tracks.projectId, project.id));

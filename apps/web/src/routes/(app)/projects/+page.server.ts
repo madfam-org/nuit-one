@@ -1,6 +1,7 @@
 import { schema } from '@nuit-one/db';
 import { error, redirect } from '@sveltejs/kit';
 import { desc, eq, sql } from 'drizzle-orm';
+import { requireProject } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -63,25 +64,27 @@ export const actions: Actions = {
     throw redirect(303, `/studio/${project?.id}`);
   },
 
-  rename: async ({ request }) => {
+  rename: async ({ request, locals }) => {
     const formData = await request.formData();
     const id = formData.get('id') as string;
     const name = (formData.get('name') as string)?.trim();
 
     if (!id || !name) return { error: 'ID and name are required' };
 
-    await db.update(schema.projects).set({ name }).where(eq(schema.projects.id, id));
+    const project = await requireProject(locals, id);
+    await db.update(schema.projects).set({ name }).where(eq(schema.projects.id, project.id));
 
     return { success: true };
   },
 
-  delete: async ({ request }) => {
+  delete: async ({ request, locals }) => {
     const formData = await request.formData();
     const id = formData.get('id') as string;
 
     if (!id) return { error: 'ID is required' };
 
-    await db.delete(schema.projects).where(eq(schema.projects.id, id));
+    const project = await requireProject(locals, id);
+    await db.delete(schema.projects).where(eq(schema.projects.id, project.id));
 
     return { success: true };
   },

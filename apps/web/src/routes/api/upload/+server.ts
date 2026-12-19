@@ -2,6 +2,7 @@ import { schema } from '@nuit-one/db';
 import { MAX_UPLOAD_SIZE_BYTES, SUPPORTED_MIME_TYPES } from '@nuit-one/shared';
 import { error, json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireProject } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import { getUploadUrl } from '$lib/server/storage.js';
 import type { RequestHandler } from './$types';
@@ -39,9 +40,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
   // Use requested project or find/create default
   let project = requestedProjectId
-    ? await db.query.projects.findFirst({
-        where: eq(schema.projects.id, requestedProjectId),
-      })
+    ? await requireProject(locals, requestedProjectId)
     : await db.query.projects.findFirst({
         where: eq(schema.projects.workspaceId, workspaceId),
       });

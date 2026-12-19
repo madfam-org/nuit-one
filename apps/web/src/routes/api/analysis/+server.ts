@@ -1,15 +1,17 @@
 import { schema } from '@nuit-one/db';
 import { error, json } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import { requireTrack } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async ({ url, locals }) => {
   const trackId = url.searchParams.get('trackId');
   if (!trackId) throw error(400, 'Missing trackId');
+  const track = await requireTrack(locals, trackId);
 
   const analysis = await db.query.trackAnalysis.findFirst({
-    where: eq(schema.trackAnalysis.trackId, trackId),
+    where: eq(schema.trackAnalysis.trackId, track.id),
   });
 
   if (!analysis) {
@@ -36,15 +38,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const body = await request.json();
   if (!body.trackId) throw error(400, 'Missing trackId');
 
-  // Verify track ownership
-  const track = await db.query.tracks.findFirst({
-    where: eq(schema.tracks.id, body.trackId),
-  });
-  if (!track) throw error(404, 'Track not found');
+  const track = await requireTrack(locals, body.trackId);
 
   // Upsert analysis
   const existing = await db.query.trackAnalysis.findFirst({
-    where: eq(schema.trackAnalysis.trackId, body.trackId),
+    where: eq(schema.trackAnalysis.trackId, track.id),
   });
 
   if (existing) {
@@ -64,7 +62,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const [inserted] = await db
       .insert(schema.trackAnalysis)
       .values({
-        trackId: body.trackId,
+        trackId: track.id,
         key: body.key ?? null,
         bpmDetected: body.bpmDetected ?? null,
         chords: body.chords ?? null,
