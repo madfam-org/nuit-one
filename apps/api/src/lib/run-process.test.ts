@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseDemucsPercent } from './demucs.js';
 import { runProcess } from './run-process.js';
 
@@ -22,7 +22,8 @@ describe('runProcess', () => {
       },
     });
     await expect(running).rejects.toThrow('stopped');
-    expect(() => process.kill(child, 0)).toThrow('ESRCH');
+    // Dead at once, and gone when init has reaped it.
+    await vi.waitFor(() => expect(() => process.kill(child, 0)).toThrow('ESRCH'), 5_000);
     await expect(runProcess('sh', ['-c', 'true'], { signal: controller.signal })).rejects.toThrow('stopped');
   });
 });

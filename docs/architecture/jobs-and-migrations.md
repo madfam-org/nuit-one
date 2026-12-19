@@ -35,8 +35,9 @@ Rules the code keeps:
   queue. That does not use up an attempt, the first five times.
 - **Results land once.** A job's rows are written in the transaction that marks it complete, and
   that transaction checks the claim. A worker that lost its lease writes nothing.
-- **Nothing waits for a job that is gone.** A track or an import left at `processing` with no job
-  behind it can be started again.
+- **Nothing is locked by a job that is gone.** An import left at `processing` with no job behind it
+  starts again when its URL is imported again. An uploaded track does when `POST /api/stems/split` is
+  called for it; the web app has no button for that yet.
 - **Asking twice is the same as asking once.** A track has at most one active job of each kind.
 - A job that runs for more than two hours fails. Finished jobs are deleted after 30 days.
 

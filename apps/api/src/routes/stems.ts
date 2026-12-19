@@ -17,16 +17,23 @@ stemRoutes.post('/split', async (c) => {
   const db = c.get('db');
   const track = await findOwnTrack(db, trackId, auth);
   if (!track) return c.json({ error: 'Track not found' }, 404);
-  // A track can say `processing` with nothing under way: its job is gone, so it may start again.
-  const stalled =
-    track.status === 'processing' && !track.contentSourceId && !(await findActiveJob(db, 'split', track.id));
-  if (track.status !== 'uploaded' && !stalled) {
-    return c.json({ error: `Track not ready for processing (status: ${track.status})` }, 400);
-  }
-  if (!track.r2Key) return c.json({ error: 'Track has no uploaded file' }, 400);
-
-  const payload: JobPayloads['split'] = { trackId: track.id, r2Key: track.r2Key };
   const job = await db.transaction(async (tx) => {
+    // Locked, so a separation that is finishing is seen either under way or done.
+    const [current] = await tx
+      .select({ status: schema.tracks.status, r2Key: schema.tracks.r2Key })
+      .from(schema.tracks)
+      .where(eq(schema.tracks.id, track.id))
+      .for('update');
+    if (!current) return { refusal: 'Track not found', code: 404 } as const;
+    // A track can say `processing` with nothing under way: its job is gone, so it may start again.
+    const stalled =
+      current.status === 'processing' && !track.contentSourceId && !(await findActiveJob(tx, 'split', track.id));
+    if (current.status !== 'uploaded' && !stalled) {
+      return { refusal: `Track not ready for processing (status: ${current.status})`, code: 400 } as const;
+    }
+    if (!current.r2Key) return { refusal: 'Track has no uploaded file', code: 400 } as const;
+
+    const payload: JobPayloads['split'] = { trackId: track.id, r2Key: current.r2Key };
     await tx.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, track.id));
     return enqueueJob(tx, {
       kind: 'split',
@@ -36,6 +43,7 @@ stemRoutes.post('/split', async (c) => {
       trackId: track.id,
     });
   });
+  if ('refusal' in job) return c.json({ error: job.refusal }, job.code);
 
   return c.json({ jobId: job.id, trackId: track.id });
 });

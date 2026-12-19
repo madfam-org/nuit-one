@@ -23,6 +23,7 @@ dir="$4/htdemucs/input"; mkdir -p "$dir"
 printf ' 50%%|#####     |\\r100%%|##########|\\n' >&2
 for stem in vocals drums bass other; do cp "$5" "$dir/$stem.wav"; done`;
 const BASIC_PITCH = `#!/bin/sh
+[ -f "$FAIL_BASIC_PITCH" ] && exit 1
 # basic-pitch --save-note-events OUT INPUT
 printf 'start_time_s,end_time_s,pitch_midi,velocity,pitch_bend\\n0.5,1.0,40,90\\n' > "$2/input_basic_pitch.csv"`;
 const YT_DLP = `#!/bin/sh
@@ -47,6 +48,7 @@ beforeAll(async () => {
   vi.stubEnv('PATH', [join(root, 'bin'), process.env.PATH].join(delimiter));
   vi.stubEnv('TMPDIR', join(root, 'tmp'));
   vi.stubEnv('FAIL_DEMUCS', join(root, 'fail-demucs'));
+  vi.stubEnv('FAIL_BASIC_PITCH', join(root, 'fail-basic-pitch'));
   vi.stubEnv('STORAGE_MODE', 'local');
   vi.stubEnv('LOCAL_STORAGE_PATH', join(root, 'storage'));
 
@@ -67,7 +69,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   for (const method of ['log', 'warn', 'error'] as const) vi.spyOn(console, method).mockImplementation(() => {});
-  await rm(join(root, 'fail-demucs'), { force: true });
+  for (const flag of ['fail-demucs', 'fail-basic-pitch']) await rm(join(root, flag), { force: true });
   owner = await seedTenant(db, { status: 'processing' });
   await store(`tracks/${owner.trackId}/original/etude.wav`, silentWav());
   await store(`tracks/${owner.trackId}/stems/bass.wav`, silentWav());
@@ -225,6 +227,40 @@ describe('import', () => {
     const after = await tracks();
     expect(after.map((track) => track.status)).toEqual(['ready', 'ready']);
     expect(after.map((track) => track.userId).sort()).toEqual([mate.userId, owner.userId].sort());
+  });
+
+  it('finishes without notes when a stem cannot be transcribed, but tries again after an outage', async () => {
+    await writeFile(join(root, 'fail-basic-pitch'), '');
+    await importJob();
+    await runJobs();
+    expect((await source())?.status).toBe('ready');
+
+    const storage = await import('../storage.js');
+    const outage = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
+    const { downloadFile } = storage;
+    const download = vi
+      .spyOn(storage, 'downloadFile')
+      .mockImplementationOnce(downloadFile) // the separation's input
+      .mockRejectedValueOnce(outage); // the first stem
+    const job = await importJob();
+    await db
+      .update(schema.contentSources)
+      .set({ status: 'processing' })
+      .where(eq(schema.contentSources.id, contentSourceId));
+    await runJobs();
+    download.mockRestore();
+    expect(await readJob(job.id)).toMatchObject({ state: 'running', attempts: 1 });
+    expect((await source())?.status).toBe('processing');
+  });
+
+  it('does not bring back a track that was deleted under it', async () => {
+    const job = await importJob();
+    const gone = crypto.randomUUID();
+    await db.update(schema.jobs).set({ trackId: gone }).where(eq(schema.jobs.id, job.id));
+    await runJobs();
+    expect(await readJob(job.id)).toMatchObject({ state: 'error', error: 'The track was deleted' });
+    expect(await tracks()).toEqual([]);
+    expect((await source())?.status).toBe('error');
   });
 
   it('keeps one track and one set of stems when it has to start over', async () => {

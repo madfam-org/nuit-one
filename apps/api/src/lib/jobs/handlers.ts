@@ -7,6 +7,7 @@ import type { ChordEvent, NoteEvent } from '@nuit-one/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import { ANALYSIS_VERSION, analyzeAudio, parseWav } from '../analysis.js';
 import { runDemucs, type StemResult } from '../demucs.js';
+import { isConnectionFault } from '../errors.js';
 import { runGuitarIntake } from '../guitar-intake.js';
 import { extractMedia, type MediaResult } from '../media-extractor.js';
 import { getOrCreateProject } from '../projects.js';
@@ -154,6 +155,8 @@ const importMedia: JobHandler = {
           notes.set(stem.stemType, await runTranscription(stem.r2Key, hooks));
         } catch (err) {
           signal.throwIfAborted();
+          // An outage is not the stem's fault: without this the song would be ready and have no notes.
+          if (isConnectionFault(err)) throw err;
           console.warn(`Transcription failed for ${stem.stemType} stem (non-fatal):`, err);
         }
       }
@@ -258,6 +261,7 @@ async function recordImportedTrack(
       .where(eq(schema.tracks.id, trackId))
       .returning({ id: schema.tracks.id });
     if (revived.length === 0) {
+      if (job.trackId) throw new Error('The track was deleted');
       const project = await getOrCreateProject(tx, job.workspaceId, job.userId);
       await tx.insert(schema.tracks).values({
         ...values,
