@@ -17,7 +17,8 @@ const STDERR_TAIL = 2000;
 const CHILD_ENV = new Set([
   ...['PATH', 'HOME', 'USER', 'TMPDIR', 'TZ', 'LANG', 'LC_ALL', 'LC_CTYPE', 'XDG_CACHE_HOME'],
   ...['HF_HOME', 'HF_HUB_OFFLINE', 'TORCH_HOME', 'OMP_NUM_THREADS', 'NUMBA_CACHE_DIR', 'MPLCONFIGDIR'],
-  ...['NUIT_BEAT_THIS_CHECKPOINT', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY'],
+  ...['NUIT_BEAT_THIS_CHECKPOINT', 'NUIT_OFFLINE', 'SSL_CERT_FILE', 'SSL_CERT_DIR'],
+  ...['HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy'],
 ]);
 
 export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {

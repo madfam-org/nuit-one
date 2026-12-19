@@ -73,9 +73,9 @@ basic-pitch, yt-dlp and `nuit-transcribe`. Model weights are cached under `/opt/
 `TORCH_HOME`, set at build and at run time), readable by the runtime user, uid 1001. The build loads them as that
 user and fails if it cannot.
 
-`scripts/smoke-jobs.sh <image>` runs real jobs in the image under production's limits, on a network with no way
-out (so no imports), and kills a worker part-way to check that another finishes its job. CI does this whenever
-something that goes into the image changes (`api-image.yml`).
+`scripts/smoke-jobs.sh <image>` runs real jobs in the image, on a network with no way out (so no imports): in a
+worker, which it kills part-way to check that another finishes its job, and in the API, which must answer its
+health checks meanwhile. CI does this whenever something that goes into the image changes (`api-image.yml`).
 
 ## Production
 

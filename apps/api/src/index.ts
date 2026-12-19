@@ -51,12 +51,26 @@ app.route('/api/guitar', guitarRoutes);
 const port = parseInt(process.env.API_PORT ?? '3001', 10);
 console.log(`Nuit One API running on port ${port}`);
 
-serve({ fetch: app.fetch, port });
+const server = serve({ fetch: app.fetch, port });
+
+/** After SIGTERM, how long requests are still served: the pod is being taken out of its Service. */
+const DRAIN_MS = 10_000;
 
 // Queued jobs run here unless the deployment has workers of its own (`API_RUNS_JOBS=false`).
 if (process.env.API_RUNS_JOBS !== 'false' && process.env.DATABASE_URL) {
   const worker = createWorker(getDb());
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => worker.stop());
-  await worker.start();
-  process.exit(0);
+  const drained = new Promise<void>((resolve) => {
+    process.once('SIGTERM', () => {
+      worker.stop();
+      setTimeout(resolve, DRAIN_MS);
+    });
+    process.once('SIGINT', () => {
+      worker.stop();
+      resolve();
+    });
+  });
+  await Promise.all([worker.start(), drained]);
+  // Requests under way are finished; connections that stay open do not hold the exit for long.
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5_000);
 }

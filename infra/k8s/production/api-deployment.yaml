@@ -37,6 +37,10 @@ spec:
         - secretRef:
             name: nuit-one-secrets
             optional: true
+        env:
+        # The API runs the jobs: torch takes one thread, as many as the CPU limit.
+        - name: OMP_NUM_THREADS
+          value: "1"
         resources:
           requests:
             cpu: "25m"
