@@ -28,9 +28,10 @@ RUN mkdir /release \
 # ── Worker image ─────────────────────────────────────────────────────────────
 FROM base AS worker
 
-# ffmpeg for every media tool; libgl and glib for the video reader (OpenCV, MediaPipe)
+# ffmpeg for every media tool; libgl and glib for the video reader (OpenCV, MediaPipe); the
+# certificates Python and ffmpeg need for https
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 ffmpeg libgl1 libglib2.0-0 \
+    ca-certificates python3 ffmpeg libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 # One locked Python environment holds all the engines: demucs, basic-pitch, yt-dlp and
