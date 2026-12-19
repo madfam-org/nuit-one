@@ -29,7 +29,8 @@
 | Component | Role |
 |---|---|
 | **nuit-one-web** | SvelteKit app. SSR for initial load, SPA for workspace navigation. Serves WASM binaries and AudioWorklet scripts from `/static`. Handles OAuth callback and session cookies. |
-| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Queues heavy work as rows in the `jobs` table, answers polls from it, and runs the jobs: yt-dlp import, Demucs 4-stem separation, Basic Pitch transcription, chord analysis and the guitar engine. The same image runs a worker that does only that. See [jobs.md](./jobs.md). |
+| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Queues heavy work as rows in the `jobs` table, and answers polls from it. |
+| **nuit-one-worker** | The API's image with another command. Claims jobs and runs them: yt-dlp import, Demucs 4-stem separation, Basic Pitch transcription, chord analysis and the guitar engine. See [jobs.md](./jobs.md). |
 | **Janua SSO** | Self-hosted OAuth 2.0 / OpenID Connect provider. Manages user identities, workspace organizations, and role assignments. Publishes JWKS for stateless JWT verification. |
 | **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/` ([migrations.md](./migrations.md)). Tables include projects, tracks, stems, performances, calibration_profiles and jobs. |
 | **Cloudflare R2** | Object storage for audio stems, WASM binaries, and exported mixes. S3-compatible API. No egress fees. Browser uploads via presigned PUT URLs. In local dev mode (`STORAGE_MODE=local`), a filesystem adapter stores files under `./storage/` instead. |
@@ -465,5 +466,5 @@ ArgoCD deploys. See [jobs.md](./jobs.md) and [migrations.md](./migrations.md).
 
 ### Capacity Notes
 
-- Each process runs one job at a time.
+- A worker runs one job at a time. To run more at once, raise the replicas of `nuit-one-worker`.
 - Basic Pitch transcription runs on all 4 stems sequentially after Demucs completes. Each stem takes ~10-30s on CPU.

@@ -483,7 +483,7 @@ Items that Enclii does not handle and must be managed separately.
 | WASM binary hosting | Serve from SvelteKit static or R2 with CORP headers |
 | COOP/COEP headers | Configured in `deploy/enclii.yaml` service headers |
 | Python/AI runtime | Handled in `apps/api/Dockerfile` — Python 3, ffmpeg, demucs, basic-pitch, yt-dlp and the guitar engine; model weights cached at build time |
-| API resource sizing | Stem separation needs above 2 GiB; the limit is set in `infra/k8s/production` |
+| Resource sizing | Stem separation runs in `nuit-one-worker`; every pod's resources are set in `infra/k8s/production` |
 | SSL certificates | Handled by Cloudflare Tunnel (no manual cert management) |
 | CI/CD pipeline | GitHub Actions (build, test, push images, deploy via Enclii CLI) |
 | Monitoring stack | Self-host Prometheus + Grafana on same cluster (Phase 7) |

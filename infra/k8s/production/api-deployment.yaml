@@ -37,14 +37,19 @@ spec:
         - secretRef:
             name: nuit-one-secrets
             optional: true
+        env:
+        # nuit-one-worker runs the jobs.
+        - name: API_RUNS_JOBS
+          value: "false"
         resources:
           requests:
             cpu: "25m"
             memory: "96Mi"
+            ephemeral-storage: "128Mi"
           limits:
             cpu: "1000m"
-            # Stem separation, which runs here, peaks above 2 GiB on a four-minute song.
-            memory: "3Gi"
+            memory: "1Gi"
+            ephemeral-storage: "1Gi"
         securityContext:
           privileged: false
           allowPrivilegeEscalation: false

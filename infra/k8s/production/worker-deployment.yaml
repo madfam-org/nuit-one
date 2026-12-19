@@ -1,0 +1,124 @@
+# Runs the heavy jobs: imports, stem separation, transcription, analysis and guitar intake. It
+# claims them from the `jobs` table; nothing connects to it but its health checks. More replicas
+# mean more jobs at once, and need no other change.
+#
+# It runs the API's image with another command, so one digest moves both and a build that fails
+# moves neither. Its sync wave comes before everything else: ArgoCD updates the API only once this
+# worker is healthy, and the API goes on as it was when it is not.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nuit-one-worker
+  namespace: nuit-one
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app: nuit-one-worker
+    app.kubernetes.io/name: nuit-one-worker
+    app.kubernetes.io/part-of: nuit-one
+spec:
+  replicas: 1
+  # The old worker hands its job back and is gone before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nuit-one-worker
+  template:
+    metadata:
+      labels:
+        app: nuit-one-worker
+        app.kubernetes.io/name: nuit-one-worker
+        app.kubernetes.io/part-of: nuit-one
+    spec:
+      terminationGracePeriodSeconds: 60
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+      - name: ghcr-credentials
+      containers:
+      - name: nuit-one-worker
+        image: ghcr.io/madfam-org/nuit-one/api:latest
+        command: ["node", "dist/worker.js"]
+        ports:
+        - containerPort: 3002
+          name: health
+        env:
+        # The database and the storage, and nothing else of the secret.
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: DATABASE_URL
+        - name: R2_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_ENDPOINT
+        - name: R2_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_ACCESS_KEY_ID
+        - name: R2_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_SECRET_ACCESS_KEY
+        - name: R2_BUCKET_NAME
+          valueFrom:
+            secretKeyRef:
+              name: nuit-one-secrets
+              key: R2_BUCKET_NAME
+              # When it is not set, the worker and the API fall back to the same name.
+              optional: true
+        # Every tool writes its media here: the sized volume below.
+        - name: WORKER_SCRATCH_DIR
+          value: /work
+        # Matches the CPU limit, so torch and numpy do not start a thread per core of the node.
+        - name: OMP_NUM_THREADS
+          value: "2"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "2Gi"
+            ephemeral-storage: "2Gi"
+          limits:
+            cpu: "2000m"
+            memory: "4Gi"
+            ephemeral-storage: "12Gi"
+        volumeMounts:
+        - name: scratch
+          mountPath: /work
+        securityContext:
+          privileged: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          periodSeconds: 5
+          failureThreshold: 30
+        # Ready once it can read the job queue.
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 3002
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3002
+          periodSeconds: 30
+          timeoutSeconds: 5
+      volumes:
+      - name: scratch
+        emptyDir:
+          sizeLimit: 10Gi

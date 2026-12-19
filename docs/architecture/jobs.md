@@ -49,7 +49,7 @@ Rules the code keeps:
 ### Who runs them
 
 The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
-own sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run at once: they
+own, as production has, sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run at once: they
 claim from the same table.
 
 Locally, `pnpm dev` is enough. `pnpm --filter @nuit-one/api dev:worker` starts a worker alone.
@@ -79,6 +79,21 @@ something that goes into the image changes (`api-image.yml`).
 
 ## Production
 
-`infra/k8s/production` is what ArgoCD deploys. The jobs need the `jobs` table: see
+`infra/k8s/production` is what ArgoCD deploys and the only place that sets replicas and resources.
+`deploy/enclii.yaml` describes the services and leaves those numbers out.
+
+| Workload | Memory | Ephemeral storage | Runs |
+|---|---|---|---|
+| `nuit-one-api` | 96 MiB, limit 1 GiB | 128 MiB, limit 1 GiB | Requests. Queues jobs |
+| `nuit-one-worker` | 2 GiB, limit 4 GiB | 2 GiB, limit 12 GiB | Jobs, one at a time. `emptyDir` of 10 GiB at `/work` |
+
+- **Both run one image**, pinned by one digest: a build that fails moves neither.
+- **The worker goes first.** It is in an earlier ArgoCD sync wave, so a release reaches the API only once the
+  worker is healthy. When the worker is not, the API goes on as it was, and the sync shows as failed.
+- The worker receives the database and storage settings and no others.
+- To go back to the API running the jobs, revert the commit that set `API_RUNS_JOBS=false`. It changes manifests
+  only, so ArgoCD applies it at once, and queued jobs are kept.
+
+The jobs need the `jobs` table: see
 [migrations.md](./migrations.md) for how it gets there and how a release is taken back. Without the table,
 requests that queue or poll a job answer 503, the worker waits, and everything else works.
