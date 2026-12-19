@@ -223,6 +223,14 @@ describe('ownership', () => {
     expect(storage.readLocalFile).toHaveBeenCalledTimes(1);
   });
 
+  it('GET /api/audio keeps the original recording to whoever added the track', async () => {
+    const { GET } = await import('./api/audio/[...path]/+server.js');
+    const original = { params: { path: `tracks/${owner.trackId}/original/etude.wav` } };
+    expect(await statusAs(owner, GET, original)).toBe(200);
+    expect(await statusAs({ ...owner, userId: crypto.randomUUID() }, GET, original)).toBe(404);
+    expect(await statusAs(stranger, GET, original)).toBe(404);
+  });
+
   it('PUT /api/storage/upload exists only in the local storage mode', async () => {
     const { PUT } = await import('./api/storage/upload/+server.js');
     storage.isLocalStorage.mockReturnValueOnce(false);

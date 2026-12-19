@@ -78,32 +78,36 @@ export async function findTrackStem(db: Queryable, track: Track, stemId: unknown
   return stem.trackId === track.id || ofContent ? stem : null;
 }
 
-/** The owner a storage key names: `tracks/<track id>/…` or `content/<content source id>/…`. */
-export function parseStorageKey(key: string): { area: 'tracks' | 'content'; id: string } | null {
+/** What a storage key names: `tracks/<track id>/<folder>/…` or `content/<content source id>/<folder>/…`. */
+export function parseStorageKey(key: string): { area: 'tracks' | 'content'; id: string; folder: string } | null {
   const [area, id, ...rest] = key.split('/');
   if (area !== 'tracks' && area !== 'content') return null;
-  if (!isUuid(id) || rest.length === 0) return null;
+  const [folder] = rest;
+  if (!isUuid(id) || folder === undefined || rest.length < 2) return null;
   if (rest.some((segment) => segment === '' || segment === '.' || segment === '..' || segment.includes('\0'))) {
     return null;
   }
-  return { area, id };
+  return { area, id, folder };
 }
 
+/** What a workspace shares of its tracks: the studio plays the stems, guitar intake is open to it. */
+const SHARED_FOLDERS = new Set(['stems', 'guitar']);
+
 /**
- * Whether the caller may hear or read a stored object. The play pages link to the caller's own tracks
- * and the studio to its workspace's, so either is enough; imported content is shared by its workspace
- * and by whoever has a track that plays it.
+ * Whether the caller may hear or read a stored object: anything of a track they added or of imported
+ * content such a track plays, and the shared folders of what is in their workspace.
  */
 export async function canReadStorageKey(db: Queryable, key: string, caller: Caller): Promise<boolean> {
   const parsed = parseStorageKey(key);
   if (!parsed) return false;
+  const shared = SHARED_FOLDERS.has(parsed.folder);
   if (parsed.area === 'tracks') {
     const track = await findTrack(db, parsed.id);
-    return track !== null && (isUploader(track, caller) || isInWorkspace(track, caller));
+    return track !== null && (isUploader(track, caller) || (shared && isInWorkspace(track, caller)));
   }
   const source = await db.query.contentSources.findFirst({ where: eq(contentSources.id, parsed.id) });
   if (!source) return false;
-  if (isInWorkspace(source, caller)) return true;
+  if (shared && isInWorkspace(source, caller)) return true;
   if (!isUuid(caller.userId)) return false;
   const ownTrack = await db.query.tracks.findFirst({
     where: and(eq(tracks.contentSourceId, source.id), eq(tracks.userId, caller.userId)),

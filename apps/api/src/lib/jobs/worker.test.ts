@@ -47,6 +47,15 @@ describe('queue', () => {
     expect(await claimJob(db, 'c')).toBeNull();
   });
 
+  it('gives a separation one attempt while the API runs the jobs', async () => {
+    expect(await enqueue()).toMatchObject({ kind: 'split', maxAttempts: 3 });
+    vi.stubEnv('API_RUNS_JOBS', '');
+    expect(await enqueue()).toMatchObject({ kind: 'split', maxAttempts: 1 });
+    expect(await enqueue({ kind: 'import' })).toMatchObject({ maxAttempts: 1 });
+    expect(await enqueue({ kind: 'analysis' })).toMatchObject({ maxAttempts: 3 });
+    vi.unstubAllEnvs();
+  });
+
   it('takes over a job whose worker stopped renewing it, and locks the old worker out', async () => {
     await enqueue();
     const lost = (await claimJob(db, 'a')) as Job;
@@ -254,7 +263,7 @@ describe.skipIf(!server)('queue on several connections', { timeout: 30_000 }, ()
   it('gives every job to exactly one of many workers claiming at once', async () => {
     const database = await createServerDatabase(server as string);
     vi.stubEnv('DATABASE_URL', database.url);
-    expect(await runMigrationCli('up', migrationsFolder)).toBe(0);
+    expect(await runMigrationCli(['up'], migrationsFolder)).toBe(0);
     vi.unstubAllEnvs();
     const connected = createDb(database.url);
     try {
@@ -280,7 +289,7 @@ describe.skipIf(!server)('queue on several connections', { timeout: 30_000 }, ()
   it('queues one job when a track is asked for many times at once', async () => {
     const database = await createServerDatabase(server as string);
     vi.stubEnv('DATABASE_URL', database.url);
-    await runMigrationCli('up', migrationsFolder);
+    await runMigrationCli(['up'], migrationsFolder);
     vi.unstubAllEnvs();
     const connected = createDb(database.url);
     try {

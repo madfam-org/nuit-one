@@ -50,7 +50,8 @@ Rules the code keeps:
 
 The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
 own sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run at once: they
-claim from the same table.
+claim from the same table. While the API runs them, a separation or an import gets one attempt instead of three: one
+that needs more memory than there is takes the process down, with the requests it was serving.
 
 Locally, `pnpm dev` is enough. `pnpm --filter @nuit-one/api dev:worker` starts a worker alone.
 
@@ -81,4 +82,4 @@ health checks meanwhile. CI does this whenever something that goes into the imag
 
 `infra/k8s/production` is what ArgoCD deploys. The jobs need the `jobs` table: see
 [migrations.md](./migrations.md) for how it gets there and how a release is taken back. Without the table,
-requests that queue or poll a job answer 503, the worker waits, and everything else works.
+the API's pods do not become ready (`GET /ready`), so a release that came too early leaves the pods before it serving.

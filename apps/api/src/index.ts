@@ -1,8 +1,10 @@
+import { setTimeout } from 'node:timers/promises';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { isMigrationPending } from './lib/errors.js';
+import { apiRunsJobs } from './lib/jobs/api-runs-jobs.js';
 import { createWorker } from './lib/jobs/create-worker.js';
 import { jwtAuth } from './middleware/auth.js';
 import { dbMiddleware, getDb } from './middleware/db.js';
@@ -55,24 +57,20 @@ console.log(`Nuit One API running on port ${port}`);
 
 const server = serve({ fetch: app.fetch, port });
 
+// Queued jobs run here unless the deployment has workers of its own (`API_RUNS_JOBS=false`).
+const worker = apiRunsJobs() && process.env.DATABASE_URL ? createWorker(getDb()) : null;
+const working = worker?.start();
+
 /** After SIGTERM, how long requests are still served: the pod is being taken out of its Service. */
 const DRAIN_MS = 10_000;
 
-// Queued jobs run here unless the deployment has workers of its own (`API_RUNS_JOBS=false`).
-if (process.env.API_RUNS_JOBS !== 'false' && process.env.DATABASE_URL) {
-  const worker = createWorker(getDb());
-  const drained = new Promise<void>((resolve) => {
-    process.once('SIGTERM', () => {
-      worker.stop();
-      setTimeout(resolve, DRAIN_MS);
-    });
-    process.once('SIGINT', () => {
-      worker.stop();
-      resolve();
-    });
-  });
-  await Promise.all([worker.start(), drained]);
+async function shutDown(drainMs: number): Promise<void> {
+  worker?.stop();
+  await Promise.all([working, setTimeout(drainMs)]);
   // Requests under way are finished; connections that stay open do not hold the exit for long.
   server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 5_000);
+  await setTimeout(5_000);
+  process.exit(0);
 }
+process.once('SIGTERM', () => void shutDown(DRAIN_MS));
+process.once('SIGINT', () => void shutDown(0));

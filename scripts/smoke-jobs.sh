@@ -133,13 +133,22 @@ api_health() {
   done
 }
 
+api_drains() {
+  echo "-- it goes on answering for a moment after it is told to stop"
+  docker kill --signal TERM "$run-api" >/dev/null
+  sleep 3 # well inside the drain, long after an idle worker has stopped
+  api_health
+  [ "$(docker wait "$run-api")" = 0 ] || fail "the API did not stop cleanly"
+}
+
 echo "== the API leaves jobs alone when there are workers"
 enqueue transcribe "{\"stemId\":\"$stem\",\"r2Key\":\"tracks/$track/stems/bass.wav\"}"
 start "$run-api" "${api_limits[@]}" -e API_RUNS_JOBS=false --
 api_health
 sleep 5 # two polls of a worker, had there been one
 [ "$(sql "select count(*) from jobs where state = 'queued' and attempts = 0")" = 1 ] || fail "the API took a job"
-docker rm -f "$run-api" >/dev/null
+api_drains
+docker rm "$run-api" >/dev/null
 
 echo "== and runs them itself otherwise, a whole song included, while it answers"
 enqueue split "{\"trackId\":\"$track\",\"r2Key\":\"tracks/$track/original/song.wav\"}"
@@ -165,9 +174,5 @@ sql "select kind, state, attempts, extract(epoch from finished_at - started_at):
 peak=$(docker exec "$run-api" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
 echo "health checks: $asked asked, $slow missed; peak memory of the API: $((peak / 1024 / 1024)) MiB"
 
-echo "== and goes on answering for a moment after it is told to stop"
-docker kill --signal TERM "$run-api" >/dev/null
-sleep 3 # well inside the drain, long after an idle worker has stopped
-api_health
-[ "$(docker wait "$run-api")" = 0 ] || fail "the API did not stop cleanly"
+api_drains
 echo "OK"
