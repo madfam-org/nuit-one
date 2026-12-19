@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: nuit-one
 resources:
 - namespace.yaml
+- janua-external-secret.yaml
 - api-deployment.yaml
 - api-service.yaml
 - worker-deployment.yaml

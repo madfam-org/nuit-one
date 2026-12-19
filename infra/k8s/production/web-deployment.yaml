@@ -38,7 +38,16 @@ spec:
         - secretRef:
             name: nuit-one-secrets
             optional: true
+        - secretRef:
+            name: nuit-one-janua-oidc
         env:
+        # Janua, and the audience of this site's tokens. The web and the API must agree on both.
+        - name: JANUA_URL
+          value: https://auth.madfam.io
+        - name: JANUA_AUDIENCE
+          value: nuit-one
+        - name: JANUA_REDIRECT_URI
+          value: https://nuit.one/auth/callback
         # The API, through its Service in this namespace.
         - name: API_URL
           value: http://nuit-one-api
