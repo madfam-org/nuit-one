@@ -177,6 +177,21 @@ describe.skipIf(!server)('migration tool', () => {
     expect(await resetProcessing(sql)).toEqual({ jobs: 0, tracks: 0, contentSources: 0 });
   });
 
+  it('does not reset work that a worker holds, unless forced', async () => {
+    await runMigrations(sql, migrationsFolder);
+    const hold = (lease: string) => sql`
+      insert into jobs (kind, payload, workspace_id, user_id, state, lease_expires_at)
+      values ('split', '{}', gen_random_uuid(), gen_random_uuid(), 'running', now() + ${lease}::interval)`;
+    await hold('-1 second');
+    await hold('1 minute');
+    await expect(resetProcessing(sql)).rejects.toThrow('1 job(s) are being worked on; nothing was reset');
+    expect(await sql`select count(*)::int as count from jobs where state = 'running'`).toMatchObject([{ count: 2 }]);
+    expect(await resetProcessing(sql, true)).toMatchObject({ jobs: 2 });
+    // A lease that ran out holds nothing.
+    await hold('-1 second');
+    expect(await resetProcessing(sql)).toMatchObject({ jobs: 1 });
+  });
+
   it('resets a database that has no jobs table yet', async () => {
     await createUnrecorded();
     expect(await resetProcessing(sql)).toEqual({ jobs: 0, tracks: 0, contentSources: 0 });

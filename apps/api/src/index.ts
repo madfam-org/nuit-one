@@ -12,6 +12,7 @@ import { guitarRoutes } from './routes/guitar.js';
 import { healthRoutes } from './routes/health.js';
 import { importRoutes } from './routes/import.js';
 import { performanceRoutes } from './routes/performances.js';
+import { createReadyRoutes } from './routes/ready.js';
 import { stemRoutes } from './routes/stems.js';
 
 const app = new Hono();
@@ -37,6 +38,7 @@ app.onError((err, c) => {
 
 // Public routes
 app.route('/health', healthRoutes);
+app.route('/ready', createReadyRoutes(getDb));
 
 // Protected routes
 app.use('/api/*', jwtAuth);
