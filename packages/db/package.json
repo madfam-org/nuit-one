@@ -5,12 +5,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./migrate-cli": "./src/migrate-cli.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "generate": "drizzle-kit generate",
-    "migrate": "drizzle-kit migrate",
-    "migrate:run": "tsx src/migrate.ts",
+    "generate": "tsx node_modules/drizzle-kit/bin.cjs generate",
+    "migrate": "tsx src/migrate.ts up",
+    "migrate:status": "tsx src/migrate.ts status",
+    "migrate:baseline": "tsx src/migrate.ts baseline",
     "push": "drizzle-kit push",
     "studio": "drizzle-kit studio",
     "test": "vitest run",
@@ -22,6 +25,7 @@
     "postgres": "^3.4.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
     "drizzle-kit": "^0.30.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
