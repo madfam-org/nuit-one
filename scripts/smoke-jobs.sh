@@ -11,7 +11,9 @@ set -euo pipefail
 
 image=$1
 run=nuit-smoke-$$
-memory=${SMOKE_MEMORY:-4g}
+# The worker's limits, and the API's while it runs the jobs itself
+worker_limits=(--memory 4g --memory-swap 4g --cpus 2 -e OMP_NUM_THREADS=2)
+api_limits=(--memory 3g --memory-swap 3g --cpus 1 -e OMP_NUM_THREADS=1)
 track=00000000-0000-4000-8000-00000000000a
 stem=00000000-0000-4000-8000-00000000000b
 
@@ -45,11 +47,10 @@ start() { # start <name> <docker options and command...>, with the image where t
   while [ "$1" != -- ]; do options+=("$1"); shift; done
   shift
   docker run -d --name "$name" --network "$run" --user 1001 --cap-drop ALL --security-opt no-new-privileges \
-    --memory "$memory" --memory-swap "$memory" --cpus 2 -e OMP_NUM_THREADS=2 \
     -v "$run-storage:/storage" -e STORAGE_MODE=local -e LOCAL_STORAGE_PATH=/storage \
     -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "${options[@]}" "$image" "$@" >/dev/null
 }
-worker() { start "$1" -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work -- node dist/worker.js; }
+worker() { start "$1" "${worker_limits[@]}" -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work -- node dist/worker.js; }
 
 docker network create --internal "$run" >/dev/null
 docker run -d --name "$run-db" --network "$run" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null
@@ -120,7 +121,7 @@ docker exec "$run-second" test -s "/storage/tracks/$track/guitar/performance.jso
 [ -z "$(docker exec "$run-second" ls -A /work)" ] || fail "the scratch volume was not cleaned"
 docker exec "$run-second" sh -c 'wget -qO- localhost:3002/ready 2>/dev/null || node -e "fetch(\"http://localhost:3002/ready\").then(async r=>{console.log(r.status, await r.text()); process.exit(r.ok?0:1)})"'
 peak=$(docker exec "$run-second" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
-echo "notes: $notes; peak memory of the worker: $((peak / 1024 / 1024)) MiB of $memory"
+echo "notes: $notes; peak memory of the worker: $((peak / 1024 / 1024)) MiB"
 docker stop -t 30 "$run-second" >/dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$run-second")" = 0 ] || fail "the worker did not stop cleanly"
 
@@ -134,17 +135,39 @@ api_health() {
 
 echo "== the API leaves jobs alone when there are workers"
 enqueue transcribe "{\"stemId\":\"$stem\",\"r2Key\":\"tracks/$track/stems/bass.wav\"}"
-start "$run-api" -e API_RUNS_JOBS=false --
+start "$run-api" "${api_limits[@]}" -e API_RUNS_JOBS=false --
 api_health
 sleep 5 # two polls of a worker, had there been one
 [ "$(sql "select count(*) from jobs where state = 'queued' and attempts = 0")" = 1 ] || fail "the API took a job"
 docker rm -f "$run-api" >/dev/null
 
-echo "== and runs them itself otherwise"
-start "$run-api" --
-wait_for 120 0 "select count(*) from jobs where state in ('queued', 'running')"
-[ "$(sql "select count(*) from jobs where state = 'complete'")" = 5 ] || fail "the API did not complete the job"
+echo "== and runs them itself otherwise, a whole song included, while it answers"
+enqueue split "{\"trackId\":\"$track\",\"r2Key\":\"tracks/$track/original/song.wav\"}"
+start "$run-api" "${api_limits[@]}" --
 api_health
-docker stop -t 30 "$run-api" >/dev/null
-[ "$(docker inspect -f '{{.State.ExitCode}}' "$run-api")" = 0 ] || fail "the API did not stop cleanly"
+asked=0 slow=0 row=0 worst=0
+deadline=$((SECONDS + 1500))
+while [ "$(sql "select count(*) from jobs where state in ('queued', 'running')")" != 0 ]; do
+  [ $SECONDS -lt $deadline ] || fail "the API did not finish the jobs"
+  asked=$((asked + 1))
+  # What the kubelet asks: an answer within a second. Three misses in a row restart the pod.
+  if docker exec "$run-api" node -e 'fetch("http://localhost:3001/health", { signal: AbortSignal.timeout(1000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'; then
+    row=0
+  else
+    slow=$((slow + 1)) row=$((row + 1))
+    [ $row -le $worst ] || worst=$row
+  fi
+  sleep 2
+done
+sql "select kind, state, attempts, extract(epoch from finished_at - started_at)::int || ' s', error from jobs order by created_at desc limit 2"
+[ "$(sql "select count(*) from jobs where state = 'complete' and attempts = 1")" = 5 ] || fail "the API did not complete its two jobs at the first attempt"
+[ "$worst" -lt 3 ] || fail "the API missed $worst health checks in a row"
+peak=$(docker exec "$run-api" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+echo "health checks: $asked asked, $slow missed; peak memory of the API: $((peak / 1024 / 1024)) MiB"
+
+echo "== and goes on answering for a moment after it is told to stop"
+docker kill --signal TERM "$run-api" >/dev/null
+sleep 3 # well inside the drain, long after an idle worker has stopped
+api_health
+[ "$(docker wait "$run-api")" = 0 ] || fail "the API did not stop cleanly"
 echo "OK"

@@ -88,6 +88,8 @@ function normaliseType(type: string): string {
 /** Postgres writes a default with its type (`'4/4'::text`); the snapshot leaves it out. */
 export function normaliseDefault(value: unknown): string | null {
   if (value === undefined || value === null) return null;
+  // Two spellings of one function.
+  if (/^current_timestamp$/i.test(String(value))) return 'now()';
   return String(value)
     .replace(/::[a-z][a-z0-9_ "]*(\(\d+(,\d+)?\))?(\[\])?$/i, '')
     .trim();
@@ -127,7 +129,7 @@ interface ConstraintRow {
   valid: boolean;
 }
 
-/** Valid primary, unique and foreign keys, by table. */
+/** Primary, unique and foreign keys, by table. A plain unique index does what a unique key does. */
 async function readConstraints(sql: postgres.Sql): Promise<{ table: string; description: string }[]> {
   const rows = await sql<ConstraintRow[]>`
     select case c.contype when 'p' then 'primary key' when 'u' then 'unique' else 'foreign key' end as kind,
@@ -141,7 +143,16 @@ async function readConstraints(sql: postgres.Sql): Promise<{ table: string; desc
     from pg_constraint c
     join pg_class t on t.oid = c.conrelid
     left join pg_class f on f.oid = c.confrelid
-    where t.relnamespace = 'public'::regnamespace and c.contype in ('p', 'u', 'f')`;
+    where t.relnamespace = 'public'::regnamespace and c.contype in ('p', 'u', 'f')
+    union all
+    select 'unique', t.relname,
+           array(select a.attname::text from pg_attribute a where a.attrelid = t.oid and a.attnum = any(x.indkey::int2[])),
+           null, null, null, true
+    from pg_index x
+    join pg_class t on t.oid = x.indrelid
+    where t.relnamespace = 'public'::regnamespace and x.indisunique and x.indisvalid
+      and x.indpred is null and x.indexprs is null
+      and not exists (select 1 from pg_constraint c where c.conindid = x.indexrelid)`;
   return rows.map((row) => ({
     table: row.table,
     description:

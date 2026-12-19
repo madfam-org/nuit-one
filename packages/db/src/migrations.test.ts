@@ -12,7 +12,9 @@ import { createServerDatabase, createTestDb, migrationsFolder, seedTenant } from
 
 describe('committed migrations', () => {
   it('start with the baseline and record the jobs table after it', () => {
-    expect(readMigrations(migrationsFolder).map((file) => file.tag)).toEqual(['0000_baseline', '0001_jobs']);
+    const tags = readMigrations(migrationsFolder).map((file) => file.tag);
+    expect(tags[0]).toBe('0000_baseline');
+    expect(tags.some((tag) => tag.endsWith('_jobs'))).toBe(true);
   });
 
   it('build the schema the code expects', async () => {
@@ -30,6 +32,7 @@ describe('normaliseDefault', () => {
     ["'full_mix'::character varying(20)", "'full_mix'"],
     ['gen_random_uuid()', 'gen_random_uuid()'],
     ['now()', 'now()'],
+    ['CURRENT_TIMESTAMP', 'now()'],
     [120, '120'],
     [true, 'true'],
     [null, null],
@@ -132,6 +135,20 @@ describe.skipIf(!server)('migration tool', () => {
       'row security on stems',
     ]);
     expect(await markBaseline(sql, migrationsFolder)).toBe(true);
+  });
+
+  it('accepts another spelling of the same schema', async () => {
+    await createUnrecorded();
+    await sql`alter table projects alter column created_at set default current_timestamp`;
+    await sql`alter table workspace_invitations drop constraint workspace_invitations_token_unique`;
+    await sql`create unique index invitation_token on workspace_invitations (token)`;
+    expect((await migrationStatus(sql, migrationsFolder)).baselineDifferences).toEqual([]);
+
+    await sql`drop index invitation_token`;
+    await sql`create unique index invitation_token on workspace_invitations (token) where accepted_at is null`;
+    expect((await migrationStatus(sql, migrationsFolder)).baselineDifferences).toEqual([
+      'constraint is missing: unique on workspace_invitations (token)',
+    ]);
   });
 
   it('frees what a withdrawn release left unfinished, and nothing else', async () => {

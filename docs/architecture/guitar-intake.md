@@ -38,7 +38,7 @@ URL / file ─► acquire ─► audio ─► notes (Basic Pitch + guitar clean-
 ```
 
 Implementation: the Python package in [`apps/transcriber`](../../apps/transcriber/README.md).
-The worker invokes it as a subprocess, the same way it runs Demucs and Basic
+The job runner invokes it as a subprocess, the same way it runs Demucs and Basic
 Pitch.
 
 ## Stages and the evidence behind them

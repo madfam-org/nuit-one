@@ -73,9 +73,9 @@ basic-pitch, yt-dlp and `nuit-transcribe`. Model weights are cached under `/opt/
 `TORCH_HOME`, set at build and at run time), readable by the runtime user, uid 1001. The build loads them as that
 user and fails if it cannot.
 
-`scripts/smoke-jobs.sh <image>` runs real jobs in the image under production's limits, on a network with no way
-out (so no imports), and kills a worker part-way to check that another finishes its job. CI does this whenever
-something that goes into the image changes (`api-image.yml`).
+`scripts/smoke-jobs.sh <image>` runs real jobs in the image, on a network with no way out (so no imports): in a
+worker, which it kills part-way to check that another finishes its job, and in the API, which must answer its
+health checks meanwhile. CI does this whenever something that goes into the image changes (`api-image.yml`).
 
 ## Production
 
@@ -88,11 +88,27 @@ something that goes into the image changes (`api-image.yml`).
 | `nuit-one-worker` | 2 GiB, limit 4 GiB | 2 GiB, limit 12 GiB | Jobs, one at a time. `emptyDir` of 10 GiB at `/work` |
 
 - **Both run one image**, pinned by one digest: a build that fails moves neither.
-- **The worker goes first.** It is in an earlier ArgoCD sync wave, so a release reaches the API only once the
-  worker is healthy. When the worker is not, the API goes on as it was, and the sync shows as failed.
+- **The worker goes first, and the old one stays until the new one is ready.** The worker is in an earlier ArgoCD
+  sync wave, so a release reaches the API only once the new worker is healthy. When it is not, the API and the old
+  worker go on as they were, and the sync fails after twenty minutes.
+- A release needs room for a second worker for a moment: 2 GiB of memory on one node.
 - The worker receives the database and storage settings and no others.
-- To go back to the API running the jobs, revert the commit that set `API_RUNS_JOBS=false`. It changes manifests
-  only, so ArgoCD applies it at once, and queued jobs are kept.
+
+**When a sync failed or is stuck** on the worker, fix or revert, and once the twenty minutes are over sync again: ArgoCD
+may not try the same commit twice by itself.
+
+```bash
+enclii ops apps sync nuit-one-services --apply --reason "Sync again after the worker was fixed"
+```
+
+**To go back, in this order:**
+
+1. Revert the commit that added the worker and set `API_RUNS_JOBS=false`. It changes manifests only. The worker hands its
+   job back and the API runs the queue. Queued jobs are kept.
+2. Only when that is applied and healthy, revert the commit that brought the queue, if that too has to go. The other way
+   round the worker would lose its program while the API still leaves the jobs to it, and nobody would run them.
+   Until the earlier image is built and pinned, separations may fail for lack of memory. Then run `reset-processing`
+   ([migrations.md](./migrations.md)).
 
 The jobs need the `jobs` table: see
 [migrations.md](./migrations.md) for how it gets there and how a release is taken back. Without the table,
