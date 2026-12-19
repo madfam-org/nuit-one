@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Runs the worker image the way production does (uid 1001, no capabilities, the memory limit, a
+# scratch volume) on a network with no way out, and gives it one job of each kind that needs a
+# model. Part-way through the first job the worker is killed; a second one must finish it.
+#
+#   scripts/smoke-worker-image.sh <image>
+#
+# The music is the repository's own synthetic étude.
+set -euo pipefail
+
+image=$1
+run=nuit-smoke-$$
+memory=${SMOKE_MEMORY:-4g}
+track=00000000-0000-4000-8000-00000000000a
+stem=00000000-0000-4000-8000-00000000000b
+
+cleanup() {
+  docker rm -f "$run-db" "$run-first" "$run-second" >/dev/null 2>&1 || true
+  docker volume rm -f "$run-storage" "$run-work" >/dev/null 2>&1 || true
+  docker network rm "$run" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+fail() {
+  echo "FAILED: $*" >&2
+  sql "select kind, state, stage, progress, attempts, error from jobs" >&2 || true
+  docker logs "$run-second" 2>&1 | tail -40 >&2 || docker logs "$run-first" 2>&1 | tail -40 >&2 || true
+  exit 1
+}
+sql() { docker exec "$run-db" psql -U postgres -At -F ' | ' -c "$1"; }
+
+# Waits until a query answers a value: wait_for <seconds> <value> <query>
+wait_for() {
+  local deadline=$((SECONDS + $1))
+  until [ "$(sql "$3")" = "$2" ]; do
+    [ $SECONDS -lt $deadline ] || fail "waited $1 s for «$2» from: $3"
+    sleep 1
+  done
+}
+
+worker() { # worker <name>
+  docker run -d --name "$1" --network "$run" --user 1001 --cap-drop ALL --security-opt no-new-privileges \
+    --memory "$memory" --memory-swap "$memory" --cpus 2 -e OMP_NUM_THREADS=2 \
+    -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work \
+    -v "$run-storage:/storage" -e STORAGE_MODE=local -e LOCAL_STORAGE_PATH=/storage \
+    -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "$image" >/dev/null
+}
+
+docker network create --internal "$run" >/dev/null
+docker run -d --name "$run-db" --network "$run" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null
+until sql 'select 1' >/dev/null 2>&1; do
+  [ $SECONDS -lt 60 ] || fail "the database did not start"
+  sleep 1
+done
+
+echo "== migrations, from the image"
+docker run --rm --network "$run" -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" \
+  "$image" node dist/migrate.js up
+
+echo "== an original étude in storage"
+docker run --rm --user 0 -v "$run-storage:/storage" -v "$run-work:/work" "$image" sh -c "
+  mkdir -p /storage/tracks/$track/original /storage/tracks/$track/stems
+  python - <<'PY'
+import soundfile
+from nuit_transcriber.synthetic import performance_doc, render_audio
+audio = render_audio(performance_doc())
+soundfile.write('/storage/tracks/$track/original/etude.wav', audio, 44100)
+soundfile.write('/storage/tracks/$track/stems/bass.wav', audio, 44100)
+print(f'{len(audio) / 44100:.1f} s')
+PY
+  chown -R 1001 /storage /work"
+
+workspace=00000000-0000-4000-8000-000000000001
+user=00000000-0000-4000-8000-000000000002
+project=00000000-0000-4000-8000-000000000003
+enqueue() { # enqueue <kind> <payload>
+  sql "insert into jobs (kind, payload, workspace_id, user_id, track_id)
+       values ('$1', '$2', '$workspace', '$user', '$track')" >/dev/null
+}
+sql "insert into projects (id, workspace_id, name, created_by) values ('$project', '$workspace', 'Smoke', '$user');
+     insert into tracks (id, project_id, user_id, title, status)
+       values ('$track', '$project', '$user', 'Synthetic étude', 'processing');
+     insert into stems (id, track_id, stem_type, r2_key, created_by)
+       values ('$stem', '$track', 'bass', 'tracks/$track/stems/bass.wav', '$user')" >/dev/null
+original="tracks/$track/original/etude.wav"
+enqueue split "{\"trackId\":\"$track\",\"r2Key\":\"$original\"}"
+
+echo "== the first worker dies part-way through a separation"
+worker "$run-first"
+wait_for 60 'running | processing' "select state, stage from jobs where kind = 'split'"
+docker kill "$run-first" >/dev/null
+
+echo "== the second one takes the job over when the lease runs out"
+enqueue transcribe "{\"stemId\":\"$stem\",\"r2Key\":\"tracks/$track/stems/bass.wav\"}"
+enqueue analysis "{\"trackId\":\"$track\",\"r2Key\":\"$original\"}"
+enqueue guitar "{\"sourceUrl\":null,\"r2Key\":\"$original\",\"prefix\":\"tracks/$track/guitar\"}"
+worker "$run-second"
+wait_for 900 0 "select count(*) from jobs where state in ('queued', 'running')"
+
+echo "== results"
+sql "select kind, state, attempts, extract(epoch from finished_at - started_at)::int || ' s', error from jobs order by created_at"
+[ "$(sql "select count(*) from jobs where state = 'complete'")" = 4 ] || fail "not every job completed"
+[ "$(sql "select attempts from jobs where kind = 'split'")" = 2 ] || fail "the separation was not taken over"
+[ "$(sql "select count(*) from stems where source = 'demucs'")" = 4 ] || fail "four stems expected"
+[ "$(sql "select status from tracks where id = '$track'")" = ready ] || fail "the track is not ready"
+notes=$(sql "select jsonb_array_length(midi_data) from stems where id = '$stem'")
+[ "${notes:-0}" -gt 0 ] || fail "no notes transcribed"
+[ "$(sql "select count(*) from track_analysis")" = 1 ] || fail "no analysis stored"
+docker exec "$run-second" sh -c "ls -l /storage/tracks/$track/stems /storage/tracks/$track/guitar"
+docker exec "$run-second" test -s "/storage/tracks/$track/guitar/performance.json" || fail "no guitar document"
+[ -z "$(docker exec "$run-second" ls -A /work)" ] || fail "the scratch volume was not cleaned"
+docker exec "$run-second" sh -c 'wget -qO- localhost:3002/ready 2>/dev/null || node -e "fetch(\"http://localhost:3002/ready\").then(async r=>{console.log(r.status, await r.text()); process.exit(r.ok?0:1)})"'
+peak=$(docker exec "$run-second" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
+echo "notes: $notes; peak memory of the worker: $((peak / 1024 / 1024)) MiB of $memory"
+docker stop -t 30 "$run-second" >/dev/null
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$run-second")" = 0 ] || fail "the worker did not stop cleanly"
+echo "OK"

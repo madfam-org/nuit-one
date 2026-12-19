@@ -22,6 +22,8 @@
                           |             |
                        Soketi       ONNX Runtime
                     (WebSocket)    (AI inference)
+
+  nuit-one-worker claims jobs from PostgreSQL, reads and writes media in R2
 ```
 
 ### Component Responsibilities
@@ -29,9 +31,10 @@
 | Component | Role |
 |---|---|
 | **nuit-one-web** | SvelteKit app. SSR for initial load, SPA for workspace navigation. Serves WASM binaries and AudioWorklet scripts from `/static`. Handles OAuth callback and session cookies. |
-| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Generates R2 presigned URLs for direct browser uploads. Runs server-side AI processing: Demucs 4-stem separation, Basic Pitch transcription on all stems, and yt-dlp YouTube audio download. Production container includes Python 3, ffmpeg, and pre-downloaded htdemucs model (~2.5GB). |
+| **nuit-one-api** | Hono REST API. Validates JWTs against Janua JWKS endpoint. Manages projects, tracks, stems. Queues heavy work as rows in the `jobs` table and answers polls from it; runs none of it. |
+| **nuit-one-worker** | Claims jobs and runs them: yt-dlp import, Demucs 4-stem separation, Basic Pitch transcription, chord analysis and the guitar engine. Its image carries Python 3, ffmpeg and the model weights. See [jobs-and-migrations.md](./jobs-and-migrations.md). |
 | **Janua SSO** | Self-hosted OAuth 2.0 / OpenID Connect provider. Manages user identities, workspace organizations, and role assignments. Publishes JWKS for stateless JWT verification. |
-| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/`. Tables: projects, tracks, stems, performances, calibration_profiles. |
+| **PostgreSQL** | Primary data store. Schema managed by Drizzle ORM with migration files in `packages/db/src/migrations/`. Tables include projects, tracks, stems, performances, calibration_profiles and jobs. |
 | **Cloudflare R2** | Object storage for audio stems, WASM binaries, and exported mixes. S3-compatible API. No egress fees. Browser uploads via presigned PUT URLs. In local dev mode (`STORAGE_MODE=local`), a filesystem adapter stores files under `./storage/` instead. |
 | **Soketi** | Self-hosted Pusher-compatible WebSocket server. Powers real-time collaboration: presence, cursor sync, stem delivery notifications (Phase 4+). |
 | **ONNX Runtime** | Runs AI models (Demucs, Basic Pitch, SongDriver) locally in the browser via WASM or WebGPU backends. No server round-trips during live performance. |
@@ -308,22 +311,16 @@ Upload Flow:
     |                          |-- status='uploaded' -->|
 
 Stem Separation Flow:
-  SvelteKit                  Hono API                 R2 / DB
-    |                          |                        |
-    |-- POST /api/process ---->|                        |
-    |   {trackId}              |-- Download original -->|
-    |                          |-- demucs htdemucs (4-stem)
-    |                          |-- Upload vocals.wav -->|
-    |                          |-- Upload drums.wav --->|
-    |                          |-- Upload bass.wav ---->|
-    |                          |-- Upload other.wav --->|
-    |                          |-- Create stems rows -->|
-    |                          |-- Basic Pitch on ALL stems
-    |                          |-- Store midiData per stem
-    |<-- {jobId} --------------|                        |
-    |                          |                        |
-    |-- GET /api/process/:id ->|  (poll every 3s)      |
-    |<-- {status, progress} ---|                        |
+  SvelteKit                  Hono API                 DB / R2                  Worker
+    |                          |                        |                        |
+    |-- POST /api/process ---->|                        |                        |
+    |   {trackId}              |-- Insert job --------->|                        |
+    |<-- {jobId} --------------|                        |<-- Claim job ----------|
+    |                          |                        |--- Original ---------->|
+    |                          |                        |           demucs htdemucs (4-stem)
+    |-- GET /api/process/:id ->|  (poll every 3s)       |<-- Progress -----------|
+    |                          |-- Read job ----------->|                        |
+    |<-- {status, progress} ---|                        |<-- 4 WAVs, stem rows --|
 
 Playback Flow (COEP-safe):
   Browser                  SvelteKit                 R2
@@ -378,7 +375,7 @@ Strict COEP (`require-corp`) blocks cross-origin fetches to R2 signed URLs. The 
 | **SvelteKit over Next.js** | Svelte compiles to vanilla JS with no virtual DOM overhead. Smaller client bundles matter for a WASM-heavy app where every kilobyte of JS competes with the audio engine for parse time. Server-side rendering for SEO on public pages. |
 | **Soketi over managed Pusher** | Self-hosted on the same Hetzner cluster. No message-volume pricing. Pusher client libraries work unchanged. Can scale horizontally with Redis adapter if needed. |
 | **ONNX Runtime in browser** | AI inference on the user's device avoids network latency during live performance. Models load once and run at near-native speed via WASM/WebGPU backends. Server-side fallback available for devices without sufficient compute. |
-| **Server-side AI for processing** | Track preparation (Demucs 4-stem separation, Basic Pitch transcription on all stems) runs server-side via CLI subprocesses. Client-side AI (chord/key/BPM detection, difficulty analysis) runs in Web Workers. In-browser ONNX inference for stem separation is a future optimization. |
+| **Server-side AI for processing** | Track preparation (Demucs 4-stem separation, Basic Pitch transcription on all stems) runs server-side in the worker, via CLI subprocesses. Client-side AI (chord/key/BPM detection, difficulty analysis) runs in Web Workers. In-browser ONNX inference for stem separation is a future optimization. |
 | **Web Audio API for playback** | Stem playback uses `AudioBufferSourceNode` + `GainNode` + `BiquadFilterNode` + `StereoPannerNode` + `ConvolverNode` rather than the WASM AudioWorklet. Synchronized buffer playback with gain/EQ/pan/reverb does not need sample-level DSP. The AudioWorklet pipeline is reserved for future real-time DSP requiring sub-sample precision. |
 | **Command pattern for undo** | Simple, serializable command objects with `execute()`/`undo()` methods. Avoids state snapshots (which would be expensive for audio buffers). Stack max 100 to bound memory. |
 | **lamejs for MP3 export** | ~100KB minified, loaded lazily only on MP3 export. Avoids server round-trip for encoding. WAV export uses a custom encoder (56 lines) with no dependencies. |
@@ -392,24 +389,21 @@ The dashboard supports importing songs directly from YouTube URLs. The pipeline 
 
 ```
 YouTube Import Flow:
-  Browser                  SvelteKit                  Hono API
-    |                          |                          |
-    |-- POST /api/import/youtube ->|                      |
-    |   {url}                  |-- POST /api/import/youtube ->|
-    |                          |                          |-- yt-dlp -f bestaudio
-    |                          |                          |   --audio-quality 0
-    |                          |<-- {jobId} --------------|
-    |<-- {jobId} --------------|                          |
-    |                          |                          |-- create project/track
-    |-- GET /api/process/:id ->|  (poll every 3s)        |-- upload to storage
-    |                          |-- GET /api/stems/jobs/:id ->|-- demucs htdemucs (4-stem)
-    |<-- {status, progress} ---|<-- job status ------------|-- basic-pitch ALL stems
-    |                          |                          |-- mark track ready
+  Browser                  SvelteKit                  Hono API / DB            Worker
+    |                          |                          |                        |
+    |-- POST /api/import/youtube ->|                      |                        |
+    |   {url}                  |-- POST /api/import/youtube ->|                    |
+    |                          |                          |-- insert job           |
+    |<-- {jobId} --------------|<-- {jobId} --------------|<-- claim job ----------|
+    |                          |                          |                        |-- yt-dlp
+    |-- GET /api/process/:id ->|  (poll every 3s)         |<-- progress -----------|-- create project/track
+    |                          |-- GET /api/stems/jobs/:id ->|                     |-- demucs htdemucs (4-stem)
+    |<-- {status, progress} ---|<-- job status -----------|<-- rows, track ready --|-- basic-pitch ALL stems
 ```
 
 Requirements: `yt-dlp` and `ffmpeg` must be on PATH. Basic Pitch is invoked with `--save-note-events` to produce CSV output; the CSV uses `start_time_s,end_time_s` columns (duration is computed as `endTime - startTime`). Each stem is transcribed independently with per-stem error handling (non-fatal).
 
-In local dev, the setup script installs both via Homebrew and creates a Python venv with compatible dependency pins. In production, the API Dockerfile installs Python 3, ffmpeg, demucs, basic-pitch, and yt-dlp directly, and pre-downloads the htdemucs model at build time.
+In local dev, the setup script installs both via Homebrew and creates a Python venv with compatible dependency pins. In production they are in the worker image, with the htdemucs model cached at build time.
 
 ## Multi-Player Performance Architecture (Phase 3)
 
@@ -456,7 +450,7 @@ This script:
 2. Creates a Python venv at `.venv/` with upgraded pip/setuptools, `numpy<2` (PyTorch 2.2 compat), pre-built `llvmlite`/`numba` wheels, `demucs`, and `basic-pitch`
 3. Starts PostgreSQL and creates the `nuitone` database
 4. Creates `.env` from `.env.example` with local dev overrides (absolute `LOCAL_STORAGE_PATH`)
-5. Runs `pnpm install` and pushes DB schema via `tsx`-wrapped `drizzle-kit`
+5. Runs `pnpm install` and applies the DB migrations
 
 Key env vars for local dev:
 - `NODE_ENV=development` — enables auth bypass
@@ -464,30 +458,16 @@ Key env vars for local dev:
 - `LOCAL_STORAGE_PATH=/absolute/path/to/storage` — must be absolute because the web app and API run from different working directories
 - `API_PORT=3001` — API server port (avoids conflict with SvelteKit's `PORT=3000`)
 
-The API dev script (`apps/api/package.json`) uses `--env-file=../../.env` with tsx to load the monorepo root `.env`, and prepends `.venv/bin` to PATH so that `demucs` and `basic-pitch` CLI tools are found when spawned as subprocesses.
+The API and worker dev scripts (`apps/api/package.json`) use `--env-file=../../.env` with tsx to load the monorepo root `.env`, and prepend `.venv/bin` to PATH so that `demucs` and `basic-pitch` CLI tools are found when spawned as subprocesses.
 
 ## Production Deployment
 
-The API service runs in a Docker container (`apps/api/Dockerfile`) that includes both Node.js and the Python AI toolchain. The Dockerfile uses a multi-stage build:
-
-1. **Build stage** (`node:22-slim`): Compiles TypeScript to JavaScript via Turborepo.
-2. **Runtime stage** (`node:22-slim` + Python 3): Installs Python 3, pip, ffmpeg, demucs, basic-pitch, and yt-dlp. Pre-downloads the htdemucs model (~2.5GB) at build time so the first import request doesn't stall on model download.
-
-The AI tools (`demucs`, `basic-pitch`, `yt-dlp`) are installed globally via pip3 and are available on PATH when spawned as subprocesses by the Node.js API.
-
-### Resource Requirements
-
-The API pod requires elevated resources due to Demucs stem separation:
-
-| Resource | Value | Rationale |
-|----------|-------|-----------|
-| CPU | 2000m | Demucs CPU inference is compute-intensive (~5 min per track) |
-| Memory | 3Gi | Demucs peak memory usage is ~2-3GB during separation |
-
-These are configured in `deploy/enclii.yaml` under the `api` service.
+`apps/api/Dockerfile` builds two images: `api`, which is Node only, and `worker`, which adds ffmpeg,
+the Python AI tools and the cached model weights. Their resources are set in `infra/k8s/production`,
+the manifests ArgoCD deploys. Jobs, images, resources and how schema changes reach production are in
+[jobs-and-migrations.md](./jobs-and-migrations.md).
 
 ### Capacity Notes
 
-- Demucs runs single-concurrency per pod (one import at a time). For multi-user scale, add a job queue (Redis/Bull) and scale pods horizontally.
-- The Docker image is large (~4GB) due to the pre-downloaded htdemucs model. Use a container registry with layer caching.
+- A worker runs one job at a time. To run more at once, raise the replicas of `nuit-one-worker`.
 - Basic Pitch transcription runs on all 4 stems sequentially after Demucs completes. Each stem takes ~10-30s on CPU.

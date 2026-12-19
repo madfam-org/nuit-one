@@ -37,6 +37,10 @@ spec:
         - secretRef:
             name: nuit-one-secrets
             optional: true
+        env:
+        # The API, through its Service in this namespace.
+        - name: API_URL
+          value: http://nuit-one-api
         resources:
           requests:
             cpu: "25m"

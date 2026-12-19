@@ -65,13 +65,11 @@ echo ""
 echo "--- Installing Node dependencies ---"
 pnpm install
 
-# 7. Push DB schema (use tsx to resolve .js→.ts imports in drizzle schema)
+# 7. DB schema
 echo ""
-echo "--- Pushing DB schema ---"
-DATABASE_URL=postgresql://nuitone:nuitone@localhost:5432/nuitone \
-  node node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.cjs \
-  node_modules/.pnpm/drizzle-kit@*/node_modules/drizzle-kit/bin.cjs \
-  push --config packages/db/drizzle.config.ts
+echo "--- Applying DB migrations ---"
+DATABASE_URL=postgresql://nuitone:nuitone@localhost:5432/nuitone pnpm db:migrate ||
+  echo "If this database was made with db:push, run once: pnpm --filter @nuit-one/db migrate:baseline"
 
 echo ""
 echo "=== Setup complete! ==="

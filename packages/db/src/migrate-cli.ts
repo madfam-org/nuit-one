@@ -20,9 +20,9 @@ export async function runMigrationCli(command: string | undefined, folder: strin
 
   const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
   try {
-    if (command === 'status') {
-      console.log(JSON.stringify(await migrationStatus(sql, folder), null, 2));
-    } else if (command === 'baseline') {
+    console.log(JSON.stringify(await migrationStatus(sql, folder), null, 2));
+    if (command === 'status') return 0;
+    if (command === 'baseline') {
       console.log((await markBaseline(sql, folder)) ? 'Baseline recorded as applied' : 'Baseline was already recorded');
     } else {
       const applied = await runMigrations(sql, folder);

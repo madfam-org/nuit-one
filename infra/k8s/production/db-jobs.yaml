@@ -1,0 +1,112 @@
+# Schema changes, run by hand. Both are suspended and never start on their own; an operator
+# triggers one with `enclii ops jobs trigger`. They run from the API image of the current release,
+# which carries the migrations that release needs. See docs/architecture/jobs-and-migrations.md.
+
+# Once per database that existed before migrations did: records migration 0000 as applied after
+# checking that the schema matches it. Changes no application table.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nuit-one-db-baseline
+  namespace: nuit-one
+  labels:
+    app: nuit-one-db-baseline
+    app.kubernetes.io/name: nuit-one-db-baseline
+    app.kubernetes.io/part-of: nuit-one
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: nuit-one-db-baseline
+            app.kubernetes.io/name: nuit-one-db-baseline
+            app.kubernetes.io/part-of: nuit-one
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+          - name: ghcr-credentials
+          containers:
+          - name: migrate
+            image: ghcr.io/madfam-org/nuit-one/api:latest
+            command: ["node", "dist/migrate.js", "baseline"]
+            envFrom:
+            - secretRef:
+                name: nuit-one-secrets
+            resources:
+              requests:
+                cpu: "25m"
+                memory: "96Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+            securityContext:
+              privileged: false
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+---
+# Applies every pending migration, all of them or none.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nuit-one-db-migrate
+  namespace: nuit-one
+  labels:
+    app: nuit-one-db-migrate
+    app.kubernetes.io/name: nuit-one-db-migrate
+    app.kubernetes.io/part-of: nuit-one
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: nuit-one-db-migrate
+            app.kubernetes.io/name: nuit-one-db-migrate
+            app.kubernetes.io/part-of: nuit-one
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          imagePullSecrets:
+          - name: ghcr-credentials
+          containers:
+          - name: migrate
+            image: ghcr.io/madfam-org/nuit-one/api:latest
+            command: ["node", "dist/migrate.js", "up"]
+            envFrom:
+            - secretRef:
+                name: nuit-one-secrets
+            resources:
+              requests:
+                cpu: "25m"
+                memory: "96Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+            securityContext:
+              privileged: false
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]

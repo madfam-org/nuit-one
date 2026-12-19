@@ -1,0 +1,36 @@
+name: Worker image
+
+# The worker carries model weights and native media tools that unit tests cannot vouch for. Builds
+# the image and runs real jobs in it, when something that goes into it changes.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/worker-image.yml
+      - apps/api/**
+      - apps/transcriber/**
+      - packages/db/**
+      - scripts/smoke-worker-image.sh
+
+concurrency:
+  group: worker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  worker-image:
+    name: Build and run real jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build --target worker -f apps/api/Dockerfile -t nuit-one-worker:smoke .
+      - name: Build the API image
+        run: docker build --target api -f apps/api/Dockerfile -t nuit-one-api:smoke .
+      - name: Sizes
+        run: docker images --filter reference='nuit-one-*'
+      - name: Run one job of each kind
+        run: scripts/smoke-worker-image.sh nuit-one-worker:smoke
