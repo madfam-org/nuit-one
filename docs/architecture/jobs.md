@@ -101,7 +101,7 @@ may not try the same commit twice by itself.
 enclii ops apps sync nuit-one-services --apply --reason "Sync again after the worker was fixed"
 ```
 
-**To go back, in this order:**
+**To go back, in this order** (`git revert -m 1 <merge commit>`):
 
 1. Revert the commit that added the worker and set `API_RUNS_JOBS=false`. It changes manifests only. The worker hands its
    job back and the API runs the queue. Queued jobs are kept.
