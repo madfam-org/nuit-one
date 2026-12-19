@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import postgres from 'postgres';
 import { markBaseline, migrationStatus, resetProcessing, runMigrations } from './migrations.js';
 
@@ -9,8 +10,31 @@ const USAGE = `usage: migrate <status|baseline|up|reset-processing [--force]>
             after a release was taken back: free the tracks, content and jobs it left unfinished.
             Refuses while a worker holds a job, unless --force is given`;
 
+const NOT_REACHABLE = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'CONNECT_TIMEOUT', '57P03']);
+
+/**
+ * Wait until the server accepts a connection. A pod that has just started is refused for some seconds,
+ * until the cluster has applied the network rules that let it through. Any other answer, such as a wrong
+ * password, is final.
+ */
+async function waitForDatabase(sql: postgres.Sql, waitMs: number): Promise<void> {
+  const deadline = Date.now() + waitMs;
+  for (let told = false; ; ) {
+    try {
+      await sql`select 1`;
+      return;
+    } catch (err) {
+      const { code } = err as { code?: string };
+      if (!code || !NOT_REACHABLE.has(code) || Date.now() >= deadline) throw err;
+      if (!told) console.error(`The database does not accept connections yet (${code}); waiting`);
+      told = true;
+      await setTimeout(1_000);
+    }
+  }
+}
+
 /** Entry point of the migration tool. Returns the process exit code. */
-export async function runMigrationCli([command, ...flags]: string[], folder: string): Promise<number> {
+export async function runMigrationCli([command, ...flags]: string[], folder: string, waitMs = 90_000): Promise<number> {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.error('DATABASE_URL environment variable is required');
@@ -24,6 +48,7 @@ export async function runMigrationCli([command, ...flags]: string[], folder: str
 
   const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
   try {
+    await waitForDatabase(sql, waitMs);
     console.log(JSON.stringify(await migrationStatus(sql, folder), null, 2));
     if (command === 'status') return 0;
     if (command === 'reset-processing') {
