@@ -25,7 +25,8 @@ Every command prints the status first. Locally: `pnpm --filter @nuit-one/db migr
 
 - tables and columns that are missing;
 - a column's type, nullability and default value (without its type cast);
-- primary, unique and foreign keys, by their columns, what they refer to and the delete rule. Names may differ;
+- primary, unique and foreign keys, by their columns, what they refer to and the delete rule. Names may differ,
+  and a plain unique index counts as a unique key;
 - an extra column that is required and has no default, because the code could not insert a row.
 
 `notInBaseline` is what the database has besides: other tables, columns and keys, indexes, checks, triggers
@@ -35,8 +36,8 @@ the service can see.
 ## In production
 
 Nothing migrates on its own. Suspended CronJobs (`infra/k8s/production/db-jobs.yaml`) hold the commands, and
-an operator triggers them through Enclii. They run from the API image of the current release and receive only
-the database address. Without `--apply` a command prints its plan.
+an operator triggers them through Enclii. They run from the API image of the current release, so wait for
+the release that brings a migration to be pinned and running, and they receive only the database address. Without `--apply` a command prints its plan.
 
 ```bash
 enclii ops jobs trigger nuit-one-db-status --project nuit-one -n nuit-one --apply --reason "Read the schema status"
