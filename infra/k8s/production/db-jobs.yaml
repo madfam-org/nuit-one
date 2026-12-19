@@ -3,7 +3,9 @@
 # carries the migrations that release needs. See docs/architecture/migrations.md.
 #
 # Their sync wave comes before the worker's, so they exist for an operator to trigger while ArgoCD
-# waits for a worker that waits for a table. ArgoCD counts a suspended CronJob as healthy.
+# waits for a worker that waits for a table. ArgoCD counts a suspended CronJob as healthy. The wave
+# matters when they do not exist yet: the platform's ApplicationSet ignores annotations on a CronJob
+# that does, so one that an earlier release created may never show it, and does not need it.
 
 # Read only: what is applied, what is pending, and how the schema compares with the baseline.
 apiVersion: batch/v1

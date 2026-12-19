@@ -92,7 +92,10 @@ health checks meanwhile. CI does this whenever something that goes into the imag
 - **The worker goes first, and the old one stays until the new one is ready.** The worker is in an earlier ArgoCD
   sync wave, so a release reaches the API only once the new worker is healthy. When it is not, the API and the old
   worker go on as they were, and the sync fails after twenty minutes.
-- A release needs room for a second worker for a moment: 2 GiB of memory on one node.
+- **Every release needs room for a second worker for a moment**: 2 GiB of memory and 2 GiB of ephemeral storage on one node.
+- **A change to the manifests rolls the pods twice.** ArgoCD applies the merge at once with the image already pinned; then
+  the release workflow builds, commits a pin, and the worker, the API and the web roll again. That holds for the release
+  that adds the worker and for its revert. Check the pods after the pin, not only after the merge.
 - The worker receives the database and storage settings and no others.
 
 **When a sync failed or is stuck** on the worker, fix or revert, and once the twenty minutes are over sync again: ArgoCD
@@ -102,11 +105,12 @@ may not try the same commit twice by itself.
 enclii ops apps sync nuit-one-services --apply --reason "Sync again after the worker was fixed"
 ```
 
-**To go back, in this order** (`git revert -m 1 <merge commit>`):
+**To go back, in this order.** Each step is a pull request that reverts a merge commit, and each ends with a build and a pin
+([migrations.md](./migrations.md), «Taking a release back»):
 
-1. Revert the commit that added the worker and set `API_RUNS_JOBS=false`. It changes manifests only. The worker hands its
-   job back and the API runs the queue. Queued jobs are kept.
-2. Only when that is applied and healthy, revert the commit that brought the queue, if that too has to go. The other way
+1. Revert the release that added the worker and set `API_RUNS_JOBS=false`. The worker hands its job back and the API runs
+   the queue. Queued jobs are kept. Wait for the pin, and check that the API pods run it.
+2. Only when that is done and healthy, revert the release that brought the queue, if that too has to go. The other way
    round the release stops half way: the earlier image has no program for the worker, so the new worker never becomes
    healthy and ArgoCD does not go on to the API. The old worker and the API stay as they were until the first step is done.
    Until the earlier image is built and pinned, separations may fail for lack of memory. Then run `reset-processing`
