@@ -1,6 +1,7 @@
 import type { Caller, Database, JobKind, JobStage, Queryable, Transaction } from '@nuit-one/db';
 import { isUuid, schema } from '@nuit-one/db';
 import { and, eq, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
+import { apiRunsJobs } from './api-runs-jobs.js';
 
 const { jobs } = schema;
 
@@ -11,6 +12,12 @@ export const LEASE_SECONDS = 120;
 
 const ACTIVE = ['queued', 'running'] as const;
 const leaseFromNow = sql`now() + make_interval(secs => ${LEASE_SECONDS})`;
+
+/**
+ * Separations get one attempt while the API runs them: one that needs more memory than there is takes
+ * the process down, and with it the requests it was serving. Once is enough.
+ */
+const ONCE_IN_THE_API: ReadonlySet<JobKind> = new Set(['split', 'import']);
 
 export interface EnqueueInput {
   kind: JobKind;
@@ -43,7 +50,12 @@ export async function hasActiveImport(db: Queryable, contentSourceId: string): P
 
 /** Add a job. When the track already has an active job of this kind, that one is returned. */
 export async function enqueueJob(db: Queryable, input: EnqueueInput): Promise<Job> {
-  const [created] = await db.insert(jobs).values(input).onConflictDoNothing().returning();
+  const maxAttempts = apiRunsJobs() && ONCE_IN_THE_API.has(input.kind) ? 1 : undefined;
+  const [created] = await db
+    .insert(jobs)
+    .values({ ...input, maxAttempts })
+    .onConflictDoNothing()
+    .returning();
   if (created) return created;
   const active = input.trackId ? await findActiveJob(db, input.kind, input.trackId) : undefined;
   // The active job finished between the two statements: its place is free again.

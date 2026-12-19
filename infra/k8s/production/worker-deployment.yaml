@@ -55,6 +55,8 @@ spec:
         - containerPort: 3002
           name: health
         env:
+        - name: STORAGE_MODE
+          value: r2
         # The database and the storage, and nothing else of the secret.
         - name: DATABASE_URL
           valueFrom:

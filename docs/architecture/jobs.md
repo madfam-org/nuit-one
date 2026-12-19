@@ -49,8 +49,10 @@ Rules the code keeps:
 ### Who runs them
 
 The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
-own, as production has, sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run at once: they
-claim from the same table.
+The API runs jobs itself, one at a time per replica, beside serving requests. A deployment with workers of its
+own, as production has, sets `API_RUNS_JOBS=false` on the API, which then only queues and answers polls. Both can run
+at once: they claim from the same table. While an API runs them itself, a separation or an import gets one attempt
+instead of three: one that needs more memory than there is takes the process down, with the requests it was serving.
 
 Locally, `pnpm dev` is enough. `pnpm --filter @nuit-one/api dev:worker` starts a worker alone.
 
@@ -106,10 +108,11 @@ enclii ops apps sync nuit-one-services --apply --reason "Sync again after the wo
 1. Revert the commit that added the worker and set `API_RUNS_JOBS=false`. It changes manifests only. The worker hands its
    job back and the API runs the queue. Queued jobs are kept.
 2. Only when that is applied and healthy, revert the commit that brought the queue, if that too has to go. The other way
-   round the worker would lose its program while the API still leaves the jobs to it, and nobody would run them.
+   round the release stops half way: the earlier image has no program for the worker, so the new worker never becomes
+   healthy and ArgoCD does not go on to the API. The old worker and the API stay as they were until the first step is done.
    Until the earlier image is built and pinned, separations may fail for lack of memory. Then run `reset-processing`
    ([migrations.md](./migrations.md)).
 
 The jobs need the `jobs` table: see
 [migrations.md](./migrations.md) for how it gets there and how a release is taken back. Without the table,
-requests that queue or poll a job answer 503, the worker waits, and everything else works.
+the API's pods do not become ready (`GET /ready`), so a release that came too early leaves the pods before it serving.

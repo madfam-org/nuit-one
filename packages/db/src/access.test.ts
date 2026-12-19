@@ -71,11 +71,15 @@ describe('ownership', () => {
     expect(await findTrackStem(db, track, stranger.stemId)).toBeNull();
   });
 
-  it('lets the uploader and the workspace read what is stored, and nobody else', async () => {
+  it('lets whoever added a track read all of it, and their workspace its stems and guitar part', async () => {
     const { mate, elsewhere, anonymous } = callers();
-    for (const key of [`tracks/${owner.trackId}/stems/bass.wav`, `content/${contentId}/original/Étude #1.wav`]) {
-      for (const who of [owner, mate, elsewhere]) expect(await canReadStorageKey(db, key, who)).toBe(true);
-      for (const who of [stranger, anonymous]) expect(await canReadStorageKey(db, key, who)).toBe(false);
+    for (const owned of [`tracks/${owner.trackId}`, `content/${contentId}`]) {
+      for (const file of ['stems/bass.wav', 'guitar/performance.json', 'original/Étude #1.wav']) {
+        const key = `${owned}/${file}`;
+        for (const who of [owner, elsewhere]) expect(await canReadStorageKey(db, key, who)).toBe(true);
+        for (const who of [stranger, anonymous]) expect(await canReadStorageKey(db, key, who)).toBe(false);
+        expect(await canReadStorageKey(db, key, mate)).toBe(!file.startsWith('original/'));
+      }
     }
   });
 });
@@ -84,12 +88,13 @@ describe('parseStorageKey', () => {
   const id = '00000000-0000-4000-8000-000000000001';
 
   it('reads the owner', () => {
-    expect(parseStorageKey(`tracks/${id}/stems/bass.wav`)).toEqual({ area: 'tracks', id });
+    expect(parseStorageKey(`tracks/${id}/stems/bass.wav`)).toEqual({ area: 'tracks', id, folder: 'stems' });
   });
 
   it.each([
     `tracks/${id}`,
     `tracks/${id}/`,
+    `tracks/${id}/original`,
     `tracks/${id}/../other/stems/bass.wav`,
     `tracks/${id}//bass.wav`,
     `tracks/${id}/a\0b.wav`,

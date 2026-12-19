@@ -1,6 +1,9 @@
 # Schema changes, run by hand. All are suspended and never start on their own; an operator triggers
 # one with `enclii ops jobs trigger`. They run from the API image of the current release, which
 # carries the migrations that release needs. See docs/architecture/migrations.md.
+#
+# Their sync wave comes before the worker's, so they exist for an operator to trigger while ArgoCD
+# waits for a worker that waits for a table. ArgoCD counts a suspended CronJob as healthy.
 
 # Read only: what is applied, what is pending, and how the schema compares with the baseline.
 apiVersion: batch/v1
@@ -8,6 +11,8 @@ kind: CronJob
 metadata:
   name: nuit-one-db-status
   namespace: nuit-one
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   labels:
     app: nuit-one-db-status
     app.kubernetes.io/name: nuit-one-db-status
@@ -29,6 +34,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -66,6 +72,8 @@ kind: CronJob
 metadata:
   name: nuit-one-db-baseline
   namespace: nuit-one
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   labels:
     app: nuit-one-db-baseline
     app.kubernetes.io/name: nuit-one-db-baseline
@@ -87,6 +95,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -123,6 +132,8 @@ kind: CronJob
 metadata:
   name: nuit-one-db-migrate
   namespace: nuit-one
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   labels:
     app: nuit-one-db-migrate
     app.kubernetes.io/name: nuit-one-db-migrate
@@ -144,6 +155,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
@@ -180,6 +192,8 @@ kind: CronJob
 metadata:
   name: nuit-one-db-reset-processing
   namespace: nuit-one
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   labels:
     app: nuit-one-db-reset-processing
     app.kubernetes.io/name: nuit-one-db-reset-processing
@@ -201,6 +215,7 @@ spec:
             app.kubernetes.io/part-of: nuit-one
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
