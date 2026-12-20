@@ -42,7 +42,7 @@ export {
   swingHz,
   type TargetMark,
 } from './frame.js';
-export { fitAxisScale, longestAxis, type MeshArrays, sameTriangles, subdivideAlongAxis } from './geometry.js';
+export { fitAxisScale, longestAxis, type MeshArrays, subdivideAlongAxis } from './geometry.js';
 export { loadTwinPack, type PackLoaderOptions, type TwinPack, TwinPackError } from './pack.js';
 export { harmonicPartial, type PlacedEvents, type Placement, type PlacementKind, placeEvents } from './placement.js';
 export {

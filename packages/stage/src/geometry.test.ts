@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitAxisScale, longestAxis, type MeshArrays, sameTriangles, subdivideAlongAxis } from './geometry.js';
+import { fitAxisScale, longestAxis, type MeshArrays, subdivideAlongAxis } from './geometry.js';
 
 /** A square prism along x: 4 vertices at each end, 8 side triangles and 4 cap triangles. */
 function prism(length: number, half = 1): MeshArrays {
@@ -145,23 +145,5 @@ describe('fitAxisScale', () => {
   it('accepts a difference inside the tolerance, as rounding leaves', () => {
     const rounded = Float32Array.from(prism(62).positions, (v) => v + 0.004);
     expect(fitAxisScale(prism(50).positions, rounded, 0.01)).not.toBeNull();
-  });
-});
-
-describe('sameTriangles', () => {
-  it('is true for the same triangles in another order, each started at another corner', () => {
-    expect(sameTriangles([0, 1, 2, 2, 1, 3], Uint32Array.from([1, 3, 2, 1, 2, 0]))).toBe(true);
-  });
-
-  it('is false when a triangle faces the other way', () => {
-    expect(sameTriangles([0, 1, 2], [0, 2, 1])).toBe(false);
-  });
-
-  it('is false when a quad is cut along its other diagonal', () => {
-    expect(sameTriangles([0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3])).toBe(false);
-  });
-
-  it('is false for lists of different lengths', () => {
-    expect(sameTriangles([0, 1, 2], [0, 1, 2, 0, 2, 3])).toBe(false);
   });
 });

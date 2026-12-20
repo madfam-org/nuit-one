@@ -38,6 +38,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
 /** Everything the frames of one part on one twin are computed from. Built once. */
 export interface StageModel {
   readonly twin: TwinIndex;
+  /** The events that have a place on the twin, in time order. */
   readonly events: EventIndex;
   readonly placed: PlacedEvents;
   readonly settings: StageSettings;
@@ -48,10 +49,12 @@ export function buildStageModel(
   events: readonly StageEvent[],
   settings: Partial<StageSettings> = {},
 ): StageModel {
+  const placed = placeEvents(twin, events);
   return {
     twin,
-    events: indexEvents(events),
-    placed: placeEvents(twin, events),
+    // Only what has a place on the twin: an event with none does not stand between now and what is next.
+    events: indexEvents(placed.placed.map((placement) => placement.event)),
+    placed,
     settings: { ...DEFAULT_SETTINGS, ...settings },
   };
 }

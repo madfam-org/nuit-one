@@ -35,7 +35,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { frameNeck, neckSpan } from './camera.js';
 import type { StageEvent } from './events.js';
 import { buildStageModel, type StageFrame, type StageModel, type StageSettings, stageFrame } from './frame.js';
-import { fitAxisScale, longestAxis, sameTriangles, subdivideAlongAxis } from './geometry.js';
+import { fitAxisScale, longestAxis, subdivideAlongAxis } from './geometry.js';
 import type { TwinPack } from './pack.js';
 import { indexTwin, type TwinNode, type TwinString } from './twin.js';
 
@@ -457,7 +457,12 @@ export class Stage {
     return new Stage(pack, events, options, await readParts(pack));
   }
 
-  /** The scale that makes `candidate` out of `reference`, or null when they are different shapes. */
+  /**
+   * The stretch along each axis that turns `reference` into `candidate`, or null when they are
+   * different shapes. They are one shape when every vertex of one is a vertex of the other, in the
+   * same order, with the same normal. The pack may cut two such parts into triangles differently:
+   * the instance is drawn with the reference's triangles, over the candidate's own vertices.
+   */
   private static sameShape(
     reference: BufferGeometry,
     candidate: BufferGeometry,
@@ -466,14 +471,11 @@ export class Stage {
     if (reference === candidate) return [1, 1, 1];
     const a = arraysOf(reference);
     const b = arraysOf(candidate);
-    if (!sameTriangles(a.indices, b.indices)) return null;
-    // The same direction at every vertex: stretching a bar along its length keeps its normals.
-    if (
-      a.normals &&
-      b.normals &&
-      !a.normals.every((value, i) => Math.abs(value - (b.normals?.[i] ?? 0)) <= SAME_NORMAL)
-    ) {
-      return null;
+    if (a.indices.length !== b.indices.length) return null;
+    if (a.normals && b.normals) {
+      const theirs = b.normals;
+      if (a.normals.length !== theirs.length) return null;
+      if (!a.normals.every((value, i) => Math.abs(value - (theirs[i] ?? 0)) <= SAME_NORMAL)) return null;
     }
     return fitAxisScale(a.positions, b.positions, tolerance);
   }

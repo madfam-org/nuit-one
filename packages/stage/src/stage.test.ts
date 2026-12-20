@@ -51,30 +51,35 @@ const litCount = (name: string): number => {
 describe('Stage, built from the committed pack', () => {
   it('draws every part of the pack and nothing else with a shape', () => {
     expect(stage.counts.nodes).toBe(pack.twin.nodes.length);
-    const drawn: string[] = [];
-    stage.object.traverse((object) => {
-      if (object instanceof Mesh || (object as Points).isPoints) drawn.push(object.name);
-    });
     const strings = pack.twin.playables.filter((p) => p.role === 'string').map((p) => p.node);
-    for (const name of strings) expect(drawn).toContain(name);
-    // Whatever is not a string is an instanced part of the pack, named after what it was drawn from.
-    const others = drawn.filter((name) => !strings.includes(name) && name !== 'marks');
-    expect(others.every((name) => /^(standard|cartridge):/.test(name))).toBe(true);
-    const instances = others.reduce((sum, name) => sum + (meshNamed(name) as InstancedMesh).count, 0);
+    const drawnStrings: string[] = [];
+    let instances = 0;
+    let marks = 0;
+    stage.object.traverse((object) => {
+      if (object instanceof InstancedMesh) {
+        // Whatever is not a string is an instanced part of the pack, named after what it was drawn from.
+        expect(object.name).toMatch(/^(standard|cartridge):/);
+        instances += object.count;
+      } else if (object instanceof Mesh) {
+        drawnStrings.push(object.name);
+      } else if ((object as Points).isPoints) {
+        marks += 1;
+      }
+    });
+    expect(drawnStrings.sort()).toEqual([...strings].sort());
     expect(instances + strings.length).toBe(pack.twin.nodes.length);
+    expect(marks).toBe(1);
   });
 
-  it("draws the frets as instances of the pack's own frets, and the tuners of its one tuner", () => {
+  it("draws all the frets as instances of one of the pack's own frets, and the tuners of its one tuner", () => {
     const fretCount = pack.twin.playables.filter((p) => p.role === 'fret').length;
-    const groups: InstancedMesh[] = [];
-    stage.object.traverse((object) => {
-      if (object instanceof InstancedMesh && object.name === 'standard:fret-wire') groups.push(object);
-    });
-    expect(groups.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(fretCount);
-    // Far fewer draws than frets: frets that are one mesh stretched are drawn together.
-    expect(groups.length).toBeLessThanOrEqual(4);
+    const frets = meshNamed('standard:fret-wire') as InstancedMesh;
+    expect(frets).toBeInstanceOf(InstancedMesh);
+    expect(frets.count).toBe(fretCount);
     expect((meshNamed('standard:tuning-machine') as InstancedMesh).count).toBe(6);
-    expect(stage.counts.drawn).toBeLessThanOrEqual(16);
+    // Neck, fingerboard, nut, frets, tuners, six strings and the marks.
+    expect(stage.counts.drawn).toBe(12);
+    expect(stage.counts.instanced).toBe(fretCount - 1 + 5);
   });
 
   it('cuts each string along its length, from its nut end to its saddle', () => {

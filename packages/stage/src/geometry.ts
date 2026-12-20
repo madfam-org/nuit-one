@@ -4,9 +4,8 @@
  *
  * - A string in a pack is a cylinder with vertices at its two ends only. To bend it in a shader it
  *   needs vertices along its length: `subdivideAlongAxis` cuts the pack's triangles, and adds no shape.
- * - Frets are bars that differ only in length. `fitAxisScale` and `sameTriangles` prove that one
- *   fret's mesh is another's stretched along its axes, triangle for triangle, so that such frets can
- *   be drawn as instances of one.
+ * - Frets are bars that differ only in length. `fitAxisScale` proves that one fret's vertices are
+ *   another's stretched along its axes, so that such frets can be drawn as instances of one.
  */
 
 export interface MeshArrays {
@@ -146,27 +145,4 @@ export function fitAxisScale(
     }
   }
   return scale;
-}
-
-/**
- * True when two index lists name the same triangles, each facing the same way, in any order. A
- * triangle may start at any of its corners.
- */
-export function sameTriangles(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
-  if (a.length !== b.length || a.length % 3 !== 0) return false;
-  const keys = (indices: ArrayLike<number>): string[] => {
-    const out: string[] = [];
-    for (let t = 0; t < indices.length; t += 3) {
-      const i = indices[t] ?? 0;
-      const j = indices[t + 1] ?? 0;
-      const k = indices[t + 2] ?? 0;
-      // Turn the triangle until its lowest corner is first: the order around it is kept.
-      const turned = i <= j && i <= k ? [i, j, k] : j <= i && j <= k ? [j, k, i] : [k, i, j];
-      out.push(turned.join(','));
-    }
-    return out.sort();
-  };
-  const first = keys(a);
-  const second = keys(b);
-  return first.every((key, i) => key === second[i]);
 }
