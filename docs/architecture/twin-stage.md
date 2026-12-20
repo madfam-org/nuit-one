@@ -46,7 +46,9 @@ The stage adds colours, one light and a camera. It has no shadows and no texture
 ## What it shows
 
 - **A note that sounds**: its string swings between where it is stopped and its saddle, and glows; the
-  fret it is stopped at lights; a solid mark sits on the target.
+  fret it is stopped at lights; a solid mark sits on the target. The swing is drawn larger than life,
+  3 mm at most, and far slower than the note: a real string moves about a millimetre, hundreds of times
+  a second, which no screen shows.
 - **The next note**: a heavy outlined mark that closes in on the target as its time comes.
 - **Notes after that**, inside the look-ahead: light outlined marks.
 
