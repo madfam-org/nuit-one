@@ -1,0 +1,93 @@
+{
+  "contract": "instrument.twin.v1",
+  "source": {
+    "type": "assembly",
+    "slug": "fretted-neck-assembly",
+    "repository": "https://github.com/madfam-org/solid-hyperobjects",
+    "commit": "38ecea17d26bbb5804e3f6acf0470b8edab7d16b",
+    "clean": true
+  },
+  "cartridges": [
+    {
+      "slug": "fretted-neck",
+      "version": "1.0.0",
+      "licence": "CERN-OHL-W-2.0",
+      "repository": "https://github.com/madfam-org/solid-hyperobjects",
+      "commit": "38ecea17d26bbb5804e3f6acf0470b8edab7d16b",
+      "clean": true,
+      "tree_sha256": "b9632e5f8cd8605867144354262586b3e0dcc439161f312bea80c88391b0b6bb",
+      "status": "unmeasured"
+    },
+    {
+      "slug": "fingerboard",
+      "version": "1.0.0",
+      "licence": "CERN-OHL-W-2.0",
+      "repository": "https://github.com/madfam-org/solid-hyperobjects",
+      "commit": "38ecea17d26bbb5804e3f6acf0470b8edab7d16b",
+      "clean": true,
+      "tree_sha256": "0c1e8ddfbb99c49fe8d1fe9df1da95f2757aa9179a79c24772b39ac692613fc3",
+      "status": "unmeasured"
+    },
+    {
+      "slug": "string-nut",
+      "version": "1.0.0",
+      "licence": "CERN-OHL-W-2.0",
+      "repository": "https://github.com/madfam-org/solid-hyperobjects",
+      "commit": "38ecea17d26bbb5804e3f6acf0470b8edab7d16b",
+      "clean": true,
+      "tree_sha256": "5bc01e892934aa9a8166862353509a9263ab1c10a7583563daa594b8c2373452",
+      "status": "unmeasured"
+    }
+  ],
+  "assembly_digest": "1996d23c5035b08430782df8b6d07817f66271e7e5e9b899a58ea9a2f9760235",
+  "standard_parts": [
+    {
+      "key": "fret-wire",
+      "catalog_sha256": "71d5ed32652a9371e29ea5dc9e067b26baaddfabd1198e2230e65fa003205304"
+    },
+    {
+      "key": "instrument-string",
+      "catalog_sha256": "5aee3ac45935c1563bb36d2b3ccaeb63cf49ec1f8a96e4a83f0750f0e1fb5dc5"
+    },
+    {
+      "key": "tuning-machine",
+      "catalog_sha256": "368c3307c73f118f10bf08a7e998b79537906e04acaf31dab5514e3197ac30e4"
+    }
+  ],
+  "preset": {
+    "id": "classical-650",
+    "sha256": "c4f324bf1d4261401e546bfa6abd505a741e30d1cd7df4d806e94be324ebea62"
+  },
+  "status": "unmeasured",
+  "tessellation": {
+    "tolerance_mm": 0.2,
+    "angular_tolerance_rad": 0.5
+  },
+  "tools": {
+    "hyperobjects_spec": "0.25.0",
+    "python": "3.12.11",
+    "cadquery": "2.7.0",
+    "ocp": "7.8.1.1.post1",
+    "sha256": {
+      "y4d_spec/twin/__init__.py": "b7a78f64d6c0dce227962af1c0a6d3e769fc1889a1b61dce9f4206f47839f780",
+      "y4d_spec/twin/cli.py": "a23af4d3795040a878d75d1d06b1a100a202a9506b2bac09c9d35521b2c76079",
+      "y4d_spec/twin/glb.py": "6a676785093e30b2c8a96f188edd6bf5d31297d830b6dee5bfd0658f66bacd47"
+    }
+  },
+  "model": {
+    "file": "fretted-neck-assembly.classical-650.glb",
+    "sha256": "5d763899ab7b3fc70c6b09dfb85fab912009e09d2a93a50d515b5d357b5388c8",
+    "parts": 34,
+    "meshes": 29,
+    "triangles": 4306,
+    "vertices": 4854,
+    "bytes": 77656
+  },
+  "warnings": [
+    "neck: constraint 'scale_length <= 420' does not hold"
+  ],
+  "twin": {
+    "file": "fretted-neck-assembly.classical-650.twin.json",
+    "sha256": "a8eef74c064d4c27b85f92a9e51fd2609600a631c3c21a09740897e8231bd413"
+  }
+}

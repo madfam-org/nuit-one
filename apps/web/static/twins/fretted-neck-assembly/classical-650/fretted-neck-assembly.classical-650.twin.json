@@ -1,0 +1,2307 @@
+{
+  "contract": "instrument.twin.v1",
+  "slug": "fretted-neck-assembly",
+  "preset": "classical-650",
+  "units": "mm",
+  "status": "unmeasured",
+  "model": {
+    "file": "fretted-neck-assembly.classical-650.glb",
+    "sha256": "5d763899ab7b3fc70c6b09dfb85fab912009e09d2a93a50d515b5d357b5388c8"
+  },
+  "nodes": [
+    {
+      "name": "neck",
+      "source": {
+        "type": "cartridge",
+        "slug": "fretted-neck",
+        "part": "neck"
+      }
+    },
+    {
+      "name": "fingerboard",
+      "source": {
+        "type": "cartridge",
+        "slug": "fingerboard",
+        "part": "fingerboard"
+      }
+    },
+    {
+      "name": "nut",
+      "source": {
+        "type": "cartridge",
+        "slug": "string-nut",
+        "part": "nut"
+      }
+    },
+    {
+      "name": "fret_1",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_2",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_3",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_4",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_5",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_6",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_7",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_8",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_9",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_10",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_11",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_12",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_13",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_14",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_15",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_16",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_17",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_18",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "fret_19",
+      "source": {
+        "type": "standard",
+        "key": "fret-wire"
+      }
+    },
+    {
+      "name": "string_1",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "string_2",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "string_3",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "string_4",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "string_5",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "string_6",
+      "source": {
+        "type": "standard",
+        "key": "instrument-string"
+      }
+    },
+    {
+      "name": "tuner_1",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    },
+    {
+      "name": "tuner_2",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    },
+    {
+      "name": "tuner_3",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    },
+    {
+      "name": "tuner_4",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    },
+    {
+      "name": "tuner_5",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    },
+    {
+      "name": "tuner_6",
+      "source": {
+        "type": "standard",
+        "key": "tuning-machine"
+      }
+    }
+  ],
+  "playables": [
+    {
+      "id": "string_1",
+      "node": "string_1",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 1",
+        "es": "Cuerda 1"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 64,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          21.5,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        29.0,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 65,
+          "distance": 36.4856,
+          "point": [
+            36.4817,
+            21.9209,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 66,
+          "distance": 70.9234,
+          "point": [
+            70.9158,
+            22.3183,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 67,
+          "distance": 103.4283,
+          "point": [
+            103.4173,
+            22.6933,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 68,
+          "distance": 134.1089,
+          "point": [
+            134.0947,
+            23.0472,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 69,
+          "distance": 163.0675,
+          "point": [
+            163.0502,
+            23.3813,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 70,
+          "distance": 190.4008,
+          "point": [
+            190.3806,
+            23.6967,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 71,
+          "distance": 216.2,
+          "point": [
+            216.177,
+            23.9944,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 72,
+          "distance": 240.5512,
+          "point": [
+            240.5257,
+            24.2753,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 73,
+          "distance": 263.5357,
+          "point": [
+            263.5077,
+            24.5405,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 74,
+          "distance": 285.2302,
+          "point": [
+            285.1998,
+            24.7908,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 75,
+          "distance": 305.707,
+          "point": [
+            305.6745,
+            25.027,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 76,
+          "distance": 325.0346,
+          "point": [
+            325.0,
+            25.25,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 77,
+          "distance": 343.2774,
+          "point": [
+            343.2408,
+            25.4605,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 78,
+          "distance": 360.4963,
+          "point": [
+            360.4579,
+            25.6591,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 79,
+          "distance": 376.7487,
+          "point": [
+            376.7087,
+            25.8466,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 80,
+          "distance": 392.089,
+          "point": [
+            392.0473,
+            26.0236,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 81,
+          "distance": 406.5683,
+          "point": [
+            406.5251,
+            26.1907,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 82,
+          "distance": 420.235,
+          "point": [
+            420.1903,
+            26.3483,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 83,
+          "distance": 433.1346,
+          "point": [
+            433.0885,
+            26.4972,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "string_2",
+      "node": "string_2",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 2",
+        "es": "Cuerda 2"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 59,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          12.9,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        17.4,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 60,
+          "distance": 36.484,
+          "point": [
+            36.4817,
+            13.1526,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 61,
+          "distance": 70.9204,
+          "point": [
+            70.9158,
+            13.391,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 62,
+          "distance": 103.4239,
+          "point": [
+            103.4173,
+            13.616,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 63,
+          "distance": 134.1032,
+          "point": [
+            134.0947,
+            13.8283,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 64,
+          "distance": 163.0606,
+          "point": [
+            163.0502,
+            14.0288,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 65,
+          "distance": 190.3927,
+          "point": [
+            190.3806,
+            14.218,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 66,
+          "distance": 216.1908,
+          "point": [
+            216.177,
+            14.3966,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 67,
+          "distance": 240.541,
+          "point": [
+            240.5257,
+            14.5652,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 68,
+          "distance": 263.5245,
+          "point": [
+            263.5077,
+            14.7243,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 69,
+          "distance": 285.218,
+          "point": [
+            285.1998,
+            14.8745,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 70,
+          "distance": 305.694,
+          "point": [
+            305.6745,
+            15.0162,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 71,
+          "distance": 325.0207,
+          "point": [
+            325.0,
+            15.15,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 72,
+          "distance": 343.2627,
+          "point": [
+            343.2408,
+            15.2763,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 73,
+          "distance": 360.4809,
+          "point": [
+            360.4579,
+            15.3955,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 74,
+          "distance": 376.7327,
+          "point": [
+            376.7087,
+            15.508,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 75,
+          "distance": 392.0723,
+          "point": [
+            392.0473,
+            15.6142,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 76,
+          "distance": 406.551,
+          "point": [
+            406.5251,
+            15.7144,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 77,
+          "distance": 420.2171,
+          "point": [
+            420.1903,
+            15.809,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 78,
+          "distance": 433.1161,
+          "point": [
+            433.0885,
+            15.8983,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "string_3",
+      "node": "string_3",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 3",
+        "es": "Cuerda 3"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 55,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          4.3,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        5.8,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 56,
+          "distance": 36.4832,
+          "point": [
+            36.4817,
+            4.3842,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 57,
+          "distance": 70.9188,
+          "point": [
+            70.9158,
+            4.4637,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 58,
+          "distance": 103.4217,
+          "point": [
+            103.4173,
+            4.5387,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 59,
+          "distance": 134.1004,
+          "point": [
+            134.0947,
+            4.6094,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 60,
+          "distance": 163.0571,
+          "point": [
+            163.0502,
+            4.6763,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 61,
+          "distance": 190.3887,
+          "point": [
+            190.3806,
+            4.7393,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 62,
+          "distance": 216.1862,
+          "point": [
+            216.177,
+            4.7989,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 63,
+          "distance": 240.5359,
+          "point": [
+            240.5257,
+            4.8551,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 64,
+          "distance": 263.5189,
+          "point": [
+            263.5077,
+            4.9081,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 65,
+          "distance": 285.2119,
+          "point": [
+            285.1998,
+            4.9582,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 66,
+          "distance": 305.6875,
+          "point": [
+            305.6745,
+            5.0054,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 67,
+          "distance": 325.0138,
+          "point": [
+            325.0,
+            5.05,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 68,
+          "distance": 343.2554,
+          "point": [
+            343.2408,
+            5.0921,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 69,
+          "distance": 360.4732,
+          "point": [
+            360.4579,
+            5.1318,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 70,
+          "distance": 376.7247,
+          "point": [
+            376.7087,
+            5.1693,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 71,
+          "distance": 392.064,
+          "point": [
+            392.0473,
+            5.2047,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 72,
+          "distance": 406.5424,
+          "point": [
+            406.5251,
+            5.2381,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 73,
+          "distance": 420.2081,
+          "point": [
+            420.1903,
+            5.2697,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 74,
+          "distance": 433.1069,
+          "point": [
+            433.0885,
+            5.2994,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "string_4",
+      "node": "string_4",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 4",
+        "es": "Cuerda 4"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 50,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          -4.3,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        -5.8,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 51,
+          "distance": 36.4832,
+          "point": [
+            36.4817,
+            -4.3842,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 52,
+          "distance": 70.9188,
+          "point": [
+            70.9158,
+            -4.4637,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 53,
+          "distance": 103.4217,
+          "point": [
+            103.4173,
+            -4.5387,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 54,
+          "distance": 134.1004,
+          "point": [
+            134.0947,
+            -4.6094,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 55,
+          "distance": 163.0571,
+          "point": [
+            163.0502,
+            -4.6763,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 56,
+          "distance": 190.3887,
+          "point": [
+            190.3806,
+            -4.7393,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 57,
+          "distance": 216.1862,
+          "point": [
+            216.177,
+            -4.7989,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 58,
+          "distance": 240.5359,
+          "point": [
+            240.5257,
+            -4.8551,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 59,
+          "distance": 263.5189,
+          "point": [
+            263.5077,
+            -4.9081,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 60,
+          "distance": 285.2119,
+          "point": [
+            285.1998,
+            -4.9582,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 61,
+          "distance": 305.6875,
+          "point": [
+            305.6745,
+            -5.0054,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 62,
+          "distance": 325.0138,
+          "point": [
+            325.0,
+            -5.05,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 63,
+          "distance": 343.2554,
+          "point": [
+            343.2408,
+            -5.0921,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 64,
+          "distance": 360.4732,
+          "point": [
+            360.4579,
+            -5.1318,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 65,
+          "distance": 376.7247,
+          "point": [
+            376.7087,
+            -5.1693,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 66,
+          "distance": 392.064,
+          "point": [
+            392.0473,
+            -5.2047,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 67,
+          "distance": 406.5424,
+          "point": [
+            406.5251,
+            -5.2381,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 68,
+          "distance": 420.2081,
+          "point": [
+            420.1903,
+            -5.2697,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 69,
+          "distance": 433.1069,
+          "point": [
+            433.0885,
+            -5.2994,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "string_5",
+      "node": "string_5",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 5",
+        "es": "Cuerda 5"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 45,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          -12.9,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        -17.4,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 46,
+          "distance": 36.484,
+          "point": [
+            36.4817,
+            -13.1526,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 47,
+          "distance": 70.9204,
+          "point": [
+            70.9158,
+            -13.391,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 48,
+          "distance": 103.4239,
+          "point": [
+            103.4173,
+            -13.616,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 49,
+          "distance": 134.1032,
+          "point": [
+            134.0947,
+            -13.8283,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 50,
+          "distance": 163.0606,
+          "point": [
+            163.0502,
+            -14.0288,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 51,
+          "distance": 190.3927,
+          "point": [
+            190.3806,
+            -14.218,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 52,
+          "distance": 216.1908,
+          "point": [
+            216.177,
+            -14.3966,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 53,
+          "distance": 240.541,
+          "point": [
+            240.5257,
+            -14.5652,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 54,
+          "distance": 263.5245,
+          "point": [
+            263.5077,
+            -14.7243,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 55,
+          "distance": 285.218,
+          "point": [
+            285.1998,
+            -14.8745,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 56,
+          "distance": 305.694,
+          "point": [
+            305.6745,
+            -15.0162,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 57,
+          "distance": 325.0207,
+          "point": [
+            325.0,
+            -15.15,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 58,
+          "distance": 343.2627,
+          "point": [
+            343.2408,
+            -15.2763,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 59,
+          "distance": 360.4809,
+          "point": [
+            360.4579,
+            -15.3955,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 60,
+          "distance": 376.7327,
+          "point": [
+            376.7087,
+            -15.508,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 61,
+          "distance": 392.0723,
+          "point": [
+            392.0473,
+            -15.6142,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 62,
+          "distance": 406.551,
+          "point": [
+            406.5251,
+            -15.7144,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 63,
+          "distance": 420.2171,
+          "point": [
+            420.1903,
+            -15.809,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 64,
+          "distance": 433.1161,
+          "point": [
+            433.0885,
+            -15.8983,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "string_6",
+      "node": "string_6",
+      "role": "string",
+      "component": "neck",
+      "label": {
+        "en": "String 6",
+        "es": "Cuerda 6"
+      },
+      "sound": {
+        "law": "equal_tempered_string",
+        "open_note": 40,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "transverse_vibration"
+      },
+      "contact": {
+        "origin": [
+          0.0,
+          -21.5,
+          7.7
+        ],
+        "normal": [
+          -0.0089,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger",
+        "thumb"
+      ],
+      "saddle": [
+        650.0,
+        -29.0,
+        13.5
+      ],
+      "frets": [
+        {
+          "fret": "fret_1",
+          "index": 1,
+          "note": 41,
+          "distance": 36.4856,
+          "point": [
+            36.4817,
+            -21.9209,
+            8.0255
+          ]
+        },
+        {
+          "fret": "fret_2",
+          "index": 2,
+          "note": 42,
+          "distance": 70.9234,
+          "point": [
+            70.9158,
+            -22.3183,
+            8.3328
+          ]
+        },
+        {
+          "fret": "fret_3",
+          "index": 3,
+          "note": 43,
+          "distance": 103.4283,
+          "point": [
+            103.4173,
+            -22.6933,
+            8.6228
+          ]
+        },
+        {
+          "fret": "fret_4",
+          "index": 4,
+          "note": 44,
+          "distance": 134.1089,
+          "point": [
+            134.0947,
+            -23.0472,
+            8.8965
+          ]
+        },
+        {
+          "fret": "fret_5",
+          "index": 5,
+          "note": 45,
+          "distance": 163.0675,
+          "point": [
+            163.0502,
+            -23.3813,
+            9.1549
+          ]
+        },
+        {
+          "fret": "fret_6",
+          "index": 6,
+          "note": 46,
+          "distance": 190.4008,
+          "point": [
+            190.3806,
+            -23.6967,
+            9.3988
+          ]
+        },
+        {
+          "fret": "fret_7",
+          "index": 7,
+          "note": 47,
+          "distance": 216.2,
+          "point": [
+            216.177,
+            -23.9944,
+            9.629
+          ]
+        },
+        {
+          "fret": "fret_8",
+          "index": 8,
+          "note": 48,
+          "distance": 240.5512,
+          "point": [
+            240.5257,
+            -24.2753,
+            9.8462
+          ]
+        },
+        {
+          "fret": "fret_9",
+          "index": 9,
+          "note": 49,
+          "distance": 263.5357,
+          "point": [
+            263.5077,
+            -24.5405,
+            10.0513
+          ]
+        },
+        {
+          "fret": "fret_10",
+          "index": 10,
+          "note": 50,
+          "distance": 285.2302,
+          "point": [
+            285.1998,
+            -24.7908,
+            10.2449
+          ]
+        },
+        {
+          "fret": "fret_11",
+          "index": 11,
+          "note": 51,
+          "distance": 305.707,
+          "point": [
+            305.6745,
+            -25.027,
+            10.4276
+          ]
+        },
+        {
+          "fret": "fret_12",
+          "index": 12,
+          "note": 52,
+          "distance": 325.0346,
+          "point": [
+            325.0,
+            -25.25,
+            10.6
+          ]
+        },
+        {
+          "fret": "fret_13",
+          "index": 13,
+          "note": 53,
+          "distance": 343.2774,
+          "point": [
+            343.2408,
+            -25.4605,
+            10.7628
+          ]
+        },
+        {
+          "fret": "fret_14",
+          "index": 14,
+          "note": 54,
+          "distance": 360.4963,
+          "point": [
+            360.4579,
+            -25.6591,
+            10.9164
+          ]
+        },
+        {
+          "fret": "fret_15",
+          "index": 15,
+          "note": 55,
+          "distance": 376.7487,
+          "point": [
+            376.7087,
+            -25.8466,
+            11.0614
+          ]
+        },
+        {
+          "fret": "fret_16",
+          "index": 16,
+          "note": 56,
+          "distance": 392.089,
+          "point": [
+            392.0473,
+            -26.0236,
+            11.1983
+          ]
+        },
+        {
+          "fret": "fret_17",
+          "index": 17,
+          "note": 57,
+          "distance": 406.5683,
+          "point": [
+            406.5251,
+            -26.1907,
+            11.3275
+          ]
+        },
+        {
+          "fret": "fret_18",
+          "index": 18,
+          "note": 58,
+          "distance": 420.235,
+          "point": [
+            420.1903,
+            -26.3483,
+            11.4494
+          ]
+        },
+        {
+          "fret": "fret_19",
+          "index": 19,
+          "note": 59,
+          "distance": 433.1346,
+          "point": [
+            433.0885,
+            -26.4972,
+            11.5645
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fret_1",
+      "node": "fret_1",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 1,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          36.4817,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_2",
+      "node": "fret_2",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 2,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          70.9158,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_3",
+      "node": "fret_3",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 3,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          103.4173,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_4",
+      "node": "fret_4",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 4,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          134.0947,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_5",
+      "node": "fret_5",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 5,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          163.0502,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_6",
+      "node": "fret_6",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 6,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          190.3806,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_7",
+      "node": "fret_7",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 7,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          216.177,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_8",
+      "node": "fret_8",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 8,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          240.5257,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_9",
+      "node": "fret_9",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 9,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          263.5077,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_10",
+      "node": "fret_10",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 10,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          285.1998,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_11",
+      "node": "fret_11",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 11,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          305.6745,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_12",
+      "node": "fret_12",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 12,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          325.0,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_13",
+      "node": "fret_13",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 13,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          343.2408,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_14",
+      "node": "fret_14",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 14,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          360.4579,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_15",
+      "node": "fret_15",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 15,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          376.7087,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_16",
+      "node": "fret_16",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 16,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          392.0473,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_17",
+      "node": "fret_17",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 17,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          406.5251,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_18",
+      "node": "fret_18",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 18,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          420.1903,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    },
+    {
+      "id": "fret_19",
+      "node": "fret_19",
+      "role": "fret",
+      "component": "fingerboard",
+      "sound": {
+        "law": "equal_tempered_string",
+        "index": 19,
+        "scale_length": 650.0
+      },
+      "movement": {
+        "mode": "fixed"
+      },
+      "contact": {
+        "origin": [
+          433.0885,
+          0.0,
+          6.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "played_by": [
+        "finger"
+      ]
+    }
+  ]
+}

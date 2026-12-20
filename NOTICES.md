@@ -1,0 +1,34 @@
+# Notices
+
+Nuit One is licensed under the GNU Affero General Public License, version 3 only ([LICENSE](LICENSE)).
+The files named below are carried in this repository under licences of their own, and the AGPL does
+not replace them.
+
+## Twin packs
+
+A twin pack is an instrument as the pages draw it: a model whose parts have names, and a data file
+that says where every string and fret is. Packs are not drawn by hand. Each is built by
+`y4d-spec twin build`, the builder of [hyperobjects-spec](https://github.com/madfam-org/hyperobjects-spec),
+from cartridges of the MADFAM hyperobjects commons, and committed here with a `PROVENANCE.json` that
+names what it was built from. How they are built and checked is in
+[docs/architecture/twin-packs.md](docs/architecture/twin-packs.md).
+
+| Pack | Built from | At commit | Licence |
+| --- | --- | --- | --- |
+| `apps/web/static/twins/fretted-neck-assembly/classical-650` | The assembly `fretted-neck-assembly` of [solid-hyperobjects](https://github.com/madfam-org/solid-hyperobjects), with its cartridges `fretted-neck` 1.0.0, `fingerboard` 1.0.0 and `string-nut` 1.0.0, by Innovaciones MADFAM | `38ecea17d26bbb5804e3f6acf0470b8edab7d16b` | CERN-OHL-W-2.0 |
+
+- **Licence.** The cartridges and the assembly are licensed under the CERN Open Hardware Licence
+  Version 2, Weakly Reciprocal (`CERN-OHL-W-2.0`). A pack is derived from them and is carried here
+  under the same licence. Its text is at
+  [apps/web/static/twins/CERN-OHL-W-2.0.txt](apps/web/static/twins/CERN-OHL-W-2.0.txt), and is served
+  beside the packs. Each pack's folder also holds a `NOTICE.md` with what this section says about it,
+  so that whoever fetches a pack from the site receives its notice with it.
+- **Source location.** The source of a pack is the repository and commit in its row, which its
+  `PROVENANCE.json` also names, with each cartridge's version and tree digest.
+- **What was changed.** On 2026-12-19 the assembly was evaluated at the preset kept in the pack's
+  folder, its parts were cut into triangles, and the result was written as one binary glTF model and
+  one data file. No dimension was changed. Strings, frets and tuning machines are bought parts with no
+  design of their own: each is drawn from the simple solids its entry in the catalogue of
+  hyperobjects-spec (Apache-2.0) builds from cited dimensions.
+- **Status.** Every pack here is `unmeasured`: no unit of the instrument has been built and measured,
+  and nothing is claimed about how it sounds or plays.

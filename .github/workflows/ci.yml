@@ -59,6 +59,37 @@ jobs:
           --with 'pytest>=8.3' --with 'numpy>=1.26,<2' --with 'jsonschema>=4.21' --with 'music21>=10.5.0'
           pytest -q
 
+  twin-packs:
+    name: Twin packs (provenance, schema)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      # The keystone the packs were built with. Its schema is what their data files are checked against.
+      SPEC_PIN: 3d7e5ca6e16f62cd55ca50760d870ec8d8178c58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      # No CAD kernel: building a pack needs one, checking a pack does not.
+      # A pull request also asks GitHub that each pack's source commit is on the commons' main. A
+      # push to main does not: the answer cannot change once a pack is merged, and a release here
+      # must not wait on another repository or on the API.
+      - name: Check the committed packs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERIFY_MAIN: ${{ github.event_name == 'pull_request' && '--verify-main' || '' }}
+        run: >-
+          uv run --python 3.12 --isolated --no-project
+          --with "hyperobjects-spec @ git+https://github.com/madfam-org/hyperobjects-spec@${SPEC_PIN}"
+          python scripts/check-twin-packs.py ${VERIFY_MAIN}
+      - name: The check refuses a pack that was changed
+        run: >-
+          uv run --python 3.12 --isolated --no-project
+          --with "hyperobjects-spec @ git+https://github.com/madfam-org/hyperobjects-spec@${SPEC_PIN}"
+          --with 'pytest>=8.3'
+          pytest -q scripts/tests
+
   quality-gates:
     runs-on: ubuntu-latest
     services:
