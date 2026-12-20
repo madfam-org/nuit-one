@@ -72,7 +72,7 @@ const HEIGHT_FILL = 0.7;
 /** A camera that shows the whole span, standing on the bass side of the neck. */
 export function frameNeck(span: NeckSpan, options: FramingOptions): Framing {
   const fovDegrees = options.fovDegrees ?? 24;
-  const elevation = (options.elevationDegrees ?? 52) * RADIANS;
+  const elevation = (options.elevationDegrees ?? 58) * RADIANS;
   const aspect = Number.isFinite(options.aspect) && options.aspect > 0 ? options.aspect : 1;
   const halfVertical = Math.tan((fovDegrees * RADIANS) / 2);
 

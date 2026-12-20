@@ -24,7 +24,10 @@ export interface StageSettings {
   readonly releaseSeconds: number;
   /** Seconds in which a sounding string loses about two thirds of its swing. */
   readonly decaySeconds: number;
-  /** The widest a string is drawn swinging, in millimetres at its middle. */
+  /**
+   * The widest a string is drawn swinging, in millimetres at its middle. Larger than life: a real
+   * string moves about a millimetre, which a screen would not show.
+   */
   readonly amplitudeMm: number;
 }
 
@@ -32,7 +35,7 @@ export const DEFAULT_SETTINGS: StageSettings = {
   lookAheadSeconds: 1.2,
   releaseSeconds: 0.18,
   decaySeconds: 0.9,
-  amplitudeMm: 1.4,
+  amplitudeMm: 3,
 };
 
 /** Everything the frames of one part on one twin are computed from. Built once. */

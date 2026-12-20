@@ -282,7 +282,9 @@
 
   /* Holds the place of the view while the browser is asked what it can draw. */
   .stage-wait {
-    height: var(--fretboard-height, clamp(300px, 46vh, 520px));
+    aspect-ratio: 16 / 5;
+    min-height: 220px;
+    max-height: 520px;
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 14px;
   }

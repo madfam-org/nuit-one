@@ -55,7 +55,7 @@
     let cancelled = false;
     let built: Stage | null = null;
     loadTwinPack(twinUrl)
-      .then((pack) => Stage.create(pack, events).then((made) => ({ pack, made })))
+      .then((pack) => Stage.create(pack, events, { palette }).then((made) => ({ pack, made })))
       .then(({ pack, made }) => {
         if (cancelled) {
           made.dispose();
@@ -172,7 +172,10 @@
   .surface {
     position: relative;
     width: 100%;
-    height: var(--fretboard-height, clamp(300px, 46vh, 520px));
+    /* A neck is long and narrow: a wide surface lets it fill the picture. */
+    aspect-ratio: 16 / 5;
+    min-height: 220px;
+    max-height: 520px;
     overflow: hidden;
     background: var(--ts-base);
     border: 1px solid rgba(255, 255, 255, 0.07);
