@@ -1,5 +1,6 @@
 <script lang="ts">
   
+  import { Button } from '@nuit-one/ui';
   import { onMount } from 'svelte';
 import { goto, invalidateAll } from '$app/navigation';
   import OnboardingModal from '$lib/components/OnboardingModal.svelte';
@@ -25,17 +26,23 @@ import { goto, invalidateAll } from '$app/navigation';
     showOnboarding = false;
   }
 
+  let startingDemo = $state(false);
+  let demoError = $state('');
+
   async function tryDemo() {
-    localStorage.setItem('nuit-onboarding-complete', 'true');
-    showOnboarding = false;
+    completeOnboarding();
+    startingDemo = true;
+    demoError = '';
     try {
       const res = await fetch('/api/demo/seed', { method: 'POST' });
-      if (res.ok) {
-        const { trackId } = await res.json();
-        await goto(`/perform/${trackId}`);
-      }
-    } catch {
-      // If demo seed fails, stay on dashboard
+      if (!res.ok) throw new Error(`The demo answered ${res.status}`);
+      const { trackId } = await res.json();
+      await goto(`/perform/${trackId}`);
+    } catch (err) {
+      console.error(err);
+      demoError = 'The demo could not be opened. Please try again.';
+    } finally {
+      startingDemo = false;
     }
   }
 
@@ -117,6 +124,16 @@ import { goto, invalidateAll } from '$app/navigation';
     <section class="dashboard-section">
       <h2 class="mb-3 text-lg font-semibold">Your Tracks</h2>
       <TrackList tracks={data.tracks} />
+      {#if data.tracks.length === 0}
+        <div class="mt-4">
+          <Button variant="secondary" size="sm" disabled={startingDemo} onclick={tryDemo}>
+            {startingDemo ? 'Opening the demo...' : 'Try a demo'}
+          </Button>
+        </div>
+      {/if}
+      {#if demoError}
+        <p class="mt-2 text-sm text-red-400" role="alert">{demoError}</p>
+      {/if}
     </section>
   </main>
 </div>

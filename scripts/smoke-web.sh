@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Runs the web image and opens the demo the way a person does: the song is created, its page names the
+# recordings, and every recording arrives. The unit tests run in the repository, whose folders the image
+# does not have.
+#
+#   scripts/smoke-web.sh <image>
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+image=$1
+run=nuit-web-smoke-$$
+jar=$(mktemp)
+
+cleanup() {
+  docker rm -f "$run-db" "$run-web" >/dev/null 2>&1 || true
+  docker network rm "$run" >/dev/null 2>&1 || true
+  rm -f "$jar"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "FAILED: $*" >&2
+  docker logs "$run-web" 2>&1 | tail -40 >&2 || true
+  exit 1
+}
+# Waits up to a minute for a command to succeed: wait_for <what> <command...>
+wait_for() {
+  local what=$1 deadline=$((SECONDS + 60))
+  shift
+  until "$@" >/dev/null 2>&1; do
+    [ $SECONDS -lt $deadline ] || fail "$what did not start"
+    sleep 1
+  done
+}
+
+docker network create "$run" >/dev/null
+docker run -d --name "$run-db" --network "$run" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null
+# Over TCP: the server that first runs the image's own setup listens on the socket only.
+wait_for "the database" docker exec "$run-db" psql -h 127.0.0.1 -U postgres -c 'select 1'
+for file in packages/db/src/migrations/*.sql; do
+  docker exec -i "$run-db" psql -U postgres -q -v ON_ERROR_STOP=1 <"$file"
+done
+
+# Outside production the web signs a local person in by itself, so this needs no identity provider.
+docker run -d --name "$run-web" --network "$run" -p 127.0.0.1::3000 -e NODE_ENV=development \
+  -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "$image" >/dev/null
+site=http://$(docker port "$run-web" 3000/tcp | head -1)
+web() { curl -sS --fail -b "$jar" -c "$jar" "$@"; }
+wait_for "the web" web "$site/"
+
+echo "== the demo is created once"
+create() { web -X POST -H 'Content-Type: application/json' "$site/api/demo/seed" | sed -n 's/.*"trackId":"\([0-9a-f-]*\)".*/\1/p'; }
+track=$(create) || fail "the demo was not created"
+[ -n "$track" ] || fail "no song was answered"
+[ "$(create)" = "$track" ] || fail "asking again answered another song"
+
+echo "== its page names four recordings, and each arrives"
+recordings=$(web "$site/perform/$track" | grep -o '/api/audio/demo/[a-z/-]*\.wav' | sort -u)
+[ "$(wc -l <<<"$recordings")" = 4 ] || fail "the page names: ${recordings:-nothing}"
+for path in $recordings; do
+  answer=$(web -L -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "$site$path") || fail "$path: $answer"
+  echo "$path $answer"
+  read -r _ type size <<<"$answer"
+  [[ $type == audio/* ]] || fail "$path is $type"
+  [ "$size" -gt 100000 ] || fail "$path has $size bytes"
+done
+echo "OK"

@@ -5,7 +5,8 @@ import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals }) => {
   if (!locals.userId) throw error(401, 'Unauthorized');
+  if (!locals.workspaceId) throw error(403, 'No workspace in this session');
 
-  const trackId = await seedDemoTracks(db, locals.userId, locals.workspaceId ?? '');
+  const trackId = await seedDemoTracks(db, locals.userId, locals.workspaceId);
   return json({ trackId });
 };
