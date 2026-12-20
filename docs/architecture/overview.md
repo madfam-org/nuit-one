@@ -385,6 +385,15 @@ Strict COEP (`require-corp`) blocks cross-origin fetches to R2 signed URLs. The 
 | **Dual-mode storage** | A unified storage adapter (`apps/api/src/lib/storage.ts`, `apps/web/src/lib/server/storage.ts`) delegates to local filesystem or Cloudflare R2 based on `STORAGE_MODE` env var. This eliminates the R2 dependency for local development. |
 | **Monorepo with Turborepo** | Shared types (`packages/shared`) prevent API/frontend drift. Single `pnpm install`. Turborepo caches builds across packages. CI runs only affected packages on each push. |
 
+## Twin packs and the 3D stage (off)
+
+An instrument's twin pack is a model and a data file built from cartridges of the hyperobjects commons,
+committed under `apps/web/static/twins/` with its provenance and served from the site's own origin. The
+3D stage (`packages/stage`) draws a pack on the song's clock. It is shown on the guitar demo only when
+`TWIN_STAGE_ENABLED=true` on the web, which production does not set; without it the page shows the flat
+fretboard and loads neither three.js nor the pack. See [twin-packs.md](./twin-packs.md) and
+[twin-stage.md](./twin-stage.md).
+
 ## URL Import Flow (off)
 
 Importing from a link is off, and the web app does not offer it. `URL_IMPORT_ENABLED=true` on the API and on whatever runs the jobs is the only thing that switches it on; production does not set it. Without it the API answers 403, a job that is already queued fails without downloading, and a guitar intake uses the stored audio instead of the song's link. Where it is on, the pipeline downloads audio via `yt-dlp`, then runs the full Demucs + Basic Pitch processing chain.
