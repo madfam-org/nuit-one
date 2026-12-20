@@ -60,7 +60,7 @@ describe('stageFrame: what sounds and what is next', () => {
   it('lights the fret of a stop that sounds, and no fret for an open string or a harmonic', () => {
     expect(stageFrame(model, 0.5).litFretNodes).toEqual([]);
     expect(stageFrame(model, 1.5).litFretNodes).toEqual(['fret_3']);
-    expect(stageFrame(model, 2.7).litFretNodes.sort()).toEqual(['fret_2', 'fret_5']);
+    expect([...stageFrame(model, 2.7).litFretNodes].sort()).toEqual(['fret_2', 'fret_5']);
     expect(stageFrame(model, 7.5).litFretNodes).toEqual([]);
   });
 

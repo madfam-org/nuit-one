@@ -47,8 +47,12 @@ describe('indexTwin', () => {
   });
 
   it('answers nothing when two playables share an id and no component is given', () => {
-    const second = { ...TEST_TWIN.playables[0], component: 'second-neck' };
-    const twice = indexTwin({ ...TEST_TWIN, playables: [...TEST_TWIN.playables, second] });
+    const [first] = TEST_TWIN.playables;
+    if (!first) throw new Error('the test twin has no playable');
+    const twice = indexTwin({
+      ...TEST_TWIN,
+      playables: [...TEST_TWIN.playables, { ...first, component: 'second-neck' }],
+    });
     expect(twice.string('string_1')).toBeUndefined();
     expect(twice.string('second-neck/string_1')?.playable.component).toBe('second-neck');
   });
