@@ -48,8 +48,12 @@ against that issuer's JWKS with the configured audience, subject and expiry
 required. The web verifies the token before writing a session cookie. Missing
 configuration leaves sign-in held.
 
-Production activation still requires an owner-approved client and exact
-callback, a workspace admission review, and an invited browser canary.
+In production the issuer, the audience and the callback are in
+`infra/k8s/production`; the client id and secret come from Vault
+(`janua-external-secret.yaml`), where `enclii secrets provision oidc` files
+them. The client is bound to the MADFAM organization: Janua issues a token
+only to its active members. Admitting anyone else means registering another
+client.
 A Nuit One audience identifies the resource server. Member endpoints continue
 to apply their workspace checks. The global `/api/admin/*` routes are held
 outside local development and tests, before database access. A future release

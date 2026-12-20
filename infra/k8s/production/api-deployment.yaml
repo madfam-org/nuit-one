@@ -45,6 +45,11 @@ spec:
             name: nuit-one-secrets
             optional: true
         env:
+        # Janua, and the audience of this site's tokens. The web and the API must agree on both.
+        - name: JANUA_URL
+          value: https://auth.madfam.io
+        - name: JANUA_AUDIENCE
+          value: nuit-one
         # nuit-one-worker runs the jobs.
         - name: API_RUNS_JOBS
           value: "false"
