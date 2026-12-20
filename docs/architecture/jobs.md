@@ -1,12 +1,16 @@
 # Jobs and workers
 
-> Last updated: 2026-12-19
+> Last updated: 2026-12-20
 
 ## Jobs
 
 Imports, stem separation, transcription, chord analysis and guitar intake take minutes and
 gigabytes. A request writes a row in the `jobs` table and answers with its id. A worker claims the row,
 does the work and writes the results.
+
+A separation transcribes every stem it makes, for an uploaded track as for an import, so a song is
+ready together with the notes its play-along view reads. A stem that cannot be transcribed is stored
+without notes and does not fail the job.
 
 ```
 browser ─► web ─► API ── insert ──► jobs (Postgres) ◄── claim ── worker ─► demucs · basic-pitch

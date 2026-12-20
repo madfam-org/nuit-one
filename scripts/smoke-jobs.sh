@@ -112,6 +112,8 @@ sql "select kind, state, attempts, extract(epoch from finished_at - started_at):
 [ "$(sql "select count(*) from jobs where state = 'complete'")" = 4 ] || fail "not every job completed"
 [ "$(sql "select attempts from jobs where kind = 'split'")" = 2 ] || fail "the separation was not taken over"
 [ "$(sql "select count(*) from stems where source = 'demucs'")" = 4 ] || fail "four stems expected"
+[ "$(sql "select count(*) from stems where source = 'demucs' and midi_data is not null")" = 4 ] ||
+  fail "a separated stem was not transcribed"
 [ "$(sql "select status from tracks where id = '$track'")" = ready ] || fail "the track is not ready"
 notes=$(sql "select jsonb_array_length(midi_data) from stems where id = '$stem'")
 [ "${notes:-0}" -gt 0 ] || fail "no notes transcribed"

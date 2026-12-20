@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { type Database, schema } from '@nuit-one/db';
 import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The whole path of a job with the real queue, worker, storage and subprocesses. Only the media
@@ -114,17 +114,25 @@ describe('split', () => {
       payload: { trackId: owner.trackId, r2Key: `tracks/${owner.trackId}/original/etude.wav` },
     });
 
-  it('stores four stems and marks the track ready', async () => {
+  // The tests of this file share one database: only this test's track counts.
+  const stems = () =>
+    db.query.stems.findMany({
+      where: and(eq(schema.stems.trackId, owner.trackId), eq(schema.stems.source, 'demucs')),
+    });
+
+  it('stores four stems with their notes and marks the track ready', async () => {
     const job = await split();
     await runJobs();
     expect(await readJob(job.id)).toMatchObject({ state: 'complete', progress: 100 });
     expect((await readTrack(owner.trackId))?.status).toBe('ready');
-    const stems = await db.query.stems.findMany({ where: eq(schema.stems.source, 'demucs') });
-    expect(stems.map((stem) => stem.stemType).sort()).toEqual(['bass', 'drums', 'other', 'vocals']);
-    for (const stem of stems) {
+    const stored = await stems();
+    expect(stored.map((stem) => stem.stemType).sort()).toEqual(['bass', 'drums', 'other', 'vocals']);
+    for (const stem of stored) {
       expect(stem).toMatchObject({
         trackId: owner.trackId,
         r2Key: `tracks/${owner.trackId}/stems/${stem.stemType}.wav`,
+        // Every stem is transcribed, not only the bass: this is what the play-along view reads.
+        midiData: [{ startTime: 0.5, duration: 0.5, pitch: 40, velocity: 90 }],
       });
       await readFile(join(root, 'storage', stem.r2Key));
     }
@@ -144,6 +152,31 @@ describe('split', () => {
     );
     expect((await readTrack(owner.trackId))?.status).toBe('error');
     expect(await readdir(join(root, 'tmp'))).toEqual([]);
+  });
+
+  it('finishes without notes when a stem cannot be transcribed, but tries again after an outage', async () => {
+    await writeFile(join(root, 'fail-basic-pitch'), '');
+    await split();
+    await runJobs();
+    expect((await readTrack(owner.trackId))?.status).toBe('ready');
+    const stored = await stems();
+    expect(stored).toHaveLength(4);
+    expect(stored.every((stem) => stem.midiData === null)).toBe(true);
+
+    const storage = await import('../storage.js');
+    const outage = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' });
+    const { downloadFile } = storage;
+    const download = vi
+      .spyOn(storage, 'downloadFile')
+      .mockImplementationOnce(downloadFile) // the separation's input
+      .mockRejectedValueOnce(outage); // the first stem
+    await db.update(schema.tracks).set({ status: 'processing' }).where(eq(schema.tracks.id, owner.trackId));
+    const job = await split();
+    await runJobs();
+    download.mockRestore();
+    // Not ready with no notes, and not failed: the claim runs out and the job is taken up again.
+    expect(await readJob(job.id)).toMatchObject({ state: 'running', attempts: 1 });
+    expect((await readTrack(owner.trackId))?.status).toBe('processing');
   });
 });
 
