@@ -5,25 +5,29 @@ yt-dlp-supported site, or a local file) and returns pitch, timing, string/fret,
 fingering and playing technique, ready for the guitar karaoke view and for
 MusicXML/MIDI export.
 
-> **Status (2026-10-07): work in progress.** The modules listed as *done* below
-> are implemented and unit-tested; the CLI, fingering solver, video reader,
-> technique detector and exporters are not built yet. Design and roadmap:
-> [`docs/architecture/guitar-intake.md`](../../docs/architecture/guitar-intake.md).
+> **Status (2026-12-20): the engine runs end to end**, from a file or a link to a
+> `nuit.guitar-performance/1` document, MusicXML, MIDI and a chart (`nuit-transcribe`). It is in the
+> worker's image and switched on in production, where it reads a track's stored audio, tracks beats
+> with librosa (`NUIT_OFFLINE=1`) and refuses a file longer than eight minutes
+> ([jobs.md](../../docs/architecture/jobs.md)). It was built for a guitar alone and reads the whole
+> recording, not one stem, so a voice over the guitar is transcribed along with it. How much, and how
+> right its notes and fingerings are, has not been measured on real recordings.
+> Design and roadmap: [`docs/architecture/guitar-intake.md`](../../docs/architecture/guitar-intake.md).
 
 ## Modules
 
 | Module | What it does | State |
 |---|---|---|
-| `acquire.py` | yt-dlp download (H.264-first video ≤1080p + Opus audio, cached by video id) or local file intake | done, exercised manually |
+| `acquire.py` | yt-dlp download (H.264-first video ≤1080p + Opus audio, cached by video id) or local file intake; a link is refused past 20 minutes and a file past 8 | done, tested for the file limit |
 | `audio_io.py` | ffmpeg decode to float32 numpy (tolerates damaged Opus packets) | done |
 | `instrument.py` | Equal-tempered fret geometry `d(n) = L·(1 − 2^(−n/12))`, tunings, capo, every (string, fret) for a pitch, twin geometry document in/out | done, tested |
 | `notes.py` | Basic Pitch (ONNX) + guitar clean-up: harmonic-ghost suppression, re-detection merge, per-note pitch re-measured from harmonics (cents) | done, exercised on one video |
 | `tuning.py` | Reference pitch (A4 in Hz) as the weighted median of note intonation | done, tested |
 | `rhythm.py` | Beats/downbeats/meter/tempo map (Beat This!, librosa fallback), 16th/triplet quantisation | done, tested |
-| `fingering.py` | Beam search over string/fret with hand-position, span and video costs; left-hand fingers, barré, right-hand p-i-m-a | next |
-| `video/` | Neck rectification fitted to the twin's fret ladder, fretboard skin occupancy, MediaPipe on the upscaled neck crop | next |
-| `techniques.py` | Vibrato, bends, slides, ligados, harmonics, percussive effects, dynamics, articulation, tone colour | next |
-| `export/` | `nuit.guitar-performance/1` JSON, MusicXML (notation + TAB staves), MIDI, NoteHighway chart | next |
+| `fingering.py` | Beam search over string/fret with hand-position, span and video costs; left-hand fingers, barré, right-hand p-i-m-a | built, tested |
+| `video/` | Neck rectification fitted to the twin's fret ladder, fretboard skin occupancy, MediaPipe on the upscaled neck crop | built, no unit tests |
+| `techniques.py` | Vibrato, bends, slides, ligados, harmonics, percussive effects, dynamics, articulation, tone colour | built, no unit tests |
+| `export/` | `nuit.guitar-performance/1` JSON, MusicXML (notation + TAB staves), MIDI, NoteHighway chart | built; MusicXML tested |
 
 ## Environment
 
