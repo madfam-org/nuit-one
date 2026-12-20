@@ -29,16 +29,23 @@ function payloadOf<K extends JobKind>(job: Job, _kind: K): JobPayloads[K] {
   return job.payload as JobPayloads[K];
 }
 
-/** Separate an uploaded track into stems. */
+/** Separate an uploaded track into stems and transcribe every stem. */
 const split: JobHandler = {
   failure: 'Processing failed',
-  async run({ job, signal, report }) {
+  async run(context) {
+    const { job, signal, report } = context;
     const { trackId, r2Key } = payloadOf(job, 'split');
-    const stems = await runDemucs(r2Key, `tracks/${trackId}`, { signal, report });
+    const stems = await runDemucs(r2Key, `tracks/${trackId}`, { signal, report: band(report, 0, 0.85) });
+    const notes = await transcribeStems(stems, context, 0.85, 0.97);
     return {
       commit: async (tx) => {
         await tx.delete(schema.stems).where(and(eq(schema.stems.trackId, trackId), eq(schema.stems.source, 'demucs')));
-        await tx.insert(schema.stems).values(stems.map((stem) => separatedStem(stem, trackId, job.userId)));
+        await tx.insert(schema.stems).values(
+          stems.map((stem) => ({
+            ...separatedStem(stem, trackId, job.userId),
+            midiData: notes.get(stem.stemType) ?? null,
+          })),
+        );
         await tx.update(schema.tracks).set({ status: 'ready' }).where(eq(schema.tracks.id, trackId));
       },
     };
@@ -153,21 +160,7 @@ const importMedia: JobHandler = {
       await uploadFile(r2Key, media.filePath, 'audio/wav', signal);
 
       const stems = await runDemucs(r2Key, prefix, { signal, report: band(report, 0.22, 0.85) });
-
-      const notes = new Map<string, NoteEvent[]>();
-      for (const [index, stem] of stems.entries()) {
-        const step = 0.12 / stems.length;
-        const from = 0.85 + index * step;
-        try {
-          const hooks = { signal, report: band(report, from, from + step) };
-          notes.set(stem.stemType, await runTranscription(stem.r2Key, hooks));
-        } catch (err) {
-          signal.throwIfAborted();
-          // An outage is not the stem's fault: without this the song would be ready and have no notes.
-          if (isConnectionFault(err)) throw err;
-          console.warn(`Transcription failed for ${stem.stemType} stem (non-fatal):`, err);
-        }
-      }
+      const notes = await transcribeStems(stems, context, 0.85, 0.97);
 
       return {
         result: { trackId },
@@ -216,6 +209,33 @@ function unplayableTracks(contentSourceId: string) {
     eq(schema.tracks.contentSourceId, contentSourceId),
     inArray(schema.tracks.status, ['uploaded', 'processing', 'error', 'needs_parts']),
   );
+}
+
+/**
+ * The notes of every stem, in the `from` to `to` share of the job's progress. A stem that cannot be
+ * read is left without notes; an outage stops the job, so that it is tried again.
+ */
+async function transcribeStems(
+  stems: StemResult[],
+  { signal, report }: Pick<JobContext, 'signal' | 'report'>,
+  from: number,
+  to: number,
+): Promise<Map<string, NoteEvent[]>> {
+  const notes = new Map<string, NoteEvent[]>();
+  const step = (to - from) / Math.max(stems.length, 1);
+  for (const [index, stem] of stems.entries()) {
+    const start = from + index * step;
+    try {
+      const hooks = { signal, report: band(report, start, start + step) };
+      notes.set(stem.stemType, await runTranscription(stem.r2Key, hooks));
+    } catch (err) {
+      signal.throwIfAborted();
+      // An outage is not the stem's fault: without this the song would be ready and have no notes.
+      if (isConnectionFault(err)) throw err;
+      console.warn(`Transcription failed for ${stem.stemType} stem (non-fatal):`, err);
+    }
+  }
+  return notes;
 }
 
 function separatedStem(stem: StemResult, trackId: string, createdBy: string): typeof schema.stems.$inferInsert {
