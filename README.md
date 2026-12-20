@@ -48,7 +48,7 @@ as authoritative until it is resolved.
 ### Guitar intake (2026-10)
 
 `apps/transcriber` is a Python engine that takes a guitar performance video
-(YouTube, any yt-dlp site, or an upload) and returns notes with exact pitch,
+and returns notes with exact pitch,
 string/fret, left- and right-hand fingering, techniques and a tempo map. When
 the video shows the neck, it reads the hand's position by fitting the guitar
 twin's fret ladder to the frame. Outputs: a `nuit.guitar-performance/1`

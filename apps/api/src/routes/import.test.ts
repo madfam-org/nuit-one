@@ -1,7 +1,7 @@
 import { type Database, schema } from '@nuit-one/db';
 import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from '../test-utils/app.js';
 import { importRoutes } from './import.js';
 
@@ -14,10 +14,25 @@ beforeAll(async () => {
   owner = await seedTenant(db);
 });
 afterAll(() => close());
+beforeEach(() => vi.stubEnv('URL_IMPORT_ENABLED', 'true'));
+afterEach(() => vi.unstubAllEnvs());
 
 const url = 'https://example.com/original-etude';
 
 describe('POST /youtube', () => {
+  it('refuses every link and writes nothing unless it is switched on', async () => {
+    vi.stubEnv('URL_IMPORT_ENABLED', undefined);
+    const tenant = await seedTenant(db);
+    const res = await createTestApp(importRoutes, db, tenant).post('/youtube', { url });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'Importing from a link is not available' });
+    const { workspaceId } = tenant;
+    expect(await db.query.jobs.findFirst({ where: eq(schema.jobs.workspaceId, workspaceId) })).toBeUndefined();
+    expect(
+      await db.query.contentSources.findFirst({ where: eq(schema.contentSources.workspaceId, workspaceId) }),
+    ).toBeUndefined();
+  });
+
   it.each([
     [{}, 400, 'Missing url'],
     [{ url: 'not-a-valid-url' }, 400, 'Invalid URL'],

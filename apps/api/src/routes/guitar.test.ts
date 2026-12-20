@@ -86,6 +86,31 @@ describe('POST /intake', () => {
       },
     });
   });
+
+  it.each([
+    ['', null],
+    ['true', 'https://example.com/etude'],
+  ])('queues an imported song with its link only where links are on («%s»)', async (value, sourceUrl) => {
+    vi.stubEnv('NUIT_TRANSCRIBER_BIN', 'nuit-transcribe');
+    vi.stubEnv('URL_IMPORT_ENABLED', value);
+    const contentSourceId = crypto.randomUUID();
+    const tenant = await seedTenant(db, { contentSourceId });
+    await db.insert(schema.contentSources).values({
+      id: contentSourceId,
+      workspaceId: tenant.workspaceId,
+      normalizedUrl: contentSourceId,
+      sourceType: 'example',
+      originalUrl: 'https://example.com/etude',
+      title: 'Original étude',
+      r2KeyPrefix: `content/${contentSourceId}`,
+      importedBy: tenant.userId,
+    });
+    const res = await createTestApp(guitarRoutes, db, tenant).post('/intake', { trackId: tenant.trackId });
+    const { jobId } = await res.json();
+    expect(await db.query.jobs.findFirst({ where: eq(schema.jobs.id, jobId) })).toMatchObject({
+      payload: { sourceUrl, r2Key: `tracks/${tenant.trackId}/original/etude.wav` },
+    });
+  });
 });
 
 describe('guitar intake helpers', () => {

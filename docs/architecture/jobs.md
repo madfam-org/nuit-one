@@ -37,7 +37,8 @@ Rules the code keeps:
 - **Results land once.** A job's rows are written in the transaction that marks it complete, and
   that transaction checks the claim. A worker that lost its lease writes nothing.
 - **Nothing is locked by a job that is gone.** An import left at `processing` with no job behind it
-  starts again when its URL is imported again. An uploaded track does when `POST /api/stems/split` is
+  starts again when its URL is imported again, where importing from a link is switched on
+  (`URL_IMPORT_ENABLED`; off in production, where such a job fails without downloading). An uploaded track does when `POST /api/stems/split` is
   called for it; the web app has no button for that yet.
 - **Asking twice is the same as asking once.** A track has at most one active job of each kind.
 - **Errors are safe to show.** A failed job says what failed in words written for people; what the tool

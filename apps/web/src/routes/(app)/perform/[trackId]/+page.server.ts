@@ -33,7 +33,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       return {
         track: { id: track.id, title: track.title },
         expired: true,
-        reimportUrl: contentSource.originalUrl,
         stemUrls: {} as Record<string, string>,
         stemsWithNotes: {} as Record<string, { stemId: string; notes: NoteEvent[] }>,
         availableInstruments: [] as string[],
@@ -71,7 +70,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
   return {
     track: { id: track.id, title: track.title },
     expired: false,
-    reimportUrl: null as string | null,
     stemUrls,
     stemsWithNotes,
     availableInstruments: Object.keys(stemsWithNotes),

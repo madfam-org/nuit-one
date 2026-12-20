@@ -385,22 +385,21 @@ Strict COEP (`require-corp`) blocks cross-origin fetches to R2 signed URLs. The 
 | **Dual-mode storage** | A unified storage adapter (`apps/api/src/lib/storage.ts`, `apps/web/src/lib/server/storage.ts`) delegates to local filesystem or Cloudflare R2 based on `STORAGE_MODE` env var. This eliminates the R2 dependency for local development. |
 | **Monorepo with Turborepo** | Shared types (`packages/shared`) prevent API/frontend drift. Single `pnpm install`. Turborepo caches builds across packages. CI runs only affected packages on each push. |
 
-## YouTube Import Flow
+## URL Import Flow (off)
 
-The dashboard supports importing songs directly from YouTube URLs. The pipeline downloads audio via `yt-dlp`, then runs the full Demucs + Basic Pitch processing chain.
+Importing from a link is off, and the web app does not offer it. `URL_IMPORT_ENABLED=true` on the API and on whatever runs the jobs is the only thing that switches it on; production does not set it. Without it the API answers 403, a job that is already queued fails without downloading, and a guitar intake uses the stored audio instead of the song's link. Where it is on, the pipeline downloads audio via `yt-dlp`, then runs the full Demucs + Basic Pitch processing chain.
 
 ```
-YouTube Import Flow:
-  Browser                  SvelteKit                  Hono API / DB            Worker
-    |                          |                          |                        |
-    |-- POST /api/import/youtube ->|                      |                        |
-    |   {url}                  |-- POST /api/import/youtube ->|                    |
-    |                          |                          |-- insert job           |
-    |<-- {jobId} --------------|<-- {jobId} --------------|<-- claim job ----------|
-    |                          |                          |                        |-- yt-dlp
-    |-- GET /api/process/:id ->|  (poll every 3s)         |<-- progress -----------|-- create project/track
-    |                          |-- GET /api/stems/jobs/:id ->|                     |-- demucs htdemucs (4-stem)
-    |<-- {status, progress} ---|<-- job status -----------|<-- rows, track ready --|-- basic-pitch ALL stems
+URL Import Flow:
+  Client                                              Hono API / DB            Worker
+    |                                                     |                        |
+    |-- POST /api/import/youtube {url} ------------------>|                        |
+    |                                                     |-- insert job           |
+    |<-- {jobId} -----------------------------------------|<-- claim job ----------|
+    |                                                     |                        |-- yt-dlp
+    |-- GET /api/stems/jobs/:id  (poll) ----------------->|<-- progress -----------|-- create project/track
+    |                                                     |                        |-- demucs htdemucs (4-stem)
+    |<-- job status --------------------------------------|<-- rows, track ready --|-- basic-pitch ALL stems
 ```
 
 Requirements: `yt-dlp` and `ffmpeg` must be on PATH. Basic Pitch is invoked with `--save-note-events` to produce CSV output; the CSV uses `start_time_s,end_time_s` columns (duration is computed as `endTime - startTime`). Each stem is transcribed independently with per-stem error handling (non-fatal).

@@ -13,9 +13,9 @@ test.describe('Dashboard', () => {
     await expect(heading).toBeVisible();
   });
 
-  test('page shows URL import section', async ({ page }) => {
-    const heading = page.getByRole('heading', { name: /import from url/i });
-    await expect(heading).toBeVisible();
+  test('page does not offer to import from a link', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: /upload a song/i })).toBeVisible();
+    await expect(page.getByText(/import|url/i)).toHaveCount(0);
   });
 
   test('page shows tracks section', async ({ page }) => {

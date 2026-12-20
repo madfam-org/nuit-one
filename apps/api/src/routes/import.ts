@@ -4,12 +4,15 @@ import { Hono } from 'hono';
 import type { JobPayloads } from '../lib/jobs/handlers.js';
 import { enqueueJob, hasActiveImport } from '../lib/jobs/queue.js';
 import { getOrCreateProject } from '../lib/projects.js';
+import { URL_IMPORT_OFF, urlImportEnabled } from '../lib/url-import.js';
 import { normalizeUrl } from '../lib/url-normalizer.js';
 
 export const importRoutes = new Hono();
 
-// POST /api/import/youtube — Queue an import of audio from any URL via yt-dlp
+// POST /api/import/youtube — Queue an import of audio from any URL via yt-dlp, where that is switched on
 importRoutes.post('/youtube', async (c) => {
+  if (!urlImportEnabled()) return c.json({ error: URL_IMPORT_OFF }, 403);
+
   const auth = c.get('auth');
   const { url } = await c.req.json<{ url: string }>();
 

@@ -447,27 +447,6 @@ import { goto } from '$app/navigation';
     }
   }
 
-  let reimporting = $state(false);
-
-  async function reimport() {
-    if (!data.reimportUrl || reimporting) return;
-    reimporting = true;
-    try {
-      const res = await fetch('/api/import/youtube', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: data.reimportUrl }),
-      });
-      if (res.ok) {
-        goto('/library');
-      } else {
-        reimporting = false;
-      }
-    } catch {
-      reimporting = false;
-    }
-  }
-
   function replay() {
     for (const p of players) {
       p.results = null;
@@ -540,15 +519,9 @@ import { goto } from '$app/navigation';
         <div class="expired-content">
           <h2 class="expired-title">Track Expired</h2>
           <p class="expired-text">
-            This track's audio has been archived to save storage.
-            Re-import it from the original source to play again.
+            This track's audio is no longer stored, so it can't be played.
           </p>
           <div class="expired-actions">
-            {#if data.reimportUrl}
-              <Button variant="primary" disabled={reimporting} onclick={reimport}>
-                {reimporting ? 'Re-importing...' : 'Re-import Now'}
-              </Button>
-            {/if}
             <Button variant="secondary" onclick={goBack}>Back to Library</Button>
           </div>
         </div>
@@ -561,7 +534,7 @@ import { goto } from '$app/navigation';
           <h1 class="idle-title">{data.track.title}</h1>
 
           {#if !data.hasNotes}
-            <p class="idle-warning">No note data available. Import the track from YouTube first.</p>
+            <p class="idle-warning">No note data available for this track.</p>
             <Button variant="secondary" onclick={goBack}>Back to Library</Button>
           {:else}
             <p class="idle-subtitle">Choose instruments and start performing</p>

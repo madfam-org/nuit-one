@@ -3,11 +3,9 @@
 
   interface Props {
     track: CatalogTrack;
-    onImport: (track: CatalogTrack) => void;
-    importing?: boolean;
   }
 
-  const { track, onImport, importing = false }: Props = $props();
+  const { track }: Props = $props();
 
   function formatDuration(seconds: number | null): string {
     if (seconds == null) return '';
@@ -26,12 +24,7 @@
   const badge = $derived(sourceBadge(track.sourceType));
 </script>
 
-<button
-  class="track-card"
-  type="button"
-  aria-label="Import {track.title}{track.artist ? ` by ${track.artist}` : ''}"
-  onclick={() => { if (!importing) onImport(track); }}
->
+<div class="track-card">
   <div class="thumbnail-wrap">
     {#if track.thumbnailUrl}
       <img
@@ -54,19 +47,11 @@
     {#if track.durationSeconds != null}
       <span class="badge-duration">{formatDuration(track.durationSeconds)}</span>
     {/if}
-
-    <div class="hover-overlay" aria-hidden="true">
-      {#if importing}
-        <div class="spinner" aria-label="Importing"></div>
-      {:else}
-        <span class="import-label">Import</span>
-      {/if}
-    </div>
   </div>
 
   <span class="track-title">{track.title}</span>
   <span class="track-artist">{track.artist ?? 'Unknown artist'}</span>
-</button>
+</div>
 
 <style>
   .track-card {
@@ -75,14 +60,6 @@
     gap: 0.375rem;
     width: 180px;
     min-width: 180px;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    text-align: left;
-    color: inherit;
-    font-family: inherit;
-    outline: none;
     scroll-snap-align: start;
   }
 
@@ -93,16 +70,6 @@
     border-radius: 12px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    transition: border-color 250ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .track-card:hover .thumbnail-wrap,
-  .track-card:focus-visible .thumbnail-wrap {
-    border-color: rgba(0, 245, 255, 0.3);
-  }
-
-  .track-card:focus-visible .thumbnail-wrap {
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
   }
 
   .thumbnail {
@@ -174,51 +141,6 @@
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     line-height: 1.5;
-  }
-
-  /* Hover overlay */
-  .hover-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-
-  .track-card:hover .hover-overlay,
-  .track-card:focus-visible .hover-overlay {
-    opacity: 1;
-  }
-
-  .import-label {
-    padding: 0.375rem 1rem;
-    border-radius: 8px;
-    background: #00f5ff;
-    color: #0a0a0f;
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition: box-shadow 200ms ease;
-  }
-
-  .track-card:hover .import-label {
-    box-shadow: 0 0 16px rgba(0, 245, 255, 0.35);
-  }
-
-  /* Spinner */
-  .spinner {
-    width: 24px;
-    height: 24px;
-    border: 2px solid rgba(0, 245, 255, 0.3);
-    border-top-color: #00f5ff;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
   }
 
   /* Title & artist */

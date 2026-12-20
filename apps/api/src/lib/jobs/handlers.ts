@@ -13,6 +13,7 @@ import { extractMedia, type MediaResult } from '../media-extractor.js';
 import { getOrCreateProject } from '../projects.js';
 import { downloadFile, uploadFile } from '../storage.js';
 import { runTranscription } from '../transcription.js';
+import { URL_IMPORT_OFF, urlImportEnabled } from '../url-import.js';
 import { type Job, setJobTrack } from './queue.js';
 import { band, type JobContext, type JobHandler } from './types.js';
 
@@ -116,7 +117,8 @@ const guitar: JobHandler = {
     const { sourceUrl, r2Key, prefix } = payloadOf(job, 'guitar');
     const workDir = await mkdtemp(join(tmpdir(), 'nuit-guitar-src-'));
     try {
-      let source = sourceUrl;
+      // A job queued while links were on does not outlive the switch.
+      let source = urlImportEnabled() ? sourceUrl : null;
       if (!source && r2Key) {
         // an uploaded file: fetch it locally (audio only; fingering then relies on audio)
         report('downloading', 0.02);
@@ -135,6 +137,7 @@ const guitar: JobHandler = {
 const importMedia: JobHandler = {
   failure: 'Import failed',
   async run(context) {
+    if (!urlImportEnabled()) throw new UserFacingError(URL_IMPORT_OFF);
     const { job, signal, report } = context;
     const { url, contentSourceId } = payloadOf(job, 'import');
     const prefix = `content/${contentSourceId}`;

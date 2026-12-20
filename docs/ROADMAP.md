@@ -186,7 +186,7 @@ Features that define Nuit One's unique position. No single competitor combines a
 - Dev auth bypass: auto-session with deterministic UUIDs, no Janua required
 - Local filesystem storage: `STORAGE_MODE=local` with absolute `LOCAL_STORAGE_PATH` (web + API run from different cwds)
 - API uses `API_PORT` env var (not `PORT`) to avoid conflict with SvelteKit; dev script uses `--env-file=../../.env`
-- YouTube import: paste URL → yt-dlp (`-f bestaudio --audio-quality 0`) → Demucs 4-stem → Basic Pitch (all stems, `--save-note-events`) → ready to play
+- URL import (off unless `URL_IMPORT_ENABLED=true`, and not offered by the web app): URL → yt-dlp (`-f bestaudio --audio-quality 0`) → Demucs 4-stem → Basic Pitch (all stems, `--save-note-events`) → ready to play
 
 ### Phase 1 -- Core DAW Foundation ✅
 

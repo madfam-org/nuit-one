@@ -47,11 +47,6 @@ import { goto, invalidateAll } from '$app/navigation';
   let processingTrackId = $state<string | null>(null);
   let processingJobId = $state<string | null>(null);
 
-  // URL import state
-  let importUrl = $state('');
-  let importing = $state(false);
-  let importError = $state('');
-
   async function handleUploadComplete(trackId: string) {
     await invalidateAll();
     processingTrackId = trackId;
@@ -78,34 +73,6 @@ import { goto, invalidateAll } from '$app/navigation';
     processingTrackId = null;
     processingJobId = null;
     invalidateAll();
-  }
-
-  async function handleUrlImport() {
-    if (!importUrl.trim()) return;
-    importError = '';
-    importing = true;
-
-    try {
-      const res = await fetch('/api/import/url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: importUrl }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: 'Import failed' }));
-        importError = data.error ?? 'Import failed';
-        importing = false;
-        return;
-      }
-      const result = await res.json();
-      processingJobId = result.jobId;
-      processingTrackId = 'url-import';
-      importUrl = '';
-      importing = false;
-    } catch {
-      importError = 'Failed to start import';
-      importing = false;
-    }
   }
 </script>
 
@@ -139,29 +106,6 @@ import { goto, invalidateAll } from '$app/navigation';
     <section class="dashboard-section">
       <h2 class="mb-3 text-lg font-semibold">Upload a Song</h2>
       <UploadZone onUploadComplete={handleUploadComplete} />
-    </section>
-
-    <section class="dashboard-section">
-      <h2 class="mb-3 text-lg font-semibold">Import from URL</h2>
-      <div class="flex gap-3">
-        <input
-          type="text"
-          bind:value={importUrl}
-          placeholder="Paste any music URL (YouTube, SoundCloud, Bandcamp, ...)"
-          class="flex-1 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/30 focus:border-neon-cyan focus:outline-none"
-          disabled={importing}
-        />
-        <button
-          onclick={handleUrlImport}
-          disabled={importing || !importUrl.trim()}
-          class="rounded-lg bg-neon-cyan/20 px-4 py-2 text-sm font-medium text-neon-cyan transition hover:bg-neon-cyan/30 disabled:opacity-40"
-        >
-          {importing ? 'Importing...' : 'Import'}
-        </button>
-      </div>
-      {#if importError}
-        <p class="mt-2 text-sm text-red-400">{importError}</p>
-      {/if}
     </section>
 
     {#if processingTrackId}
@@ -262,7 +206,6 @@ import { goto, invalidateAll } from '$app/navigation';
   .dashboard-section:nth-of-type(1) { animation-delay: 0ms; }
   .dashboard-section:nth-of-type(2) { animation-delay: 80ms; }
   .dashboard-section:nth-of-type(3) { animation-delay: 160ms; }
-  .dashboard-section:nth-of-type(4) { animation-delay: 240ms; }
 
   @media (prefers-reduced-motion: reduce) {
     .dashboard-section {

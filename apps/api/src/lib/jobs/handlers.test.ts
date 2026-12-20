@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { type Database, schema } from '@nuit-one/db';
 import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The whole path of a job with the real queue, worker, storage and subprocesses. Only the media
 // programs are replaced, by small scripts that honour the same command lines.
@@ -27,12 +27,14 @@ const BASIC_PITCH = `#!/bin/sh
 # basic-pitch --save-note-events OUT INPUT
 printf 'start_time_s,end_time_s,pitch_midi,velocity,pitch_bend\\n0.5,1.0,40,90\\n' > "$2/input_basic_pitch.csv"`;
 const YT_DLP = `#!/bin/sh
+touch "$(dirname "$0")/../yt-dlp-ran"
 case "$1" in
 --dump-json) echo '{"title":"Original étude","id":"abc","extractor":"example","duration":2}';;
 *) while [ "$1" != "-o" ]; do shift; done; printf 'RIFF' > "$(dirname "$2")/audio.wav";;
 esac`;
 const TRANSCRIBE = `#!/bin/sh
-# nuit-transcribe --out OUT …
+# nuit-transcribe --out OUT … SOURCE
+for source; do :; done; echo "$source" > "$(dirname "$0")/../transcribed"
 echo '{"stage":"notes","progress":0.5}'
 echo '{"schema":"nuit.guitar-performance/1"}' > "$2/performance.json"`;
 
@@ -67,7 +69,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   for (const method of ['log', 'warn', 'error'] as const) vi.spyOn(console, method).mockImplementation(() => {});
-  for (const flag of ['fail-demucs', 'fail-basic-pitch']) await rm(join(root, flag), { force: true });
+  for (const flag of ['fail-demucs', 'fail-basic-pitch', 'yt-dlp-ran', 'transcribed']) await rm(join(root, flag), { force: true });
   owner = await seedTenant(db, { status: 'processing' });
   await store(`tracks/${owner.trackId}/original/etude.wav`, silentWav());
   await store(`tracks/${owner.trackId}/stems/bass.wav`, silentWav());
@@ -178,9 +180,41 @@ it('guitar stores the performance document next to the track', async () => {
   expect(await readFile(join(root, 'storage', prefix, 'performance.json'), 'utf-8')).toContain('nuit.guitar');
 });
 
+describe('a guitar intake whose song came from a link', () => {
+  const link = 'https://example.com/etude';
+  const intake = () =>
+    enqueue({
+      kind: 'guitar',
+      trackId: owner.trackId,
+      payload: {
+        sourceUrl: link,
+        r2Key: `tracks/${owner.trackId}/original/etude.wav`,
+        prefix: `tracks/${owner.trackId}/guitar`,
+      },
+    });
+  const transcribed = async () => (await readFile(join(root, 'transcribed'), 'utf-8')).trim();
+  afterEach(() => vi.stubEnv('URL_IMPORT_ENABLED', ''));
+
+  it('reads the stored audio and not the link, even when it was queued with one', async () => {
+    const job = await intake();
+    await runJobs();
+    expect(await readJob(job.id)).toMatchObject({ state: 'complete' });
+    expect(await transcribed()).toMatch(/\/source\.wav$/);
+  });
+
+  it('reads the link where links are switched on', async () => {
+    vi.stubEnv('URL_IMPORT_ENABLED', 'true');
+    await intake();
+    await runJobs();
+    expect(await transcribed()).toBe(link);
+  });
+});
+
 describe('import', () => {
   let contentSourceId: string;
+  afterEach(() => vi.stubEnv('URL_IMPORT_ENABLED', ''));
   beforeEach(async () => {
+    vi.stubEnv('URL_IMPORT_ENABLED', 'true');
     contentSourceId = crypto.randomUUID();
     await db.insert(schema.contentSources).values({
       id: contentSourceId,
@@ -197,6 +231,19 @@ describe('import', () => {
   const tracks = () => db.query.tracks.findMany({ where: eq(schema.tracks.contentSourceId, contentSourceId) });
   const source = () => db.query.contentSources.findFirst({ where: eq(schema.contentSources.id, contentSourceId) });
 
+  it.each(['', 'false', '1'])('downloads nothing and says so when the switch is «%s»', async (value) => {
+    vi.stubEnv('URL_IMPORT_ENABLED', value);
+    const job = await importJob();
+    await runJobs();
+    expect(await readJob(job.id)).toMatchObject({
+      state: 'error',
+      error: 'Importing from a link is not available',
+    });
+    expect(await readdir(root)).not.toContain('yt-dlp-ran');
+    expect((await source())?.status).toBe('error');
+    expect(await tracks()).toEqual([]);
+  });
+
   it('stores the audio, its stems and their notes, and frees every track that was waiting', async () => {
     await db
       .update(schema.tracks)
@@ -204,6 +251,7 @@ describe('import', () => {
       .where(eq(schema.tracks.id, owner.trackId));
     const job = await importJob();
     await runJobs();
+    expect(await readdir(root)).toContain('yt-dlp-ran');
     expect(await source()).toMatchObject({ status: 'ready', title: 'Original étude' });
     // The importer already had a track waiting for this content: it is used, not doubled.
     expect((await tracks()).map((track) => track.status)).toEqual(['ready']);
