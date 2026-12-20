@@ -53,6 +53,9 @@ spec:
         # nuit-one-worker runs the jobs.
         - name: API_RUNS_JOBS
           value: "false"
+        # Guitar intake is on. The worker's image carries the engine under this name.
+        - name: NUIT_TRANSCRIBER_BIN
+          value: nuit-transcribe
         # `enclii buckets create` writes the endpoint under this key.
         - name: R2_ENDPOINT
           valueFrom:
