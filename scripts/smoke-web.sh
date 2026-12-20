@@ -55,7 +55,9 @@ web -o /dev/null "$site/${icon#./}" || fail "the icon $icon is missing"
 
 echo "== every twin pack arrives as its provenance says"
 # Without a session: the model is a file of the site, like its icon, not a page behind the sign-in.
-for provenance in apps/web/static/twins/*/*/PROVENANCE.json; do
+packs=(apps/web/static/twins/*/*/PROVENANCE.json)
+[ -f "${packs[0]}" ] || fail "the repository holds no twin pack"
+for provenance in "${packs[@]}"; do
   folder=${provenance#apps/web/static/}
   folder=${folder%/PROVENANCE.json}
   for kind in model twin; do
@@ -65,7 +67,9 @@ for provenance in apps/web/static/twins/*/*/PROVENANCE.json; do
     [ "$got" = "$want" ] || fail "$folder/$file arrived as $got, not $want"
     echo "$folder/$file $got"
   done
-  curl -sS --fail -o /dev/null "$site/$folder/PROVENANCE.json" || fail "$folder/PROVENANCE.json did not arrive"
+  for file in PROVENANCE.json NOTICE.md; do
+    curl -sS --fail -o /dev/null "$site/$folder/$file" || fail "$folder/$file did not arrive"
+  done
 done
 curl -sS --fail -o /dev/null "$site/twins/CERN-OHL-W-2.0.txt" || fail "the packs' licence did not arrive"
 
