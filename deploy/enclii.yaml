@@ -69,6 +69,8 @@ services:
         value: https://nuit.one
       - name: API_RUNS_JOBS
         value: "false"
+      - name: NUIT_TRANSCRIBER_BIN
+        value: nuit-transcribe
     healthCheck:
       path: /health
       port: 3001
@@ -92,6 +94,8 @@ services:
         secret: r2-secret-access-key
       - name: R2_BUCKET_NAME
         value: nuit-one-stems
+      - name: NUIT_OFFLINE
+        value: "1"
     healthCheck:
       path: /health
       port: 3002

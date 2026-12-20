@@ -47,6 +47,9 @@ INFO_FIELDS = (
 )
 
 MAX_DURATION_SECONDS = 20 * 60
+# A file is decoded whole and its spectra are held in memory, so the worker's memory bounds its
+# length. Provisional: read from the code's arithmetic, not measured on a long file.
+MAX_FILE_DURATION_SECONDS = 8 * 60
 MAX_FILESIZE_BYTES = 600 * 1024 * 1024
 
 
@@ -122,11 +125,17 @@ def acquire_file(path: str | Path) -> Acquired:
     p = Path(path).expanduser().resolve()
     if not p.is_file():
         raise FileNotFoundError(p)
+    from .audio_io import media_duration
+
+    duration = media_duration(p)
+    if duration and duration > MAX_FILE_DURATION_SECONDS:
+        raise ValueError(
+            f"media is {duration:.0f}s; the intake limit for a file is {MAX_FILE_DURATION_SECONDS}s"
+        )
     h = hashlib.sha256()
     with p.open("rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-    from .audio_io import media_duration
 
     return Acquired(
         source_kind="file",
@@ -134,7 +143,7 @@ def acquire_file(path: str | Path) -> Acquired:
         url=None,
         title=p.stem,
         uploader=None,
-        duration=media_duration(p),
+        duration=duration,
         audio_path=p,
         video_path=p if _has_video_stream(p) else None,
         info={"id": h.hexdigest()[:16], "title": p.stem},
