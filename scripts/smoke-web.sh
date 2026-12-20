@@ -48,6 +48,11 @@ site=http://$(docker port "$run-web" 3000/tcp | head -1)
 web() { curl -sS --fail -b "$jar" -c "$jar" "$@"; }
 wait_for "the web" web "$site/"
 
+echo "== the page's icon is there"
+icon=$(web "$site/" | sed -n 's/.*rel="icon" href="\([^"]*\)".*/\1/p' | head -1)
+[ -n "$icon" ] || fail "the page names no icon"
+web -o /dev/null "$site/${icon#./}" || fail "the icon $icon is missing"
+
 echo "== the demo is created once"
 create() { web -X POST -H 'Content-Type: application/json' "$site/api/demo/seed" | sed -n 's/.*"trackId":"\([0-9a-f-]*\)".*/\1/p'; }
 track=$(create) || fail "the demo was not created"
