@@ -69,7 +69,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   for (const method of ['log', 'warn', 'error'] as const) vi.spyOn(console, method).mockImplementation(() => {});
-  for (const flag of ['fail-demucs', 'fail-basic-pitch', 'yt-dlp-ran', 'transcribed']) await rm(join(root, flag), { force: true });
+  for (const flag of ['fail-demucs', 'fail-basic-pitch', 'yt-dlp-ran', 'transcribed'])
+    await rm(join(root, flag), { force: true });
   owner = await seedTenant(db, { status: 'processing' });
   await store(`tracks/${owner.trackId}/original/etude.wav`, silentWav());
   await store(`tracks/${owner.trackId}/stems/bass.wav`, silentWav());
