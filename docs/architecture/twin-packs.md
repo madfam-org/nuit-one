@@ -1,6 +1,6 @@
 # Twin packs
 
-> Last updated: 2026-12-19
+> Last updated: 2026-12-20
 
 A twin pack is an instrument as the pages draw it: a small 3D model whose parts have names, and a data
 file that says where every string and fret is, in millimetres. It is built from the same cartridges of
@@ -18,10 +18,11 @@ at `/twins/<slug>/<preset>/`. Each folder holds:
 
 | File | What it is |
 |---|---|
-| `<slug>.<preset>.glb` | The model: one node per part, named after it, in millimetres, with no material |
+| `<slug>.<preset>.glb` | The model: a root node named after the slug and, under it, one node per part, named after it. In millimetres (glTF's own convention is metres), with no material |
 | `<slug>.<preset>.twin.json` | What can be played, evaluated at the preset: each string's line and where it crosses every fret |
 | `PROVENANCE.json` | What it was built from: the commons' repository and commit, each cartridge's version, licence and digest, the tools and the sha256 of both files |
 | `<preset>.preset.json` | The preset file the builder was given. Its sha256 is in the provenance |
+| `NOTICE.md` | The pack's licence, where its source is and what was changed, served beside it |
 
 | Pack | What it is |
 |---|---|
@@ -36,11 +37,22 @@ about how the instrument sounds or plays.
 ## The check
 
 `scripts/check-twin-packs.py` runs in CI (job «Twin packs») and needs no CAD kernel. For every pack it
-checks that the model, the data file and the preset file are the ones the provenance names, by sha256;
-that the data file is valid against the keystone's `instrument-twin` schema, at the keystone version the
-pack was built with; that every node the data names is in the model; that the source and every cartridge
-were built from a clean checkout of a full commit; that [NOTICES.md](../../NOTICES.md) names the pack,
-its commit and its licence; and, with `--verify-main`, that the commit is on the commons' `main`.
+checks that:
+
+- the model, the data file and the preset file are real files beside the provenance, and the ones it
+  names, by sha256;
+- the data file is valid against the keystone's `instrument-twin` schema, and the keystone installed for
+  the check is the builder the pack was built with: the same version and the same builder files;
+- the data file and the provenance agree on the slug, the preset and the model, and every node the data
+  names is in the model;
+- the source and every cartridge come from one full commit of one repository, with nothing changed in
+  the folders they were built from;
+- the pack's `NOTICE.md` and its row in [NOTICES.md](../../NOTICES.md) name its commit and its licence.
+
+It refuses any file under `static/twins` that no pack vouches for, and any symbolic link: everything
+there is served to anyone. With `--verify-main` it also asks GitHub that the commit is on the commons'
+`main`. CI passes that on pull requests only: once a pack is merged the answer cannot change, and a
+release must not wait on another repository.
 
 ```bash
 uv run --python 3.12 --isolated --no-project \
@@ -69,12 +81,12 @@ python3.12 -m venv ../.venv-twin
   --out <an empty folder>
 ```
 
-Then copy the three files it writes over the pack's folder, update the commit in
-[NOTICES.md](../../NOTICES.md) and in the commands above, move `SPEC_PIN` in `.github/workflows/ci.yml`
-if the keystone changed, and run the check.
+Then copy the three files it writes over the pack's folder, update the commit and the date in the
+pack's `NOTICE.md`, in [NOTICES.md](../../NOTICES.md) and in the commands above, move `SPEC_PIN` in
+`.github/workflows/ci.yml` if the keystone changed, and run the check.
 
-- The checkout must be clean and the commit must be on `main`: the provenance records both, and the
-  check refuses anything else.
+- Nothing may be changed in the folders the pack is built from, and the commit must be on `main`: the
+  provenance records the first, GitHub answers the second, and the check refuses anything else.
 - The preset file sets each component to its cartridge's own `classical-650` preset.
 - A warning from the builder is kept in the provenance. This pack carries one: the neck cartridge's
   constraint `scale_length <= 420`, which tells a maker that a neck this long does not fit most printer

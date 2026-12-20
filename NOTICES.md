@@ -21,7 +21,8 @@ names what it was built from. How they are built and checked is in
   Version 2, Weakly Reciprocal (`CERN-OHL-W-2.0`). A pack is derived from them and is carried here
   under the same licence. Its text is at
   [apps/web/static/twins/CERN-OHL-W-2.0.txt](apps/web/static/twins/CERN-OHL-W-2.0.txt), and is served
-  beside the packs.
+  beside the packs. Each pack's folder also holds a `NOTICE.md` with what this section says about it,
+  so that whoever fetches a pack from the site receives its notice with it.
 - **Source location.** The source of a pack is the repository and commit in its row, which its
   `PROVENANCE.json` also names, with each cartridge's version and tree digest.
 - **What was changed.** On 2026-12-19 the assembly was evaluated at the preset kept in the pack's
