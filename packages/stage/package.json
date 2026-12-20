@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "three": ">=0.172"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

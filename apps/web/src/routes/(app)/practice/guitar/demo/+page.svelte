@@ -31,7 +31,7 @@
 
   // The 3D stage is a second view of the same piece, behind a switch that is off unless the server
   // says otherwise. Where it cannot or should not be drawn, the flat highway is shown, as before.
-  const stageEvents = score && data.twinStage ? toStageEvents(score) : [];
+  const stageEvents = $derived(score && data.twinStage ? toStageEvents(score) : []);
   /** False until the browser has been asked what it can do: the server does not know. */
   let asked = $state(false);
   let reducedMotion = $state(false);
@@ -44,6 +44,16 @@
   const choice = $derived(chooseView({ enabled: data.twinStage, reducedMotion, webgl2 }));
   const stageAvailable = $derived(asked && choice.view === 'stage' && stageFailure === null);
   const showStage = $derived(stageAvailable && !preferFlat);
+  /** The stage's code, asked for once, the first time the stage can be shown. */
+  let stageModule = $state.raw<Promise<typeof import('$lib/components/stage/TwinStage.svelte')> | null>(null);
+  $effect(() => {
+    if (!stageAvailable || stageModule) return;
+    const loading = import('$lib/components/stage/TwinStage.svelte');
+    loading.catch(() => {
+      stageFailure = 'the stage could not be loaded';
+    });
+    stageModule = loading;
+  });
   const fallbackNote = $derived.by(() => {
     if (!data.twinStage || !asked) return null;
     if (stageFailure !== null) return 'The 3D neck could not be drawn here, so the flat view is shown.';
@@ -158,23 +168,27 @@
     {/if}
     {#if data.twinStage && !asked}
       <div class="stage-wait" aria-hidden="true"></div>
-    {:else if showStage}
-      {#await import('$lib/components/stage/TwinStage.svelte')}
-        <div class="stage-wait" aria-hidden="true"></div>
-      {:then { default: TwinStage }}
-        <TwinStage
-          twinUrl={FRETTED_NECK_TWIN_URL}
-          provenanceUrl={FRETTED_NECK_PROVENANCE_URL}
-          events={stageEvents}
-          currentTime={shownTime}
-          {playing}
-          {speed}
-          onfail={(why) => (stageFailure = why)}
-        />
-      {:catch}
-        <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
-      {/await}
-    {:else}
+    {/if}
+    <!-- Once built, the stage stays while the flat view is shown, so that coming back to it is instant. -->
+    {#if stageAvailable && stageModule}
+      <div hidden={preferFlat}>
+        {#await stageModule}
+          <div class="stage-wait" aria-hidden="true"></div>
+        {:then { default: TwinStage }}
+          <TwinStage
+            twinUrl={FRETTED_NECK_TWIN_URL}
+            provenanceUrl={FRETTED_NECK_PROVENANCE_URL}
+            events={stageEvents}
+            currentTime={shownTime}
+            {playing}
+            {speed}
+            shown={!preferFlat}
+            onfail={(why) => (stageFailure = why)}
+          />
+        {/await}
+      </div>
+    {/if}
+    {#if (!data.twinStage || asked) && !showStage}
       {#if fallbackNote}<p class="blurb" role="status">{fallbackNote}</p>{/if}
       <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
     {/if}

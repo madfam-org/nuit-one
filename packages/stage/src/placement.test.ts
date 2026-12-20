@@ -84,4 +84,8 @@ describe('harmonicPartial', () => {
   ])('touched over fret %i sounds partial %i', (fret, partial) => {
     expect(harmonicPartial(fraction(fret))).toBe(partial);
   });
+
+  it.each([1, 2, 10])('touched over fret %i, where no low partial has a node, is the whole string', (fret) => {
+    expect(harmonicPartial(fraction(fret))).toBe(1);
+  });
 });

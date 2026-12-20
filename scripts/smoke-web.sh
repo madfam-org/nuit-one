@@ -73,6 +73,11 @@ for provenance in "${packs[@]}"; do
 done
 curl -sS --fail -o /dev/null "$site/twins/CERN-OHL-W-2.0.txt" || fail "the packs' licence did not arrive"
 
+echo "== the guitar demo opens, with the flat fretboard: the 3D stage is off unless it is switched on"
+guitar=$(web "$site/practice/guitar/demo") || fail "the guitar demo did not open"
+grep -q 'aria-label="Guitar fretboard"' <<<"$guitar" || fail "the guitar demo has no fretboard"
+if grep -q 'Guitar neck in 3D' <<<"$guitar"; then fail "the guitar demo shows the 3D stage with the switch unset"; fi
+
 echo "== the demo is created once"
 create() { web -X POST -H 'Content-Type: application/json' "$site/api/demo/seed" | sed -n 's/.*"trackId":"\([0-9a-f-]*\)".*/\1/p'; }
 track=$(create) || fail "the demo was not created"

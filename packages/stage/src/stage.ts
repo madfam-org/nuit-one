@@ -26,6 +26,7 @@ import {
   type Object3D,
   PerspectiveCamera,
   Points,
+  ShaderLib,
   ShaderMaterial,
   Vector2,
   Vector3,
@@ -35,7 +36,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { frameNeck, neckSpan } from './camera.js';
 import type { StageEvent } from './events.js';
 import { buildStageModel, type StageFrame, type StageModel, type StageSettings, stageFrame } from './frame.js';
-import { fitAxisScale, longestAxis, subdivideAlongAxis } from './geometry.js';
+import { fitAxisScale, longestAxis, sameSurface, sliceAlongAxis } from './geometry.js';
 import type { TwinPack } from './pack.js';
 import { indexTwin, type TwinNode, type TwinString } from './twin.js';
 
@@ -70,7 +71,7 @@ export const DEFAULT_PALETTE: StagePalette = {
 export interface StageOptions {
   readonly palette?: Partial<StagePalette>;
   readonly settings?: Partial<StageSettings>;
-  /** Pieces a string is cut into along its length, so that it can bend. */
+  /** Slices a string is cut into along its length, so that it can bend. */
   readonly stringSegments?: number;
 }
 
@@ -83,6 +84,8 @@ export interface StageCounts {
   readonly nodes: number;
 }
 
+/** Slices a string is cut into along its length. Each is about 14 mm on a 650 mm scale. */
+const DEFAULT_STRING_PIECES = 48;
 /** Marks drawn at once at most: more than any hand plays together, with what is coming. */
 const MAX_MARKS = 96;
 /** The diameter of a mark at its target, in millimetres. */
@@ -318,6 +321,23 @@ function unitLength(matrix: Matrix4): number {
   return new Vector3().setFromMatrixColumn(matrix, 0).length() || 1;
 }
 
+/**
+ * The stage patches three's Lambert shader by the names of its parts. A three.js that lacks one of
+ * them would draw strings that do not move and frets that do not light, in silence: refuse it.
+ */
+function assertShaderParts(): void {
+  const { vertexShader, fragmentShader } = ShaderLib.lambert;
+  const wanted: [string, string][] = [
+    [vertexShader, '#include <common>'],
+    [vertexShader, '#include <begin_vertex>'],
+    [fragmentShader, '#include <common>'],
+    [fragmentShader, '#include <emissivemap_fragment>'],
+    [fragmentShader, 'totalEmissiveRadiance'],
+  ];
+  const missing = wanted.filter(([source, part]) => !source.includes(part)).map(([, part]) => part);
+  if (missing.length > 0) throw new Error(`this three.js has no ${missing.join(', ')} in its Lambert shader`);
+}
+
 export class Stage {
   /** Everything to draw: the instrument, the marks and the one light. World units are millimetres. */
   readonly object: Group;
@@ -373,7 +393,7 @@ export class Stage {
         fixed.push(part);
         continue;
       }
-      const geometry = this.bendable(part, string, options.stringSegments ?? 64);
+      const geometry = this.bendable(part, string, options.stringSegments ?? DEFAULT_STRING_PIECES);
       const across = new Vector3(...string.across).transformDirection(new Matrix4().copy(part.matrix).invert());
       // One millimetre across the string, in the part's own units.
       across.multiplyScalar(1 / unitLength(part.matrix));
@@ -454,14 +474,15 @@ export class Stage {
 
   /** Builds the stage for one pack and one part. Rejects when the model cannot be read. */
   static async create(pack: TwinPack, events: readonly StageEvent[], options: StageOptions = {}): Promise<Stage> {
+    assertShaderParts();
     return new Stage(pack, events, options, await readParts(pack));
   }
 
   /**
    * The stretch along each axis that turns `reference` into `candidate`, or null when they are
-   * different shapes. They are one shape when every vertex of one is a vertex of the other, in the
-   * same order, with the same normal. The pack may cut two such parts into triangles differently:
-   * the instance is drawn with the reference's triangles, over the candidate's own vertices.
+   * different shapes. They are one shape when every vertex of one is a vertex of the other
+   * stretched, in the same order and with the same normal, and their triangles cover the same
+   * surface. The instance is then drawn as the reference, stretched.
    */
   private static sameShape(
     reference: BufferGeometry,
@@ -471,21 +492,23 @@ export class Stage {
     if (reference === candidate) return [1, 1, 1];
     const a = arraysOf(reference);
     const b = arraysOf(candidate);
-    if (a.indices.length !== b.indices.length) return null;
+    // Normals on both, or on neither: a mesh without them cannot be told flat from curved.
+    if ((a.normals === undefined) !== (b.normals === undefined)) return null;
     if (a.normals && b.normals) {
       const theirs = b.normals;
       if (a.normals.length !== theirs.length) return null;
       if (!a.normals.every((value, i) => Math.abs(value - (theirs[i] ?? 0)) <= SAME_NORMAL)) return null;
     }
-    return fitAxisScale(a.positions, b.positions, tolerance);
+    const scale = fitAxisScale(a.positions, b.positions, tolerance);
+    if (!scale || !sameSurface(a.positions, a.normals, a.indices, b.indices)) return null;
+    return scale;
   }
 
   /** The pack's string, cut along its length, with each vertex's distance from the nut end. */
   private bendable(part: Part, string: TwinString, segments: number): BufferGeometry {
     const source = arraysOf(part.geometry);
     const axis = longestAxis(source.positions);
-    const unit = unitLength(part.matrix);
-    const cut = subdivideAlongAxis(source, axis, string.length / unit / Math.max(1, segments));
+    const cut = sliceAlongAxis(source, axis, segments);
 
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(cut.positions, 3));

@@ -30,14 +30,24 @@ export function chooseView(conditions: StageConditions): ViewChoice {
   return { view: 'stage', reason: null };
 }
 
-interface CanvasLike {
-  getContext(kind: 'webgl2'): unknown;
+interface ContextLike {
+  getExtension?(name: 'WEBGL_lose_context'): { loseContext(): void } | null;
 }
 
-/** True when a WebGL 2 context can be made. The canvas is a throwaway; nothing is drawn on it. */
+interface CanvasLike {
+  getContext(kind: 'webgl2'): ContextLike | null;
+}
+
+/**
+ * True when a WebGL 2 context can be made. The canvas is a throwaway: nothing is drawn on it, and
+ * its context is given back at once, since a browser allows only so many.
+ */
 export function hasWebGL2(createCanvas: () => CanvasLike = () => document.createElement('canvas')): boolean {
   try {
-    return createCanvas().getContext('webgl2') != null;
+    const context = createCanvas().getContext('webgl2');
+    if (context == null) return false;
+    context.getExtension?.('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }

@@ -70,6 +70,16 @@ describe('stageFrame: what sounds and what is next', () => {
     expect(frame.sounding.map((p) => p.event.id)).toEqual([2, 3]);
   });
 
+  it('does not bring a long note back after a short one played over it on the same string', () => {
+    // Event 3 ends at 3; event 0 was written to ring until 4 on the same string.
+    const frame = stageFrame(model, 3.5);
+    expect(frame.sounding).toEqual([]);
+    expect(frame.strings[1]?.sounding).toBe(false);
+    expect(frame.strings[1]?.level).toBe(0);
+    // Before the second note the first still sounds.
+    expect(stageFrame(model, 2.4).sounding.map((p) => p.event.id)).toEqual([0]);
+  });
+
   it('has nothing to show for an event with no target', () => {
     expect(marksOf(6.2)).toEqual(['next:5']);
     expect(model.placed.untargeted).toBe(1);
@@ -105,24 +115,28 @@ describe('stageFrame: how the strings move', () => {
     expect(stageFrame(model, 7.3).strings[0]?.mode).toBe(2);
   });
 
+  // One long note alone on its string: nothing ends it early.
+  const alone = buildStageModel(twin, [
+    { id: 0, onset: 0, offset: 4, note: 59, velocity: 100, target: { playable: 'string_2' } },
+  ]);
+  const long = alone.placed.byEventId.get(0);
+
   it('dies away while the note is held and comes to rest soon after it ends', () => {
-    const placement = model.placed.byEventId.get(0);
-    if (!placement) throw new Error('event 0 was not placed');
-    const early = stringMotion(placement, 0.1, DEFAULT_SETTINGS);
-    const late = stringMotion(placement, 3.9, DEFAULT_SETTINGS);
+    if (!long) throw new Error('the note was not placed');
+    const early = stringMotion(long, 0.1, DEFAULT_SETTINGS);
+    const late = stringMotion(long, 3.9, DEFAULT_SETTINGS);
     expect(late.level).toBeLessThan(early.level);
     expect(late.sounding).toBe(true);
-    const ringing = stringMotion(placement, 4 + DEFAULT_SETTINGS.releaseSeconds / 2, DEFAULT_SETTINGS);
+    const ringing = stringMotion(long, 4 + DEFAULT_SETTINGS.releaseSeconds / 2, DEFAULT_SETTINGS);
     expect(ringing.sounding).toBe(false);
     expect(ringing.level).toBeGreaterThan(0);
-    expect(stringMotion(placement, 4 + DEFAULT_SETTINGS.releaseSeconds, DEFAULT_SETTINGS).level).toBe(0);
+    expect(stringMotion(long, 4 + DEFAULT_SETTINGS.releaseSeconds, DEFAULT_SETTINGS).level).toBe(0);
   });
 
   it('never swings wider than the amplitude', () => {
-    const placement = model.placed.byEventId.get(0);
-    if (!placement) throw new Error('event 0 was not placed');
+    if (!long) throw new Error('the note was not placed');
     for (let t = 0; t < 4.2; t += 0.013) {
-      expect(Math.abs(stringMotion(placement, t, DEFAULT_SETTINGS).deflection)).toBeLessThanOrEqual(
+      expect(Math.abs(stringMotion(long, t, DEFAULT_SETTINGS).deflection)).toBeLessThanOrEqual(
         DEFAULT_SETTINGS.amplitudeMm,
       );
     }

@@ -1,6 +1,6 @@
 # The 3D stage
 
-> Last updated: 2026-12-19
+> Last updated: 2026-12-20
 
 The stage draws an instrument's twin pack in three dimensions and shows, on the song's own clock, the
 target that sounds now and the one that is next. Today it draws one thing: the fretted neck, on the
@@ -9,14 +9,16 @@ guitar demo, behind a switch that is off.
 ## The switch
 
 `TWIN_STAGE_ENABLED`, read by the web server. The stage is offered only when it is exactly `true`.
-Production does not set it, so production shows the flat fretboard as before, and loads none of the
-stage's code. Locally:
+Production does not set it, so production shows the flat fretboard as before, and loads neither
+three.js nor the pack. Locally:
 
 ```bash
 TWIN_STAGE_ENABLED=true pnpm --filter @nuit-one/web dev
 ```
 
 and open `/practice/guitar/demo`. With the switch on, the page offers two views, «3D neck» and «Flat».
+The page must be served over HTTPS or from `localhost`: the pack's model is checked against its sha256
+with the browser's own digest, which exists only there.
 
 Even with the switch on, the flat fretboard is shown instead when:
 
@@ -34,9 +36,9 @@ scenery: no prop exists in the commons to draw, so the neck stands on the page's
 | Drawn | From |
 |---|---|
 | Neck, fingerboard, nut | The pack's meshes, as they are |
-| Frets | Instances of one of the pack's frets. The pack's frets are one bar cut to different lengths, which the stage verifies vertex by vertex before it draws them as one |
+| Frets | Instances of one of the pack's frets, stretched. The pack's frets are one bar at different lengths. Before it draws them as one, the stage verifies that each fret's vertices and normals are the first one's, stretched, and that their triangles cover the same surface: the builder cuts a flat face along one diagonal or the other |
 | Tuning machines | Instances of the pack's one tuner mesh |
-| Strings | The pack's own cylinders, cut finer along their length so that a shader can bend them. No vertex leaves the cylinder's surface at rest |
+| Strings | The pack's own cylinders, cut into 48 slices along their length so that a shader can bend them. No vertex leaves the cylinder's surface at rest |
 | Marks on targets | Flat marks that face the camera. They are signs, not objects |
 
 The stage adds colours, one light and a camera. It has no shadows and no textures.
@@ -49,8 +51,9 @@ The stage adds colours, one light and a camera. It has no shadows and no texture
 - **Notes after that**, inside the look-ahead: light outlined marks.
 
 A stopped note is placed where its own string crosses the fret (`frets[].point` in the pack), not at
-the middle of the fret. A harmonic is placed over the fret it is touched at, and its string moves in as
-many parts as the partial it sounds.
+the middle of the fret. A natural harmonic is placed over the fret it is touched at, and its string
+moves in as many parts as the partial it sounds. An artificial harmonic is shown as the stop under it.
+A string sounds one note at a time: a note ends when the next one starts on its string.
 
 Colour is never the only sign. The shape of a mark says what the target is (a circle for a stopped
 note, a square for an open string, a diamond for a harmonic), its fill says when (solid, heavy outline,
@@ -63,9 +66,11 @@ and a mirrored view are not built.
 
 ## Time
 
-Audio is the only clock. The stage keeps no time of its own: `stageFrame(model, time)` is a pure
+Audio is the only clock. The scene keeps no time of its own: `stageFrame(model, time)` is a pure
 function of song time, like the flat view's timeline, so seeking needs no reset and a paused stage is
-still. It is drawn on demand: a frame is drawn only when the time or the size of the picture changed.
+still. The page's wrapper carries the last reported time forward between two reports, by a quarter of a
+second at most, as the flat view does. The stage is drawn on demand: a frame is drawn only when the time
+or the size of the picture changed.
 
 ## The code
 

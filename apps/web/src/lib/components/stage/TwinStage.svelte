@@ -21,11 +21,13 @@
     playing: boolean;
     /** Playback speed relative to the original. */
     speed?: number;
+    /** False while the page shows another view and keeps this one for later. */
+    shown?: boolean;
     /** Called when the stage cannot be drawn, so that the page shows the flat highway. */
     onfail: (why: string) => void;
   }
 
-  const { twinUrl, provenanceUrl, events, currentTime, playing, speed = 1, onfail }: Props = $props();
+  const { twinUrl, provenanceUrl, events, currentTime, playing, speed = 1, shown = true, onfail }: Props = $props();
 
   /** The live-region text changes at most this often while playing (it is read aloud). */
   const LIVE_INTERVAL_MS = 1400;
@@ -126,7 +128,7 @@
     {#if stage}
       <svelte:boundary onerror={(error) => onfail(error instanceof Error ? error.message : 'the stage stopped')}>
         <Canvas toneMapping={NoToneMapping} shadows={false} dpr={[1, 2]}>
-          <StageScene {stage} {clock} {onframe} onlost={() => onfail('the browser took the drawing context away')} />
+          <StageScene {stage} {clock} {onframe} {shown} onlost={onfail} />
         </Canvas>
       </svelte:boundary>
     {/if}
@@ -137,13 +139,18 @@
     <p><span class="label label--next">Next</span><span class="text">{nextText || '–'}</span></p>
   </div>
 
-  <ul class="legend" aria-label="What the marks mean">
-    <li><i class="mark mark--stop mark--solid"></i>sounds now</li>
-    <li><i class="mark mark--stop mark--next"></i>next</li>
-    <li><i class="mark mark--stop"></i>stopped</li>
-    <li><i class="mark mark--open"></i>open string</li>
-    <li><i class="mark mark--harmonic"></i>harmonic</li>
-  </ul>
+  <div class="legend">
+    <ul aria-label="What a mark's fill means">
+      <li><i class="mark mark--stop mark--solid"></i>sounds now</li>
+      <li><i class="mark mark--stop mark--next"></i>next</li>
+      <li><i class="mark mark--stop mark--coming"></i>coming</li>
+    </ul>
+    <ul aria-label="What a mark's shape means">
+      <li><i class="mark mark--stop mark--shape"></i>stopped note</li>
+      <li><i class="mark mark--shape"></i>open string</li>
+      <li><i class="mark mark--harmonic mark--shape"></i>harmonic</li>
+    </ul>
+  </div>
 
   {#if twin}
     <p class="source">
@@ -218,13 +225,19 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
+    gap: 0.375rem 2rem;
+    font-family: var(--ts-mono);
+    font-size: 0.6875rem;
+    color: var(--ts-soft);
+  }
+
+  .legend ul {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.375rem 1.125rem;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-family: var(--ts-mono);
-    font-size: 0.6875rem;
-    color: var(--ts-soft);
   }
 
   .legend li {
@@ -256,8 +269,19 @@
   }
 
   .mark--next {
-    border-width: 2.5px;
+    border-width: 3px;
     border-color: var(--ts-violet);
+  }
+
+  .mark--coming {
+    border-width: 1px;
+    border-color: var(--ts-violet);
+    opacity: 0.7;
+  }
+
+  /* The shapes are shown filled and plain: they say what a target is, whatever its time. */
+  .mark--shape {
+    background: var(--ts-soft);
   }
 
   .source {

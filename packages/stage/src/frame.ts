@@ -49,7 +49,7 @@ export function buildStageModel(
   events: readonly StageEvent[],
   settings: Partial<StageSettings> = {},
 ): StageModel {
-  const placed = placeEvents(twin, events);
+  const placed = endAtNextOnString(placeEvents(twin, events));
   return {
     twin,
     // Only what has a place on the twin: an event with none does not stand between now and what is next.
@@ -57,6 +57,31 @@ export function buildStageModel(
     placed,
     settings: { ...DEFAULT_SETTINGS, ...settings },
   };
+}
+
+/**
+ * A string sounds one note at a time: a note ends when the next one starts on its string, however
+ * long it was written. Without this a long note would be shown sounding again after a short one
+ * played over it.
+ */
+function endAtNextOnString(placed: PlacedEvents): PlacedEvents {
+  const byString = new Map<string, Placement[]>();
+  for (const placement of placed.placed) {
+    const node = placement.string.playable.node;
+    byString.set(node, [...(byString.get(node) ?? []), placement]);
+  }
+  const ended = new Map<number, Placement>();
+  for (const onString of byString.values()) {
+    const inOrder = [...onString].sort((a, b) => a.event.onset - b.event.onset || a.event.id - b.event.id);
+    inOrder.forEach((placement, i) => {
+      const next = inOrder.slice(i + 1).find((later) => later.event.onset > placement.event.onset);
+      const event = placement.event;
+      const cut = next && next.event.onset < event.offset ? { ...event, offset: next.event.onset } : event;
+      ended.set(event.id, cut === event ? placement : { ...placement, event: cut });
+    });
+  }
+  const list = placed.placed.map((placement) => ended.get(placement.event.id) ?? placement);
+  return { ...placed, placed: list, byEventId: new Map(list.map((placement) => [placement.event.id, placement])) };
 }
 
 export type MarkState = 'sounding' | 'next' | 'coming';

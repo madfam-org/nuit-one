@@ -43,7 +43,8 @@ const NODE_TOLERANCE = 0.06;
 
 /**
  * The partial a natural harmonic sounds when the string is touched `fraction` of the way along it:
- * the lowest whose node lies there. 2 at the middle, 3 at a third, and so on.
+ * the lowest whose node lies there. 2 at the middle, 3 at a third, and so on. 1 when no node of a
+ * low partial is near: the string is then drawn moving as a whole.
  */
 export function harmonicPartial(fraction: number): number {
   for (const partial of HARMONIC_PARTIALS) {
@@ -51,7 +52,7 @@ export function harmonicPartial(fraction: number): number {
     const nearest = Math.round(nodes);
     if (nearest > 0 && nearest < partial && Math.abs(nodes - nearest) <= NODE_TOLERANCE) return partial;
   }
-  return 2;
+  return 1;
 }
 
 function touchedFret(event: StageEvent): string | undefined {

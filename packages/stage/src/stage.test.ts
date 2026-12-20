@@ -82,6 +82,16 @@ describe('Stage, built from the committed pack', () => {
     expect(stage.counts.instanced).toBe(fretCount - 1 + 5);
   });
 
+  it('stays inside its budget of triangles', () => {
+    // The pack itself is 4,306 triangles. Each string is cut into 48 slices so that it can bend.
+    expect(stage.counts.triangles).toBeGreaterThan(4_306);
+    expect(stage.counts.triangles).toBeLessThan(40_000);
+    for (const string of stage.model.twin.strings) {
+      const mesh = meshNamed(string.playable.node) as Mesh;
+      expect((mesh.geometry.getIndex()?.count ?? 0) / 3).toBeLessThan(6_000);
+    }
+  });
+
   it('cuts each string along its length, from its nut end to its saddle', () => {
     for (const string of stage.model.twin.strings) {
       const mesh = meshNamed(string.playable.node) as Mesh;

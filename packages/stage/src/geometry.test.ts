@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitAxisScale, longestAxis, type MeshArrays, subdivideAlongAxis } from './geometry.js';
+import { fitAxisScale, longestAxis, type MeshArrays, sameSurface, sliceAlongAxis } from './geometry.js';
 
 /** A square prism along x: 4 vertices at each end, 8 side triangles and 4 cap triangles. */
 function prism(length: number, half = 1): MeshArrays {
@@ -53,20 +53,33 @@ function openEdges(mesh: MeshArrays): number {
   return [...uses.values()].filter((n) => n !== 2).length;
 }
 
-describe('subdivideAlongAxis', () => {
+describe('sliceAlongAxis', () => {
   const source = prism(64);
-  const cut = subdivideAlongAxis(source, 0, 4);
+  const cut = sliceAlongAxis(source, 0, 16);
 
-  it('leaves no edge longer than asked along the axis', () => {
+  it('leaves no triangle longer than a slice along the axis', () => {
     for (let t = 0; t < cut.indices.length; t += 3) {
       const xs = [0, 1, 2].map((k) => cut.positions[(cut.indices[t + k] ?? 0) * 3] ?? 0);
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(4 + 1e-6);
     }
   });
 
-  it('adds vertices along the length, where there were none', () => {
+  it('adds vertices at every plane between the slices, and nowhere else', () => {
     const xs = new Set(Array.from({ length: cut.positions.length / 3 }, (_, i) => cut.positions[i * 3]));
-    expect(xs.size).toBe(17);
+    expect([...xs].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(Array.from({ length: 17 }, (_, i) => i * 4));
+  });
+
+  it('cuts a long triangle into a strip: about two triangles a slice, not more', () => {
+    // 8 side triangles, each 16 slices long, and 4 cap triangles that no plane crosses.
+    const triangles = cut.indices.length / 3;
+    expect(triangles).toBeLessThanOrEqual(8 * 16 * 2 + 4);
+    expect(triangles).toBeGreaterThanOrEqual(8 * 16);
+  });
+
+  it('grows in step with the number of slices', () => {
+    const coarse = sliceAlongAxis(source, 0, 32).indices.length;
+    const fine = sliceAlongAxis(source, 0, 64).indices.length;
+    expect(fine).toBeLessThanOrEqual(coarse * 2 + 12);
   });
 
   it('keeps the surface: the same area, and every new vertex on the prism', () => {
@@ -85,33 +98,45 @@ describe('subdivideAlongAxis', () => {
 
   it('keeps the way every triangle faces', () => {
     // The first side face of the prism looks along -y. Every piece of it still does.
+    let checked = 0;
     for (let t = 0; t < cut.indices.length; t += 3) {
       const p = (k: number): Point => pointOf(cut, cut.indices[t + k] ?? 0);
       const [a, b, c] = [p(0), p(1), p(2)];
       if (!(a[1] === -1 && b[1] === -1 && c[1] === -1)) continue;
       const normalY = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
       expect(normalY).toBeLessThan(0);
+      checked += 1;
     }
+    expect(checked).toBeGreaterThanOrEqual(32);
   });
 
   it('carries normals to the new vertices, at unit length', () => {
     const normals = new Float32Array(source.positions.length);
     for (let i = 0; i < normals.length; i += 3) normals[i + 1] = 1;
-    const withNormals = subdivideAlongAxis({ ...source, normals }, 0, 8);
+    const withNormals = sliceAlongAxis({ ...source, normals }, 0, 8);
     expect(withNormals.normals?.length).toBe(withNormals.positions.length);
     for (let i = 0; i < (withNormals.normals?.length ?? 0); i += 3) {
       expect(withNormals.normals?.[i + 1]).toBeCloseTo(1, 6);
     }
   });
 
-  it('returns a mesh that is already fine enough as it was', () => {
-    const same = subdivideAlongAxis(source, 0, 100);
-    expect(same.positions.length).toBe(source.positions.length);
-    expect(same.indices.length).toBe(source.indices.length);
+  it('cuts a mesh that does not start at 0, and one whose vertices sit on a plane', () => {
+    const shifted = { ...source, positions: Float32Array.from(source.positions, (v, i) => (i % 3 === 0 ? v - 32 : v)) };
+    const sliced = sliceAlongAxis(shifted, 0, 4);
+    expect(openEdges(sliced)).toBe(0);
+    expect(area(sliced)).toBeCloseTo(area(source), 3);
+    // Cut again at the same planes: nothing is left to cut.
+    expect(sliceAlongAxis(sliced, 0, 4).indices.length).toBe(sliced.indices.length);
   });
 
-  it('refuses a span that is not greater than 0', () => {
-    expect(() => subdivideAlongAxis(source, 0, 0)).toThrow(RangeError);
+  it('returns one slice as it was, and a mesh with no length too', () => {
+    expect(sliceAlongAxis(source, 0, 1).indices.length).toBe(source.indices.length);
+    const flat = { positions: Float32Array.from([0, 0, 0, 0, 1, 0, 0, 0, 1]), indices: Uint32Array.from([0, 1, 2]) };
+    expect(sliceAlongAxis(flat, 0, 8)).toBe(flat);
+  });
+
+  it.each([0, -1, 1.5, 5000])('refuses %s slices', (pieces) => {
+    expect(() => sliceAlongAxis(source, 0, pieces)).toThrow(RangeError);
   });
 });
 
@@ -145,5 +170,43 @@ describe('fitAxisScale', () => {
   it('accepts a difference inside the tolerance, as rounding leaves', () => {
     const rounded = Float32Array.from(prism(62).positions, (v) => v + 0.004);
     expect(fitAxisScale(prism(50).positions, rounded, 0.01)).not.toBeNull();
+  });
+});
+
+describe('sameSurface', () => {
+  // A flat quad in the plane z = 0, and a third vertex pair above it for a second, folded quad.
+  const positions = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
+  const up = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+
+  it('is true for the same triangles in another order, each started at another corner', () => {
+    expect(sameSurface(positions, up, [0, 1, 2, 0, 2, 3], [2, 3, 0, 1, 2, 0])).toBe(true);
+  });
+
+  it('is true when a flat quad is cut along its other diagonal', () => {
+    expect(sameSurface(positions, up, [0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3])).toBe(true);
+  });
+
+  it('is false when a curved quad is cut along its other diagonal', () => {
+    const rounded = [0, 0, 1, 0.6, 0, 0.8, 0.6, 0, 0.8, 0, 0, 1];
+    expect(sameSurface(positions, rounded, [0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3])).toBe(false);
+  });
+
+  it('is false when the other cut is not known to be flat: there are no normals', () => {
+    expect(sameSurface(positions, undefined, [0, 1, 2, 0, 2, 3], [0, 1, 3, 1, 2, 3])).toBe(false);
+  });
+
+  it('is false when a triangle faces the other way', () => {
+    expect(sameSurface(positions, up, [0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 2, 3])).toBe(false);
+  });
+
+  it('is false when the triangles cover another part of the face', () => {
+    // Five vertices in one plane: the second list leaves the far triangle out and doubles the near one.
+    const five = [...positions, 2, 0.5, 0];
+    const flat = [...up, 0, 0, 1];
+    expect(sameSurface(five, flat, [0, 1, 2, 0, 2, 3, 1, 4, 2], [0, 1, 2, 0, 2, 3, 0, 1, 3])).toBe(false);
+  });
+
+  it('is false for lists of different lengths', () => {
+    expect(sameSurface(positions, up, [0, 1, 2], [0, 1, 2, 0, 2, 3])).toBe(false);
   });
 });

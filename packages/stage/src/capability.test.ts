@@ -33,6 +33,13 @@ describe('hasWebGL2', () => {
     expect(hasWebGL2(() => ({ getContext: (kind) => (kind === 'webgl2' ? {} : null) }))).toBe(true);
   });
 
+  it('gives the context back once it has its answer', () => {
+    let lost = 0;
+    const context = { getExtension: () => ({ loseContext: () => (lost += 1) }) };
+    expect(hasWebGL2(() => ({ getContext: () => context }))).toBe(true);
+    expect(lost).toBe(1);
+  });
+
   it('is false when it gives none', () => {
     expect(hasWebGL2(() => ({ getContext: () => null }))).toBe(false);
   });
