@@ -59,7 +59,8 @@
       "!**/.turbo",
       "!**/out",
       "!**/.venv",
-      "!**/storage"
+      "!**/storage",
+      "!**/static/twins"
     ]
   },
   "overrides": [

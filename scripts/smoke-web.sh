@@ -53,6 +53,22 @@ icon=$(web "$site/" | sed -n 's/.*rel="icon" href="\([^"]*\)".*/\1/p' | head -1)
 [ -n "$icon" ] || fail "the page names no icon"
 web -o /dev/null "$site/${icon#./}" || fail "the icon $icon is missing"
 
+echo "== every twin pack arrives as its provenance says"
+# Without a session: the model is a file of the site, like its icon, not a page behind the sign-in.
+for provenance in apps/web/static/twins/*/*/PROVENANCE.json; do
+  folder=${provenance#apps/web/static/}
+  folder=${folder%/PROVENANCE.json}
+  for kind in model twin; do
+    file=$(jq -r ".$kind.file" "$provenance")
+    want=$(jq -r ".$kind.sha256" "$provenance")
+    got=$(curl -sS --fail "$site/$folder/$file" | sha256sum | cut -d' ' -f1) || fail "$folder/$file did not arrive"
+    [ "$got" = "$want" ] || fail "$folder/$file arrived as $got, not $want"
+    echo "$folder/$file $got"
+  done
+  curl -sS --fail -o /dev/null "$site/$folder/PROVENANCE.json" || fail "$folder/PROVENANCE.json did not arrive"
+done
+curl -sS --fail -o /dev/null "$site/twins/CERN-OHL-W-2.0.txt" || fail "the packs' licence did not arrive"
+
 echo "== the demo is created once"
 create() { web -X POST -H 'Content-Type: application/json' "$site/api/demo/seed" | sed -n 's/.*"trackId":"\([0-9a-f-]*\)".*/\1/p'; }
 track=$(create) || fail "the demo was not created"

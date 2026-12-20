@@ -1,0 +1,30 @@
+{
+  "id": "classical-650",
+  "components": {
+    "neck": {
+      "scale_length": 650.0,
+      "string_count": 6,
+      "nut_width": 52.0,
+      "heel_width": 62.0,
+      "joint_fret": "12",
+      "open_note_1": 64,
+      "open_note_2": 59,
+      "open_note_3": 55,
+      "open_note_4": 50,
+      "open_note_5": 45,
+      "open_note_6": 40
+    },
+    "fingerboard": {
+      "scale_length": 650.0,
+      "fret_count": 19,
+      "nut_width": 52.0,
+      "heel_width": 62.0,
+      "joint_fret": "12",
+      "radius": "0"
+    },
+    "nut": {
+      "string_count": 6,
+      "nut_width": 52.0
+    }
+  }
+}
