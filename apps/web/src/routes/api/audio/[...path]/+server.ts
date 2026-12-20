@@ -1,19 +1,20 @@
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { schema } from '@nuit-one/db';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { and, eq, lt } from 'drizzle-orm';
 import { requireReadableKey } from '$lib/server/access.js';
 import { db } from '$lib/server/db.js';
 import { getDownloadUrl, isLocalStorage, readLocalFile } from '$lib/server/storage.js';
 import type { RequestHandler } from './$types';
 
+/** `demo/<song>/<stem>.wav` */
+const DEMO_RECORDING = /^demo\/[a-z-]+\/[a-z]+\.wav$/;
+
 /**
  * COEP-safe audio proxy.
  * In local mode: reads file directly from filesystem.
  * In R2 mode: fetches audio using a signed URL on the server side,
  * then streams it to the client with same-origin CORP headers.
- * Demo files are served directly from the static directory.
+ * Demo recordings are answered with their address among the site's static files.
  * Supports tracks/, content/, and demo/ path prefixes.
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
@@ -27,27 +28,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     throw error(403, 'Invalid path');
   }
 
-  // Serve demo audio files from static directory
-  if (r2Key.startsWith('demo/')) {
-    const staticDir = resolve('static');
-    const staticPath = resolve('static', r2Key);
-    // Validate path doesn't escape static dir
-    if (!staticPath.startsWith(staticDir)) {
-      throw error(403, 'Forbidden');
-    }
-    try {
-      const data = await readFile(staticPath);
-      return new Response(data, {
-        headers: {
-          'Content-Type': 'audio/wav',
-          'Cross-Origin-Resource-Policy': 'same-origin',
-          'Cache-Control': 'public, max-age=31536000',
-        },
-      });
-    } catch {
-      throw error(404, 'Demo audio not found');
-    }
-  }
+  // The demo recordings are static files of the site, which the server finds wherever it runs from.
+  if (DEMO_RECORDING.test(r2Key)) throw redirect(307, `/${r2Key}`);
 
   // Only allow audio file paths under tracks/ or content/
   if (!r2Key.startsWith('tracks/') && !r2Key.startsWith('content/')) {

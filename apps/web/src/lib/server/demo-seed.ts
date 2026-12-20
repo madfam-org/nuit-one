@@ -1,50 +1,50 @@
+import { createHash } from 'node:crypto';
 import { type Database, schema } from '@nuit-one/db';
-import { eq } from 'drizzle-orm';
-import { DEMO_PROJECT_ID, DEMO_TRACKS } from '$lib/data/demo-tracks.js';
+import { DEMO_TRACKS } from '$lib/data/demo-tracks.js';
 
+/**
+ * The id of one person's copy of something in the demo. Always the same for that person in that
+ * workspace, so asking twice, or twice at once, finds the rows instead of adding more.
+ */
+function demoId(userId: string, workspaceId: string, name: string): string {
+  const hex = createHash('sha256').update(`nuit-one demo/${workspaceId}/${userId}/${name}`).digest('hex');
+  // RFC 9562 version 8: a UUID whose content is the application's own.
+  const variant = ((Number.parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-${variant}${hex.slice(18, 20)}-${hex.slice(20, 32)}`;
+}
+
+/** Gives the person their own copy of the demo songs, or what is missing of it. Answers the first one's id. */
 export async function seedDemoTracks(db: Database, userId: string, workspaceId: string): Promise<string> {
-  // Check if demo project already exists for this user
-  const existing = await db.query.projects.findFirst({
-    where: eq(schema.projects.id, DEMO_PROJECT_ID),
-  });
+  const projectId = demoId(userId, workspaceId, 'project');
+  const trackIds = DEMO_TRACKS.map((song) => demoId(userId, workspaceId, song.slug));
 
-  if (existing) {
-    // Return first demo track ID
-    return DEMO_TRACKS[0]?.id;
-  }
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.projects)
+      .values({ id: projectId, workspaceId, name: 'Demo Songs', createdBy: userId })
+      .onConflictDoNothing();
 
-  // Create demo project
-  await db.insert(schema.projects).values({
-    id: DEMO_PROJECT_ID,
-    workspaceId,
-    name: 'Demo Songs',
-    tempoBpm: 120,
-    timeSignature: '4/4',
-    createdBy: userId,
-  });
-
-  // Create tracks and stems
-  for (const track of DEMO_TRACKS) {
-    await db.insert(schema.tracks).values({
-      id: track.id,
-      projectId: DEMO_PROJECT_ID,
-      userId,
-      title: track.title,
-      instrument: 'full_mix',
-      status: 'ready',
-    });
-
-    for (const stem of track.stems) {
-      await db.insert(schema.stems).values({
-        trackId: track.id,
-        stemType: stem.stemType,
-        r2Key: stem.r2Key,
-        source: 'demucs',
-        midiData: stem.notes,
-        createdBy: userId,
-      });
+    for (const [index, song] of DEMO_TRACKS.entries()) {
+      const trackId = trackIds[index] as string;
+      const created = await tx
+        .insert(schema.tracks)
+        .values({ id: trackId, projectId, userId, title: song.title, instrument: 'full_mix', status: 'ready' })
+        .onConflictDoNothing()
+        .returning({ id: schema.tracks.id });
+      if (created.length === 0) continue;
+      await tx.insert(schema.stems).values(
+        song.stems.map((stem) => ({
+          trackId,
+          stemType: stem.stemType,
+          r2Key: stem.r2Key,
+          durationSeconds: song.seconds,
+          source: 'upload' as const,
+          midiData: stem.notes,
+          createdBy: userId,
+        })),
+      );
     }
-  }
+  });
 
-  return DEMO_TRACKS[0]?.id;
+  return trackIds[0] as string;
 }

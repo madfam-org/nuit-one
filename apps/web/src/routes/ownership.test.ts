@@ -223,6 +223,28 @@ describe('ownership', () => {
     expect(storage.readLocalFile).toHaveBeenCalledTimes(1);
   });
 
+  it('GET /api/audio answers a demo recording with its static file, and nothing else under demo/', async () => {
+    const { GET } = await import('./api/audio/[...path]/+server.js');
+    const at = (path: string) => statusAs(stranger, GET, { params: { path } });
+    expect(await at('demo/neon-groove/bass.wav')).toBe(307);
+    expect(await at('demo//example.test/bass.wav')).toBe(403);
+    expect(await at('demo/neon-groove/bass.wav/more')).toBe(403);
+    expect(await at('demo/../secret/bass.wav')).toBe(403);
+  });
+
+  it('POST /api/demo/seed gives a song that its person may open and others may not', async () => {
+    const { POST } = await import('./api/demo/seed/+server.js');
+    const perform = await import('./(app)/perform/[trackId]/+page.server.js');
+    expect(await statusAs({ ...owner, workspaceId: '' }, POST, { method: 'POST' })).toBe(403);
+    expect(await statusAs(owner, POST, { method: 'POST' })).toBe(200);
+    const [demo] = (await db.query.tracks.findMany({ where: eq(schema.tracks.userId, owner.userId) })).filter((track) =>
+      track.title.includes('Demo'),
+    );
+    const call = { params: { trackId: demo?.id ?? '' } };
+    expect(await statusAs(owner, load(perform), call)).toBe(200);
+    expect(await statusAs(stranger, load(perform), call)).toBe(404);
+  });
+
   it('GET /api/audio keeps the original recording to whoever added the track', async () => {
     const { GET } = await import('./api/audio/[...path]/+server.js');
     const original = { params: { path: `tracks/${owner.trackId}/original/etude.wav` } };
