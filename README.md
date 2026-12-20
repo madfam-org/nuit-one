@@ -54,6 +54,9 @@ the video shows the neck, it reads the hand's position by fitting the guitar
 twin's fret ladder to the frame. Outputs: a `nuit.guitar-performance/1`
 document, MusicXML with a TAB staff, MIDI and a NoteHighway chart. The web
 app's guitar karaoke view draws the fretboard from the same twin geometry.
+Since 2026-12-20 it is switched on in production for a track someone uploaded,
+from the stored audio alone. It reads the whole recording and was built for a
+guitar alone, so a voice over the guitar is transcribed along with it.
 Design: [docs/architecture/guitar-intake.md](./docs/architecture/guitar-intake.md).
 
 ### Twin packs and the 3D stage (2026-12, off)
