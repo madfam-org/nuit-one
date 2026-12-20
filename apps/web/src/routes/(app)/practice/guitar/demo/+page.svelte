@@ -1,12 +1,18 @@
 <script lang="ts">
+  import { chooseView, hasWebGL2 } from '@nuit-one/stage';
   import { colors } from '@nuit-one/ui';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { getAudioContext } from '$lib/audio/audio-context.js';
   import FretboardHighway from '$lib/components/guitar/FretboardHighway.svelte';
   import GuitarTransport from '$lib/components/guitar/GuitarTransport.svelte';
   import demo from '$lib/data/guitar-demo-performance.json';
+  import { toStageEvents } from '$lib/guitar/stage-events.js';
   import { GuitarSynth } from '$lib/guitar/synth.js';
   import { isGuitarPerformance } from '$lib/guitar/timeline.js';
+  import { FRETTED_NECK_PROVENANCE_URL, FRETTED_NECK_TWIN_URL } from '$lib/guitar/twin.js';
+  import type { PageData } from './$types';
+
+  const { data }: { data: PageData } = $props();
 
   const SPEEDS = [0.5, 0.75, 1] as const;
   /** Let the last chord ring out before the transport stops. */
@@ -22,6 +28,42 @@
   let scrubTime = $state<number | null>(null);
 
   const shownTime = $derived(scrubTime ?? time);
+
+  // The 3D stage is a second view of the same piece, behind a switch that is off unless the server
+  // says otherwise. Where it cannot or should not be drawn, the flat highway is shown, as before.
+  const stageEvents = score && data.twinStage ? toStageEvents(score) : [];
+  /** False until the browser has been asked what it can do: the server does not know. */
+  let asked = $state(false);
+  let reducedMotion = $state(false);
+  let webgl2 = $state(false);
+  /** Why the stage stopped, when it did: the pack did not load, or the drawing context was lost. */
+  let stageFailure = $state<string | null>(null);
+  /** The person chose the flat view. */
+  let preferFlat = $state(false);
+
+  const choice = $derived(chooseView({ enabled: data.twinStage, reducedMotion, webgl2 }));
+  const stageAvailable = $derived(asked && choice.view === 'stage' && stageFailure === null);
+  const showStage = $derived(stageAvailable && !preferFlat);
+  const fallbackNote = $derived.by(() => {
+    if (!data.twinStage || !asked) return null;
+    if (stageFailure !== null) return 'The 3D neck could not be drawn here, so the flat view is shown.';
+    if (choice.reason === 'reduced-motion') return 'Your system asks for less motion, so the flat view is shown.';
+    if (choice.reason === 'no-webgl2') return 'This browser has no WebGL 2, so the flat view is shown.';
+    return null;
+  });
+
+  onMount(() => {
+    if (!data.twinStage) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotion = (event: MediaQueryListEvent): void => {
+      reducedMotion = event.matches;
+    };
+    reducedMotion = motion.matches;
+    webgl2 = hasWebGL2();
+    asked = true;
+    motion.addEventListener('change', onMotion);
+    return () => motion.removeEventListener('change', onMotion);
+  });
 
   let synth: GuitarSynth | null = null;
   let raf = 0;
@@ -108,7 +150,34 @@
   </header>
 
   {#if score}
-    <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
+    {#if stageAvailable}
+      <div class="views" role="group" aria-label="View">
+        <button type="button" aria-pressed={!preferFlat} onclick={() => (preferFlat = false)}>3D neck</button>
+        <button type="button" aria-pressed={preferFlat} onclick={() => (preferFlat = true)}>Flat</button>
+      </div>
+    {/if}
+    {#if data.twinStage && !asked}
+      <div class="stage-wait" aria-hidden="true"></div>
+    {:else if showStage}
+      {#await import('$lib/components/stage/TwinStage.svelte')}
+        <div class="stage-wait" aria-hidden="true"></div>
+      {:then { default: TwinStage }}
+        <TwinStage
+          twinUrl={FRETTED_NECK_TWIN_URL}
+          provenanceUrl={FRETTED_NECK_PROVENANCE_URL}
+          events={stageEvents}
+          currentTime={shownTime}
+          {playing}
+          {speed}
+          onfail={(why) => (stageFailure = why)}
+        />
+      {:catch}
+        <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
+      {/await}
+    {:else}
+      {#if fallbackNote}<p class="blurb" role="status">{fallbackNote}</p>{/if}
+      <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
+    {/if}
     <GuitarTransport
       {playing}
       time={Math.min(shownTime, duration)}
@@ -163,6 +232,45 @@
     font-size: 0.875rem;
     line-height: 1.5;
     color: var(--pg-soft);
+  }
+
+  .views {
+    display: inline-flex;
+    justify-self: start;
+    gap: 0.25rem;
+    padding: 0.1875rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+
+  .views button {
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pg-soft);
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  .views button[aria-pressed='true'] {
+    color: var(--pg-text);
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .views button:focus-visible {
+    outline: 2px solid var(--pg-cyan);
+    outline-offset: 2px;
+  }
+
+  /* Holds the place of the view while the browser is asked what it can draw. */
+  .stage-wait {
+    height: var(--fretboard-height, clamp(300px, 46vh, 520px));
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
   }
 
   @media (max-width: 560px) {
