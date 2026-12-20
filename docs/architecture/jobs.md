@@ -71,8 +71,10 @@ Locally, `pnpm dev` is enough. `pnpm --filter @nuit-one/api dev:worker` starts a
 
 **Guitar intake** is in the image, and on where `NUIT_TRANSCRIBER_BIN` is set on the API (`nuit-transcribe`);
 without it `POST /api/guitar/intake` answers 503. Production sets it. The engine reads the track's stored
-audio, the whole mix and not one stem, and writes a performance document, MusicXML, MIDI and a chart next to
-the track. Production's worker also sets `NUIT_OFFLINE=1`.
+audio, the whole mix and not one stem, and writes a performance document, MusicXML, MIDI and a chart under
+the track's own prefix (under its content's, for a track that plays imported content). It refuses a file
+longer than eight minutes: a file is decoded whole, and the worker's memory bounds its length. That limit is
+provisional. Production's worker also sets `NUIT_OFFLINE=1`, and so does the image smoke test.
 
 ## The image
 

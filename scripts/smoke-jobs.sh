@@ -50,7 +50,11 @@ start() { # start <name> <docker options and command...>, with the image where t
     -v "$run-storage:/storage" -e STORAGE_MODE=local -e LOCAL_STORAGE_PATH=/storage \
     -e DATABASE_URL="postgres://postgres@$run-db:5432/postgres" "${options[@]}" "$image" "$@" >/dev/null
 }
-worker() { start "$1" "${worker_limits[@]}" -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work -- node dist/worker.js; }
+# NUIT_OFFLINE=1 as in production: the guitar engine tracks beats with librosa.
+worker() {
+  start "$1" "${worker_limits[@]}" -v "$run-work:/work" -e WORKER_SCRATCH_DIR=/work -e NUIT_OFFLINE=1 -- \
+    node dist/worker.js
+}
 
 docker network create --internal "$run" >/dev/null
 docker run -d --name "$run-db" --network "$run" -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 >/dev/null
@@ -120,6 +124,10 @@ notes=$(sql "select jsonb_array_length(midi_data) from stems where id = '$stem'"
 [ "$(sql "select count(*) from track_analysis")" = 1 ] || fail "no analysis stored"
 docker exec "$run-second" sh -c "ls -l /storage/tracks/$track/stems /storage/tracks/$track/guitar"
 docker exec "$run-second" test -s "/storage/tracks/$track/guitar/performance.json" || fail "no guitar document"
+docker exec "$run-second" python -c "
+import json
+models = json.load(open('/storage/tracks/$track/guitar/performance.json'))['engine']['models']
+assert models['beats'] == 'librosa', models" || fail "the guitar engine did not track beats with librosa"
 [ -z "$(docker exec "$run-second" ls -A /work)" ] || fail "the scratch volume was not cleaned"
 docker exec "$run-second" sh -c 'wget -qO- localhost:3002/ready 2>/dev/null || node -e "fetch(\"http://localhost:3002/ready\").then(async r=>{console.log(r.status, await r.text()); process.exit(r.ok?0:1)})"'
 peak=$(docker exec "$run-second" cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)

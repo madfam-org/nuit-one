@@ -92,7 +92,8 @@ spec:
         # Matches the CPU limit, so torch and numpy do not start a thread per core of the node.
         - name: OMP_NUM_THREADS
           value: "2"
-        # The guitar engine tracks beats with librosa here, and not with the Beat This! weights.
+        # Production does not run the Beat This! weights: the guitar engine tracks beats with librosa.
+        # The image smoke test sets the same.
         - name: NUIT_OFFLINE
           value: "1"
         resources:
