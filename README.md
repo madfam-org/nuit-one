@@ -56,6 +56,17 @@ document, MusicXML with a TAB staff, MIDI and a NoteHighway chart. The web
 app's guitar karaoke view draws the fretboard from the same twin geometry.
 Design: [docs/architecture/guitar-intake.md](./docs/architecture/guitar-intake.md).
 
+### Twin packs and the 3D stage (2026-12, off)
+
+The guitar demo can draw the neck in three dimensions from a twin pack: a model
+and a data file built from cartridges of the hyperobjects commons, committed
+under `apps/web/static/twins/` with their provenance and licence
+([NOTICES.md](./NOTICES.md)). Nothing three-dimensional is modelled in this
+repository. The stage is behind `TWIN_STAGE_ENABLED`, which is off unless it is
+exactly `true`; production does not set it. Design:
+[docs/architecture/twin-packs.md](./docs/architecture/twin-packs.md) and
+[docs/architecture/twin-stage.md](./docs/architecture/twin-stage.md).
+
 ### CI
 
 CI (`ci.yml`) has been green on `main` since 2026-08-27. Lint is
