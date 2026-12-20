@@ -158,7 +158,8 @@
   <header class="intro">
     <a class="back" href="/tracks/{data.track.id}">&larr; {data.track.title}</a>
     <p class="eyebrow">Guitar karaoke</p>
-    <h1>{score?.source.title ?? data.track.title}</h1>
+    <!-- The track's own title: a transcription's title is the name of the engine's work file. -->
+    <h1>{data.track.title}</h1>
   </header>
 
   {#if data.expired}
