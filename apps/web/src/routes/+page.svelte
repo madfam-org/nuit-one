@@ -66,7 +66,7 @@
             </svg>
           </div>
           <h3 class="step-title">Upload</h3>
-          <p class="step-desc">Drop in any song or paste a YouTube link.</p>
+          <p class="step-desc">Drop in any song.</p>
         </div>
 
         <div class="step-connector" aria-hidden="true"></div>

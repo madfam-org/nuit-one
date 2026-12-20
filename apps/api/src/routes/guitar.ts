@@ -5,6 +5,7 @@ import { guitarIntakeAvailable, guitarPrefix, readPerformance } from '../lib/gui
 import type { JobPayloads } from '../lib/jobs/handlers.js';
 import { enqueueJob } from '../lib/jobs/queue.js';
 import { downloadFile } from '../lib/storage.js';
+import { urlImportEnabled } from '../lib/url-import.js';
 
 export const guitarRoutes = new Hono();
 
@@ -30,8 +31,9 @@ guitarRoutes.post('/intake', async (c) => {
     return c.json({ error: 'Guitar intake is not available on this server' }, 503);
   }
 
+  // The link has the picture of the neck, which the stored audio has not. Without links the audio has to do.
   let sourceUrl: string | null = null;
-  if (track.contentSourceId) {
+  if (track.contentSourceId && urlImportEnabled()) {
     const source = await db.query.contentSources.findFirst({
       where: eq(schema.contentSources.id, track.contentSourceId),
     });

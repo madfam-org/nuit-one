@@ -4,10 +4,9 @@
 
   interface Props {
     tracks: CatalogTrack[];
-    onImport: (track: CatalogTrack) => void;
   }
 
-  const { tracks, onImport }: Props = $props();
+  const { tracks }: Props = $props();
 
   let activeIndex = $state(0);
   let paused = $state(false);
@@ -83,13 +82,6 @@
         <div class="slide-content">
           <h2 class="slide-title">{slide.title}</h2>
           <p class="slide-artist">{slide.artist ?? 'Unknown artist'}</p>
-          <button
-            class="import-btn"
-            type="button"
-            onclick={() => onImport(slide)}
-          >
-            Import & Play
-          </button>
         </div>
       </div>
     {/each}
@@ -193,29 +185,6 @@
     font-size: 1rem;
     color: #a0a0b0;
     margin: 0 0 1rem;
-  }
-
-  .import-btn {
-    padding: 0.5rem 1.25rem;
-    border: none;
-    border-radius: 8px;
-    background: #00f5ff;
-    color: #0a0a0f;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: box-shadow 200ms ease, background 200ms ease;
-    font-family: 'Inter', system-ui, sans-serif;
-  }
-
-  .import-btn:hover {
-    box-shadow: 0 0 20px rgba(0, 245, 255, 0.35);
-    background: #1af7ff;
-  }
-
-  .import-btn:focus-visible {
-    outline: 2px solid rgba(0, 245, 255, 0.6);
-    outline-offset: 2px;
   }
 
   /* Navigation arrows */

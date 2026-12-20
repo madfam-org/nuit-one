@@ -17,7 +17,6 @@ import { GlassCard } from '@nuit-one/ui';
   let selectedGenre = $state<string | null>(null);
   let genreTracks = $state<CatalogTrack[]>([]);
   let loadingGenre = $state(false);
-  let importingIds = $state<Set<string>>(new Set());
 
   const isSearching = $derived(searchQuery.length > 0);
   const hasData = $derived(
@@ -61,28 +60,6 @@ import { GlassCard } from '@nuit-one/ui';
       loadingGenre = false;
     }
   }
-
-  async function handleImport(track: CatalogTrack) {
-    if (importingIds.has(track.id)) return;
-    importingIds.add(track.id);
-    importingIds = new Set(importingIds);
-    try {
-      const res = await fetch('/api/import/url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: track.sourceUrl }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Import failed' }));
-        console.error('Import error:', err.error ?? 'Unknown error');
-      }
-    } catch (e) {
-      console.error('Import failed:', e);
-    } finally {
-      importingIds.delete(track.id);
-      importingIds = new Set(importingIds);
-    }
-  }
 </script>
 
 <svelte:head>
@@ -92,7 +69,7 @@ import { GlassCard } from '@nuit-one/ui';
 <div class="discover-page">
   <header class="discover-header">
     <h1 class="page-title">Discover</h1>
-    <p class="page-subtitle">Find trending tracks and import them for practice</p>
+    <p class="page-subtitle">See what is trending</p>
   </header>
 
   <div class="search-section">
@@ -117,11 +94,7 @@ import { GlassCard } from '@nuit-one/ui';
         <p class="results-count">{searchResults.length} result{searchResults.length !== 1 ? 's' : ''}</p>
         <div class="results-grid">
           {#each searchResults as track (track.id)}
-            <TrackCard
-              {track}
-              onImport={handleImport}
-              importing={importingIds.has(track.id)}
-            />
+            <TrackCard {track} />
           {/each}
         </div>
       {/if}
@@ -139,13 +112,13 @@ import { GlassCard } from '@nuit-one/ui';
     <!-- Main browse mode -->
     {#if data.featured.length > 0}
       <section class="section" aria-label="Featured">
-        <HeroCarousel tracks={data.featured} onImport={handleImport} />
+        <HeroCarousel tracks={data.featured} />
       </section>
     {/if}
 
-    <TrackRow title="Trending Now" tracks={data.trending} onImport={handleImport} />
+    <TrackRow title="Trending Now" tracks={data.trending} />
 
-    <TrackRow title="New This Week" tracks={data.newThisWeek} onImport={handleImport} />
+    <TrackRow title="New This Week" tracks={data.newThisWeek} />
 
     {#if data.genres.length > 0}
       <section class="section" aria-label="Browse by genre">
@@ -163,11 +136,7 @@ import { GlassCard } from '@nuit-one/ui';
           {:else}
             <div class="results-grid genre-grid">
               {#each genreTracks as track (track.id)}
-                <TrackCard
-                  {track}
-                  onImport={handleImport}
-                  importing={importingIds.has(track.id)}
-                />
+                <TrackCard {track} />
               {/each}
             </div>
           {/if}
@@ -176,7 +145,7 @@ import { GlassCard } from '@nuit-one/ui';
     {/if}
 
     {#if data.popularInWorkspace.length > 0}
-      <TrackRow title="Recently Played" tracks={data.popularInWorkspace} onImport={handleImport} />
+      <TrackRow title="Recently Played" tracks={data.popularInWorkspace} />
     {/if}
   {/if}
 </div>

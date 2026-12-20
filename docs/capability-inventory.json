@@ -116,24 +116,6 @@
       "offers": []
     },
     {
-      "id": "youtube-import",
-      "label": "Importación de audio",
-      "job": "Iniciar una importación de YouTube desde una sesión autorizada.",
-      "audience": "workspace_member",
-      "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/import/youtube/%2Bserver.ts",
-      "surfaces": [
-        {
-          "kind": "api",
-          "entry": "POST /api/import/youtube",
-          "action": "write",
-          "access": "authenticated",
-          "observed": "source_reviewed"
-        }
-      ],
-      "offers": []
-    },
-    {
       "id": "workspace-invite",
       "label": "Invitaciones al estudio",
       "job": "Invitar a integrantes a un espacio de trabajo musical.",

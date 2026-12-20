@@ -5,18 +5,9 @@
   interface Props {
     title: string;
     tracks: CatalogTrack[];
-    onImport: (track: CatalogTrack) => void;
   }
 
-  const { title, tracks, onImport }: Props = $props();
-
-  let importingIds = $state<Set<string>>(new Set());
-
-  function handleImport(track: CatalogTrack) {
-    importingIds.add(track.id);
-    importingIds = new Set(importingIds);
-    onImport(track);
-  }
+  const { title, tracks }: Props = $props();
 </script>
 
 {#if tracks.length > 0}
@@ -25,11 +16,7 @@
     <div class="scroll-container">
       <div class="cards">
         {#each tracks as track (track.id)}
-          <TrackCard
-            {track}
-            onImport={handleImport}
-            importing={importingIds.has(track.id)}
-          />
+          <TrackCard {track} />
         {/each}
       </div>
       <div class="fade-edge" aria-hidden="true"></div>
