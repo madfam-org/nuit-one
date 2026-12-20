@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { type Database, schema } from '@nuit-one/db';
 import { createTestDb, seedTenant, type Tenant } from '@nuit-one/db/testing';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The whole path of a job with the real queue, worker, storage and subprocesses. Only the media
@@ -114,7 +114,11 @@ describe('split', () => {
       payload: { trackId: owner.trackId, r2Key: `tracks/${owner.trackId}/original/etude.wav` },
     });
 
-  const stems = () => db.query.stems.findMany({ where: eq(schema.stems.source, 'demucs') });
+  // The tests of this file share one database: only this test's track counts.
+  const stems = () =>
+    db.query.stems.findMany({
+      where: and(eq(schema.stems.trackId, owner.trackId), eq(schema.stems.source, 'demucs')),
+    });
 
   it('stores four stems with their notes and marks the track ready', async () => {
     const job = await split();
