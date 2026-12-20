@@ -12,9 +12,9 @@ resources:
 - web-service.yaml
 - network-policies.yaml
 images:
-- digest: sha256:6b4534c747d20e5395d06403e49b0714b8fa35a41a769661e5e8163110096526
+- digest: sha256:3786de1f71d2597f1140ab215f60d991c561baf12930be21c8680c53d3e681b1
   name: ghcr.io/madfam-org/nuit-one/api
   newName: ghcr.io/madfam-org/nuit-one/api
-- digest: sha256:191675e64853e355f3946595265b70583b8cc747aee4a1a6fd350ad6af3d4a7a
+- digest: sha256:6a5448d5fbdcdee420fea2a582a8f30e90c988d70b841e36ce34fce4492dd8bd
   name: ghcr.io/madfam-org/nuit-one/web
   newName: ghcr.io/madfam-org/nuit-one/web
