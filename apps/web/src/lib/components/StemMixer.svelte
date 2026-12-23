@@ -29,10 +29,12 @@
 <div class="mixer">
   {#each player.stems as stem (stem.name)}
     {@const color = stemColors[stem.name] ?? '#a0a0b0'}
+    {@const label = stemLabels[stem.name] ?? stem.name}
+    {@const pan = `${stem.pan > 0 ? 'R' : stem.pan < 0 ? 'L' : 'C'}${Math.abs(Math.round(stem.pan * 100))}`}
     <div class="stem-channel">
       <div class="stem-header">
         <span class="stem-indicator" style:background={color}></span>
-        <span class="stem-name">{stemLabels[stem.name] ?? stem.name}</span>
+        <span class="stem-name">{label}</span>
       </div>
 
       <div class="stem-controls">
@@ -44,6 +46,8 @@
           value={stem.muted ? 0 : stem.volume}
           oninput={(e) => player.setVolume(stem.name, parseFloat((e.target as HTMLInputElement).value))}
           class="volume-slider"
+          aria-label="{label} volume"
+          aria-valuetext="{Math.round((stem.muted ? 0 : stem.volume) * 100)}%"
           style:--slider-color={color}
         />
 
@@ -56,14 +60,17 @@
             value={stem.pan}
             oninput={(e) => player.setPan(stem.name, parseFloat((e.target as HTMLInputElement).value))}
             class="pan-slider"
-            title="Pan: {stem.pan > 0 ? 'R' : stem.pan < 0 ? 'L' : 'C'}{Math.abs(Math.round(stem.pan * 100))}"
+            title="Pan: {pan}"
+            aria-label="{label} pan"
+            aria-valuetext={pan}
           />
         {/if}
 
         <Button
           variant="ghost"
           size="sm"
-          aria-label="{stemLabels[stem.name] ?? stem.name}: {stem.muted ? 'Unmute' : 'Mute'}"
+          aria-label="Mute {label}"
+          aria-pressed={stem.muted}
           onclick={() => player.toggleMute(stem.name)}
         >
           <span class="btn-label" class:active={stem.muted} style:--active-color={color}>
@@ -74,7 +81,8 @@
         <Button
           variant="ghost"
           size="sm"
-          aria-label="{stemLabels[stem.name] ?? stem.name}: {stem.solo ? 'Unsolo' : 'Solo'}"
+          aria-label="Solo {label}"
+          aria-pressed={stem.solo}
           onclick={() => stem.solo ? player.unsolo() : player.solo(stem.name)}
         >
           <span class="btn-label" class:active={stem.solo} style:--active-color={color}>
@@ -129,18 +137,34 @@
 
   .volume-slider {
     flex: 1;
-    height: 4px;
+    min-width: 0;
+    height: 28px;
     appearance: none;
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  /* The line stays thin; the slider around it is tall enough to hit. */
+  .volume-slider::-webkit-slider-runnable-track,
+  .pan-slider::-webkit-slider-runnable-track {
+    height: 4px;
     background: rgba(255, 255, 255, 0.08);
     border-radius: 2px;
-    outline: none;
-    cursor: pointer;
+  }
+
+  .volume-slider::-moz-range-track,
+  .pan-slider::-moz-range-track {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
   }
 
   .volume-slider::-webkit-slider-thumb {
     appearance: none;
     width: 14px;
     height: 14px;
+    margin-top: -5px;
     border-radius: 50%;
     background: var(--slider-color, #00f5ff);
     box-shadow: 0 0 8px var(--slider-color, rgba(0, 245, 255, 0.4));
@@ -159,11 +183,10 @@
 
   .pan-slider {
     width: 60px;
-    height: 4px;
+    height: 28px;
     appearance: none;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 2px;
-    outline: none;
+    background: transparent;
+    border-radius: 4px;
     cursor: pointer;
   }
 
@@ -171,6 +194,7 @@
     appearance: none;
     width: 10px;
     height: 10px;
+    margin-top: -3px;
     border-radius: 50%;
     background: #a0a0b0;
     cursor: pointer;
@@ -188,12 +212,20 @@
   .btn-label {
     font-size: 0.75rem;
     font-weight: 700;
-    color: #606070;
+    color: #868698;
     transition: color 150ms ease;
   }
 
   .btn-label.active {
     color: var(--active-color, #00f5ff);
     text-shadow: 0 0 8px var(--active-color, rgba(0, 245, 255, 0.4));
+  }
+
+  @media (max-width: 520px) {
+    .stem-channel {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+    }
   }
 </style>

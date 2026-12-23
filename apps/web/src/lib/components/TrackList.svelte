@@ -45,16 +45,14 @@
 {:else}
   <div class="track-list">
     {#each tracks as track (track.id)}
-      <a href={track.status === 'ready' ? `/tracks/${track.id}` : undefined} class="track-link" class:clickable={track.status === 'ready'}>
-        <GlassCard variant={track.status === 'ready' ? 'interactive' : 'default'} padding="sm">
+      {@const ready = track.status === 'ready'}
+      <svelte:element this={ready ? 'a' : 'div'} href={ready ? `/tracks/${track.id}` : undefined} class="track-link">
+        <GlassCard variant={ready ? 'interactive' : 'default'} padding="sm">
           <div class="track-row">
             <div class="track-info">
               <span class="track-title">{track.title}</span>
               <span class="track-meta">
-                {formatSize(track.fileSizeBytes)}
-                {#if track.createdAt}
-                  · {formatDate(track.createdAt)}
-                {/if}
+                {[formatSize(track.fileSizeBytes), track.createdAt ? formatDate(track.createdAt) : ''].filter(Boolean).join(' · ')}
               </span>
             </div>
             <NeonBadge color={statusColors[track.status] ?? 'cyan'}>
@@ -62,7 +60,7 @@
             </NeonBadge>
           </div>
         </GlassCard>
-      </a>
+      </svelte:element>
     {/each}
   </div>
 {/if}
@@ -77,10 +75,6 @@
   .track-link {
     text-decoration: none;
     color: inherit;
-  }
-
-  .track-link.clickable {
-    cursor: pointer;
   }
 
   .track-row {
@@ -106,6 +100,6 @@
 
   .track-meta {
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
   }
 </style>

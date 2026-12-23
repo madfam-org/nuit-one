@@ -5,7 +5,7 @@
   <meta property="og:description" content="AI-powered stem separation meets real-time instrument scoring. Upload any song, pick your instrument, and perform." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Nuit One by MADFAM" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Nuit One — Your Instruments. Real Scores. One Stage." />
   <meta name="twitter:description" content="AI-powered stem separation meets real-time instrument scoring. Upload any song, pick your instrument, and perform." />
 </svelte:head>
@@ -19,6 +19,11 @@
       <div class="orb orb-cyan"></div>
       <div class="orb orb-magenta"></div>
       <div class="orb orb-violet"></div>
+    </div>
+
+    <div class="top-bar">
+      <a href="/" class="wordmark"><span class="footer-brand-accent">Nuit</span> One</a>
+      <a href="/auth/login" class="top-link">Sign in</a>
     </div>
 
     <div class="hero-content">
@@ -54,9 +59,9 @@
     <section class="section" id="how-it-works">
       <h2 class="section-heading">How It Works</h2>
 
-      <div class="steps">
-        <div class="step glass-card">
-          <span class="step-number">1</span>
+      <ol class="steps">
+        <li class="step glass-card">
+          <span class="step-number" aria-hidden="true">1</span>
           <div class="step-icon" aria-hidden="true">
             <!-- Upload icon -->
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -67,12 +72,10 @@
           </div>
           <h3 class="step-title">Upload</h3>
           <p class="step-desc">Drop in any song.</p>
-        </div>
+        </li>
 
-        <div class="step-connector" aria-hidden="true"></div>
-
-        <div class="step glass-card">
-          <span class="step-number">2</span>
+        <li class="step glass-card">
+          <span class="step-number" aria-hidden="true">2</span>
           <div class="step-icon" aria-hidden="true">
             <!-- Wand / magic icon -->
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -83,13 +86,11 @@
             </svg>
           </div>
           <h3 class="step-title">AI Splits</h3>
-          <p class="step-desc">Demucs AI separates vocals, bass, drums, and guitar.</p>
-        </div>
+          <p class="step-desc">Demucs AI separates vocals, bass, drums, and everything else.</p>
+        </li>
 
-        <div class="step-connector" aria-hidden="true"></div>
-
-        <div class="step glass-card">
-          <span class="step-number">3</span>
+        <li class="step glass-card">
+          <span class="step-number" aria-hidden="true">3</span>
           <div class="step-icon" aria-hidden="true">
             <!-- Music / guitar icon -->
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -100,12 +101,10 @@
           </div>
           <h3 class="step-title">Play Along</h3>
           <p class="step-desc">Pick your instrument and perform with the backing track.</p>
-        </div>
+        </li>
 
-        <div class="step-connector" aria-hidden="true"></div>
-
-        <div class="step glass-card">
-          <span class="step-number">4</span>
+        <li class="step glass-card">
+          <span class="step-number" aria-hidden="true">4</span>
           <div class="step-icon" aria-hidden="true">
             <!-- Trophy icon -->
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -119,8 +118,8 @@
           </div>
           <h3 class="step-title">Get Scored</h3>
           <p class="step-desc">Real-time pitch and timing scoring with grades.</p>
-        </div>
-      </div>
+        </li>
+      </ol>
     </section>
 
     <!-- ============================================================ -->
@@ -197,7 +196,7 @@
 
       <h2 class="cta-heading">Ready to Play?</h2>
       <p class="cta-sub">
-        Join musicians using Nuit One to practice, perform, and push their skills.
+        Practice, perform, and push your skills with your own instrument.
       </p>
       <a href="/auth/login" class="btn btn-primary btn-lg">Get Started &mdash; It's Free</a>
     </section>
@@ -241,7 +240,7 @@
     --elevated: #1a1a2e;
     --text-primary: #f0f0f5;
     --text-secondary: #a0a0b0;
-    --text-muted: #606070;
+    --text-muted: #868698;
 
     min-height: 100vh;
     overflow-x: hidden;
@@ -293,15 +292,12 @@
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, rgba(0, 245, 255, 0.15), rgba(0, 245, 255, 0.08));
-    color: var(--cyan);
-    border: 1px solid rgba(0, 245, 255, 0.25);
+    background: var(--cyan);
+    color: var(--base);
+    border: 1px solid transparent;
   }
   .btn-primary:hover {
-    background: linear-gradient(135deg, rgba(0, 245, 255, 0.25), rgba(0, 245, 255, 0.14));
-    box-shadow: 0 0 30px rgba(0, 245, 255, 0.2), 0 0 60px rgba(0, 245, 255, 0.08);
-    border-color: rgba(0, 245, 255, 0.4);
-    transform: translateY(-1px);
+    box-shadow: 0 0 20px rgba(0, 245, 255, 0.35);
   }
 
   .btn-ghost {
@@ -313,7 +309,6 @@
     background: rgba(255, 255, 255, 0.04);
     color: var(--text-primary);
     border-color: rgba(255, 255, 255, 0.2);
-    transform: translateY(-1px);
   }
 
   .btn-lg {
@@ -332,7 +327,7 @@
     justify-content: center;
     min-height: 100vh;
     min-height: 100dvh;
-    padding: 2rem 1.5rem 4rem;
+    padding: 5.5rem 1.5rem 4rem;
     text-align: center;
     overflow: hidden;
   }
@@ -422,6 +417,46 @@
     66% { transform: translateX(-55%) translateY(-10px) scale(0.98); }
   }
 
+  .top-bar {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1200px;
+    padding: 1rem 1.5rem;
+    transform: translateX(-50%);
+  }
+
+  .wordmark,
+  .top-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+
+  .wordmark {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .top-link {
+    padding: 0 0.5rem;
+    margin-right: -0.5rem;
+    font-size: 0.9375rem;
+    color: var(--text-secondary);
+  }
+
+  .top-link:hover {
+    color: var(--text-primary);
+  }
+
   .hero-content {
     position: relative;
     z-index: 1;
@@ -438,10 +473,7 @@
   }
 
   .hero-headline-accent {
-    background: linear-gradient(135deg, var(--cyan), var(--violet));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--cyan);
   }
 
   .hero-sub {
@@ -466,37 +498,24 @@
     left: 50%;
     transform: translateX(-50%);
     color: var(--text-muted);
-    animation: bounce 2s ease-in-out infinite;
     z-index: 1;
-  }
-
-  @keyframes bounce {
-    0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.5; }
-    50% { transform: translateX(-50%) translateY(8px); opacity: 1; }
   }
 
   /* ================================================================
      HOW IT WORKS — STEPS
      ================================================================ */
   .steps {
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .step {
-    flex: 1;
-    max-width: 260px;
     padding: 2rem 1.5rem;
     text-align: center;
-    position: relative;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .step:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 40px rgba(0, 245, 255, 0.06);
   }
 
   .step-number {
@@ -508,7 +527,7 @@
     border-radius: 50%;
     font-size: 0.8rem;
     font-weight: 700;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     color: var(--cyan);
     background: rgba(0, 245, 255, 0.1);
     border: 1px solid rgba(0, 245, 255, 0.2);
@@ -535,32 +554,16 @@
     color: var(--text-secondary);
   }
 
-  .step-connector {
-    width: 48px;
-    min-width: 48px;
-    height: 1px;
-    margin-top: 4.5rem;
-    border-top: 2px dashed rgba(255, 255, 255, 0.1);
+  @media (max-width: 1023px) {
+    .steps {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
-  /* Mobile steps — vertical stack */
-  @media (max-width: 767px) {
+  @media (max-width: 520px) {
     .steps {
-      flex-direction: column;
-      align-items: center;
-      gap: 0;
-    }
-    .step {
-      max-width: 100%;
-      width: 100%;
-    }
-    .step-connector {
-      width: 1px;
-      min-width: 1px;
-      height: 32px;
-      margin-top: 0;
-      border-top: none;
-      border-left: 2px dashed rgba(255, 255, 255, 0.1);
+      grid-template-columns: 1fr;
+      gap: 1rem;
     }
   }
 
@@ -580,40 +583,16 @@
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 1rem;
     padding: 2rem 1.5rem;
-    border-top: 3px solid transparent;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
   }
 
-  .feature-card:hover {
-    transform: translateY(-4px);
-  }
-
-  .feature-card--cyan {
-    border-top-color: var(--cyan);
-  }
-  .feature-card--cyan:hover {
-    box-shadow: 0 8px 40px rgba(0, 245, 255, 0.08);
-  }
   .feature-card--cyan .feature-icon {
     color: var(--cyan);
   }
 
-  .feature-card--magenta {
-    border-top-color: var(--magenta);
-  }
-  .feature-card--magenta:hover {
-    box-shadow: 0 8px 40px rgba(255, 0, 229, 0.08);
-  }
   .feature-card--magenta .feature-icon {
     color: var(--magenta);
   }
 
-  .feature-card--violet {
-    border-top-color: var(--violet);
-  }
-  .feature-card--violet:hover {
-    box-shadow: 0 8px 40px rgba(139, 92, 246, 0.08);
-  }
   .feature-card--violet .feature-icon {
     color: var(--violet);
   }
@@ -646,11 +625,9 @@
     .features-grid {
       grid-template-columns: repeat(2, 1fr);
     }
-    /* Let the third card span full width centered under the first two */
+    /* The third card takes the full row instead of leaving a gap beside it. */
     .features-grid .feature-card:last-child {
       grid-column: 1 / -1;
-      max-width: 400px;
-      justify-self: center;
     }
   }
 
@@ -705,7 +682,7 @@
   }
 
   .footer-inner {
-    max-width: 1200px;
+    max-width: 1152px;
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -742,30 +719,41 @@
   }
 
   .footer-links {
-    max-width: 1200px;
+    max-width: 1152px;
     margin: 0.75rem auto 0;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 0.5rem;
     font-size: 0.8rem;
     color: var(--text-muted);
   }
 
   .footer-links a {
-    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    color: var(--text-secondary);
     text-decoration: none;
     transition: color 0.2s;
   }
 
+  .footer-links a:first-child {
+    padding-left: 0;
+  }
+
   .footer-links a:hover {
-    color: var(--text-secondary);
+    color: var(--text-primary);
   }
 
   @media (max-width: 480px) {
     .footer-inner {
       flex-direction: column;
       text-align: center;
+    }
+    .footer-links {
+      justify-content: center;
     }
   }
 
@@ -786,11 +774,7 @@
     .orb {
       animation: none !important;
     }
-    .scroll-indicator {
-      animation: none !important;
-      opacity: 0.5;
-    }
-    .step, .feature-card, .btn {
+    .btn {
       transition: none !important;
     }
   }

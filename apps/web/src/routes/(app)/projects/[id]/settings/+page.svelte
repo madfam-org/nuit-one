@@ -9,19 +9,23 @@ import { enhance } from '$app/forms';
   const TIME_SIGNATURES = ['4/4', '3/4', '6/8', '2/4', '5/4', '7/8', '12/8'];
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-6">
-    <a href="/projects/{data.project.id}" class="text-text-muted text-sm hover:text-text-secondary">&larr; Back to project</a>
-    <h1 class="text-xl font-bold mt-1">{data.project.name}</h1>
+<svelte:head>
+  <title>{data.project.name} · Project settings · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-md mb-6">
+    <a href="/studio/{data.project.id}" class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-secondary">&larr; Back to project</a>
+    <h1 class="text-xl font-bold">{data.project.name}</h1>
     <p class="text-text-muted text-sm">Project Settings</p>
   </header>
 
-  <main class="mx-auto max-w-md space-y-6">
+  <div class="mx-auto max-w-md space-y-6">
     {#if form?.error}
-      <p class="text-red-400 text-sm">{form.error}</p>
+      <p class="text-red-400 text-sm" role="alert">{form.error}</p>
     {/if}
     {#if form?.success}
-      <p class="text-green-400 text-sm">Settings saved.</p>
+      <p class="text-green-400 text-sm" role="status">Settings saved.</p>
     {/if}
 
     <GlassCard padding="md">
@@ -36,7 +40,7 @@ import { enhance } from '$app/forms';
             value={data.project.tempoBpm}
             min="20"
             max="300"
-            class="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white focus:border-neon-cyan focus:outline-none"
+            class="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white focus:border-neon-cyan"
           />
         </div>
         <Button variant="primary" size="sm" type="submit">Save</Button>
@@ -47,9 +51,11 @@ import { enhance } from '$app/forms';
       <h2 class="text-sm font-semibold mb-3">Time Signature</h2>
       <form method="POST" action="?/updateTimeSignature" use:enhance class="flex gap-3 items-end">
         <div class="flex-1">
+          <label for="timeSignature" class="text-text-muted text-xs block mb-1">Beats per bar</label>
           <select
+            id="timeSignature"
             name="timeSignature"
-            class="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white focus:border-neon-cyan focus:outline-none"
+            class="w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white focus:border-neon-cyan"
           >
             {#each TIME_SIGNATURES as ts}
               <option value={ts} selected={ts === data.project.timeSignature}>{ts}</option>
@@ -59,5 +65,5 @@ import { enhance } from '$app/forms';
         <Button variant="primary" size="sm" type="submit">Save</Button>
       </form>
     </GlassCard>
-  </main>
+  </div>
 </div>

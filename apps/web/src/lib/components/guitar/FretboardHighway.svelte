@@ -337,7 +337,7 @@
   .dot.on {
     background: var(--fb-cyan);
     box-shadow: 0 0 10px color-mix(in srgb, var(--fb-cyan) 70%, transparent);
-    animation: beat-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    animation: beat-pop 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .dynamic {

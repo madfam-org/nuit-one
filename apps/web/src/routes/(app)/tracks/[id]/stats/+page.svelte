@@ -35,14 +35,18 @@
   );
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-6">
-    <a href="/tracks/{data.track.id}" class="text-text-muted text-sm hover:text-text-secondary">&larr; Back to track</a>
-    <h1 class="text-xl font-bold mt-1">{data.track.title}</h1>
+<svelte:head>
+  <title>{data.track.title} · Stats · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-3xl mb-6">
+    <a href="/tracks/{data.track.id}" class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-secondary">&larr; Back to track</a>
+    <h1 class="text-xl font-bold">{data.track.title}</h1>
     <p class="text-text-muted text-sm">Performance Stats</p>
   </header>
 
-  <main class="mx-auto max-w-3xl space-y-6">
+  <div class="mx-auto max-w-3xl space-y-6">
     <div class="tab-wrapper">
       <TabBar {tabs} {activeTab} onTabChange={(id) => (activeTab = id)} />
     </div>
@@ -88,7 +92,7 @@
       <GlassCard padding="md">
         <h2 class="text-sm font-semibold mb-3">Recent Performances</h2>
         {#if data.performances.length === 0}
-          <p class="text-text-muted text-sm text-center py-6">No performances yet. Play a song to see your stats!</p>
+          <p class="text-text-muted text-sm text-center py-6">No performances yet. Play this track to see your stats.</p>
         {:else}
           <div class="space-y-2">
             {#each data.performances as perf (perf.id)}
@@ -140,11 +144,11 @@
           </div>
         {/each}
         {#if data.leaderboard.length === 0}
-          <p class="empty-leaderboard">No performances yet. Be the first to play!</p>
+          <p class="empty-leaderboard">No performances yet. Be the first to play.</p>
         {/if}
       </div>
     {/if}
-  </main>
+  </div>
 </div>
 
 <style>
@@ -175,7 +179,7 @@
   }
 
   .leaderboard-entry.current-user {
-    border-left: 3px solid #00f5ff;
+    border-color: rgba(0, 245, 255, 0.4);
     background: rgba(0, 245, 255, 0.04);
   }
 
@@ -231,7 +235,7 @@
 
   .play-count {
     font-size: 0.6875rem;
-    color: #606070;
+    color: #868698;
   }
 
   .player-scores {
@@ -257,14 +261,14 @@
   }
 
   .best-combo {
-    color: #8b5cf6;
+    color: #a78bfa;
   }
 
   .empty-leaderboard {
     text-align: center;
     padding: 3rem 1rem;
     font-size: 0.875rem;
-    color: #606070;
+    color: #868698;
   }
 
   /* Responsive: stack scores on mobile */

@@ -1,15 +1,19 @@
 <script lang="ts">
-  import { GlassCard } from '@nuit-one/ui';
+  import { Button, GlassCard } from '@nuit-one/ui';
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-6">
-    <a href="/dashboard" class="text-text-muted text-sm hover:text-text-secondary">&larr; Dashboard</a>
-    <h1 class="text-xl font-bold mt-1">Settings</h1>
+<svelte:head>
+  <title>Settings · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-lg mb-6">
+    <a href="/dashboard" class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-secondary">&larr; Dashboard</a>
+    <h1 class="text-xl font-bold">Settings</h1>
     <p class="text-text-muted text-sm">Manage your account and workspace preferences</p>
   </header>
 
-  <main class="mx-auto max-w-lg space-y-4">
+  <div class="mx-auto max-w-lg space-y-4">
     <a href="/settings/calibration" class="block">
       <GlassCard variant="interactive" padding="lg">
         <div class="flex items-center gap-4">
@@ -45,5 +49,9 @@
         </div>
       </GlassCard>
     </a>
-  </main>
+
+    <form method="POST" action="/auth/logout" class="pt-4">
+      <Button variant="secondary" type="submit">Sign out</Button>
+    </form>
+  </div>
 </div>

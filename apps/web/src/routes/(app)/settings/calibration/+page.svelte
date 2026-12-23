@@ -1,8 +1,7 @@
 <script lang="ts">
-  
   import { Button, GlassCard } from '@nuit-one/ui';
   import { onDestroy, untrack } from 'svelte';
-import { enhance } from '$app/forms';
+  import { enhance } from '$app/forms';
   import { CalibrationWizard } from '$lib/audio/calibration.js';
   import type { PageData } from './$types';
 
@@ -43,7 +42,7 @@ import { enhance } from '$app/forms';
       outputLatency = Math.round(await wizard!.measureOutputLatency() * 10) / 10;
       step = 'input';
     } catch (e) {
-      error = 'Output measurement failed';
+      error = 'The output could not be measured.';
     }
     measuring = false;
   }
@@ -56,7 +55,7 @@ import { enhance } from '$app/forms';
       inputLatency = Math.round(await wizard!.measureInputLatency() * 10) / 10;
       step = 'display';
     } catch (e) {
-      error = 'Input measurement failed. Check microphone permissions.';
+      error = 'The input could not be measured. Allow microphone access for this site, or skip this step.';
     }
     measuring = false;
   }
@@ -69,7 +68,7 @@ import { enhance } from '$app/forms';
       displayLatency = Math.round(await wizard!.measureDisplayLatency() * 10) / 10;
       step = 'done';
     } catch (e) {
-      error = 'Display measurement failed';
+      error = 'The display could not be measured.';
     }
     measuring = false;
   }
@@ -83,20 +82,24 @@ import { enhance } from '$app/forms';
   });
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-6">
-    <a href="/dashboard" class="text-text-muted text-sm hover:text-text-secondary">&larr; Dashboard</a>
-    <h1 class="text-xl font-bold mt-1">Latency Calibration</h1>
+<svelte:head>
+  <title>Latency calibration · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-md mb-6">
+    <a href="/settings" class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-secondary">&larr; Settings</a>
+    <h1 class="text-xl font-bold">Latency Calibration</h1>
     <p class="text-text-muted text-sm">Measure your system's audio latency for accurate scoring</p>
   </header>
 
-  <main class="mx-auto max-w-md space-y-6">
+  <div class="mx-auto max-w-md space-y-6">
     {#if form?.success}
-      <p class="text-green-400 text-sm text-center">Calibration saved!</p>
+      <p class="text-green-400 text-sm text-center" role="status">Calibration saved.</p>
     {/if}
 
     {#if error}
-      <p class="text-red-400 text-sm text-center">{error}</p>
+      <p class="text-red-400 text-sm text-center" role="alert">{error}</p>
     {/if}
 
     {#if step === 'idle'}
@@ -133,11 +136,11 @@ import { enhance } from '$app/forms';
       <GlassCard padding="lg">
         <div class="text-center space-y-4">
           <h2 class="font-semibold">Step 1: Output Latency</h2>
-          <p class="text-text-muted text-sm">Measuring audio output latency...</p>
+          <p class="text-text-muted text-sm">The time your speakers take to play a sound.</p>
           {#if measuring}
-            <p class="text-neon-cyan animate-pulse">Measuring...</p>
+            <p class="text-neon-cyan animate-pulse" role="status">Measuring…</p>
           {:else}
-            <p class="font-mono text-2xl text-neon-cyan">{outputLatency.toFixed(1)} ms</p>
+            <Button variant="primary" onclick={measureOutput}>Try again</Button>
           {/if}
         </div>
       </GlassCard>
@@ -151,7 +154,7 @@ import { enhance } from '$app/forms';
           </p>
           <p class="font-mono text-sm text-text-muted">Output: {outputLatency.toFixed(1)} ms</p>
           {#if measuring}
-            <p class="text-neon-cyan animate-pulse">Measuring...</p>
+            <p class="text-neon-cyan animate-pulse" role="status">Measuring…</p>
           {:else}
             <div class="flex gap-3 justify-center">
               <Button variant="primary" onclick={measureInput}>Measure</Button>
@@ -165,9 +168,9 @@ import { enhance } from '$app/forms';
       <GlassCard padding="lg">
         <div class="text-center space-y-4">
           <h2 class="font-semibold">Step 3: Display Latency</h2>
-          <p class="text-text-muted text-sm">Measuring rendering latency...</p>
+          <p class="text-text-muted text-sm">The time your screen takes to draw a change.</p>
           {#if measuring}
-            <p class="text-neon-cyan animate-pulse">Measuring...</p>
+            <p class="text-neon-cyan animate-pulse" role="status">Measuring…</p>
           {:else}
             <Button variant="primary" onclick={measureDisplay}>Measure</Button>
           {/if}
@@ -203,5 +206,5 @@ import { enhance } from '$app/forms';
         </div>
       </GlassCard>
     {/if}
-  </main>
+  </div>
 </div>

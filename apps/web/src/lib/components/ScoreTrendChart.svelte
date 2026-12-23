@@ -20,7 +20,7 @@
     score: '#00f5ff',
     accuracy: '#00ff88',
     grid: 'rgba(255, 255, 255, 0.06)',
-    text: '#606070',
+    text: '#868698',
     background: '#0a0a0f',
   };
 

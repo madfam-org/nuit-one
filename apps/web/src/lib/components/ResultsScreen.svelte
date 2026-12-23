@@ -9,11 +9,15 @@
     trackId?: string;
     playerLabel?: string;
     accentColor?: string;
+    /** Nothing was heard from this player's input, so there is no grade to show. */
+    unscored?: boolean;
+    /** The result could not be stored. */
+    saveFailed?: boolean;
     onReplay: () => void;
     onBack: () => void;
   }
 
-  const { result, trackTitle, trackId, playerLabel, accentColor, onReplay, onBack }: Props = $props();
+  const { result, trackTitle, trackId, playerLabel, accentColor, unscored = false, saveFailed = false, onReplay, onBack }: Props = $props();
 
   function grade(accuracy: number): { letter: string; color: string } {
     if (accuracy >= 95) return { letter: 'S', color: '#00f5ff' };
@@ -26,6 +30,7 @@
 
   const g = $derived(grade(result.accuracy));
 
+  let dialog: HTMLDialogElement | undefined = $state();
   let phase = $state<'enter' | 'grade' | 'score' | 'stats' | 'done'>('enter');
   let displayScore = $state(0);
   let showConfetti = $state(false);
@@ -33,6 +38,7 @@
   let prefersReducedMotion = $state(false);
 
   onMount(() => {
+    dialog?.showModal();
     prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReducedMotion) {
@@ -51,7 +57,7 @@
     setTimeout(() => { phase = 'done'; }, 2200);
 
     // Confetti for S/A grades
-    if (result.accuracy >= 90) {
+    if (result.accuracy >= 90 && !unscored) {
       setTimeout(() => { showConfetti = true; }, 400);
       setTimeout(() => { showConfetti = false; }, 3500);
     }
@@ -80,15 +86,29 @@
   }
 </script>
 
-<div class="results-overlay">
+<dialog
+  bind:this={dialog}
+  class="results-overlay"
+  aria-labelledby="results-title"
+  oncancel={(e) => {
+    e.preventDefault();
+    onBack();
+  }}
+>
   <GlassCard padding="lg">
     <div class="results">
-      <h2 class="results-title">Performance Complete</h2>
+      <h1 id="results-title" class="results-title">Performance Complete</h1>
       {#if playerLabel}
-        <p class="player-name" style:color={accentColor ?? '#a0a0b0'}>{playerLabel}</p>
+        <p class="player-name" style:--accent={accentColor ?? '#a0a0b0'}>{playerLabel}</p>
       {/if}
       <p class="track-name">{trackTitle}</p>
 
+      {#if unscored}
+        <p class="unscored">
+          No input was heard, so this run was not graded or saved. Allow microphone access for this site, or choose
+          another input, and play again.
+        </p>
+      {:else}
       <div class="grade" class:grade-animate={phase !== 'enter' && !prefersReducedMotion} style:color={g.color} style:text-shadow="0 0 30px {g.color}">
         {#if phase === 'enter' && !prefersReducedMotion}
           &nbsp;
@@ -138,6 +158,11 @@
           <span class="meta-value">{result.accuracy}%</span>
         </div>
       </div>
+      {/if}
+
+      {#if saveFailed}
+        <p class="save-failed" role="alert">This score could not be saved, so it will not appear in your stats.</p>
+      {/if}
 
       <div class="actions">
         <Button variant="primary" onclick={onReplay}>Play Again</Button>
@@ -159,20 +184,30 @@
       {/each}
     </div>
   {/if}
-</div>
+</dialog>
 
 <style>
   .results-overlay {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: inherit;
     background: rgba(10, 10, 15, 0.85);
     backdrop-filter: blur(8px);
-    z-index: 100;
-    padding: 2rem;
+    padding: clamp(1rem, 4vw, 2rem);
     animation: nuit-fade-in 300ms ease forwards;
+  }
+
+  .results-overlay[open] {
+    display: flex;
+  }
+
+  /* Auto margins centre the card and still let a short screen scroll to its top. */
+  .results-overlay > :global(.nuit-glass-card) {
+    margin: auto;
   }
 
   .results {
@@ -189,6 +224,7 @@
   }
 
   .player-name {
+    color: color-mix(in srgb, var(--accent) 75%, white);
     font-size: 0.875rem;
     font-weight: 600;
     margin-bottom: 0.25rem;
@@ -196,7 +232,15 @@
 
   .track-name {
     font-size: 0.875rem;
-    color: #606070;
+    color: #868698;
+    margin-bottom: 1.5rem;
+  }
+
+  .unscored,
+  .save-failed {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #f59e0b;
     margin-bottom: 1.5rem;
   }
 
@@ -235,8 +279,8 @@
   }
 
   .stat-label {
-    font-size: 0.625rem;
-    color: #606070;
+    font-size: 0.6875rem;
+    color: #868698;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -258,8 +302,8 @@
   }
 
   .meta-label {
-    font-size: 0.625rem;
-    color: #606070;
+    font-size: 0.6875rem;
+    color: #868698;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -278,7 +322,8 @@
   }
 
   .stats-link {
-    font-size: 0.75rem;
+    padding: 0.75rem 0;
+    font-size: 0.8125rem;
     color: #a0a0b0;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -295,7 +340,7 @@
   /* --- Animated reveal --- */
 
   .grade-animate {
-    animation: nuit-scale-bounce 600ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation: nuit-fade-in 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .stats-animate > :global(*) {

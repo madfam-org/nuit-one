@@ -1,31 +1,53 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { page } from '$app/stores';
+
+  let offline = $state(false);
+  onMount(() => {
+    offline = !navigator.onLine;
+  });
+
+  const title = $derived(
+    offline
+      ? 'You are offline'
+      : $page.status === 404
+        ? 'Page not found'
+        : $page.status === 401
+          ? 'You are not signed in'
+          : $page.status === 503
+            ? 'Temporarily unavailable'
+            : 'Something went wrong',
+  );
+  const detail = $derived(
+    offline
+      ? 'This page needs a connection. Reconnect and try again.'
+      : $page.status === 404
+        ? 'There is nothing at this address.'
+        : ($page.error?.message ?? 'An unexpected error occurred.'),
+  );
 </script>
 
-<div class="error-page">
+<svelte:head>
+  <title>{title} · Nuit One</title>
+</svelte:head>
+
+<main class="error-page">
   <div class="error-card">
-    <div class="error-code">{$page.status}</div>
-    <h1 class="error-title">
-      {#if $page.status === 404}
-        Page Not Found
-      {:else if $page.status === 401}
-        Unauthorized
-      {:else if $page.status === 500}
-        Server Error
-      {:else if $page.status === 503}
-        Temporarily Unavailable
-      {:else}
-        Something Went Wrong
-      {/if}
-    </h1>
-    <p class="error-message">{$page.error?.message ?? 'An unexpected error occurred.'}</p>
-    <a href="/" class="error-link">Return Home</a>
+    {#if !offline}<p class="error-code">{$page.status}</p>{/if}
+    <h1 class="error-title">{title}</h1>
+    <p class="error-message">{detail}</p>
+    {#if offline}
+      <button type="button" class="error-link" onclick={() => location.reload()}>Try again</button>
+    {:else}
+      <a href="/" class="error-link">Return Home</a>
+    {/if}
   </div>
-</div>
+</main>
 
 <style>
   .error-page {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -68,8 +90,12 @@
   }
 
   .error-link {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     padding: 0.5rem 1.5rem;
+    border: 0;
+    cursor: pointer;
     background: #00f5ff;
     color: #0a0a0f;
     font-weight: 500;

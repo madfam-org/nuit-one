@@ -100,6 +100,6 @@
   .accuracy {
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
   }
 </style>

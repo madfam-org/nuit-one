@@ -74,7 +74,6 @@
     appearance: none;
     background: rgba(255, 255, 255, 0.08);
     border-radius: 2px;
-    outline: none;
     cursor: pointer;
     writing-mode: vertical-lr;
     direction: rtl;
@@ -108,6 +107,6 @@
 
   .eq-freq {
     font-size: 0.5rem;
-    color: #606070;
+    color: #868698;
   }
 </style>

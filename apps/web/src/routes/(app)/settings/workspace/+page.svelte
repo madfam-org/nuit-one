@@ -73,14 +73,18 @@
   }
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-6">
-    <a href="/settings" class="text-text-muted text-sm hover:text-text-secondary">&larr; Settings</a>
-    <h1 class="text-xl font-bold mt-1">Workspace / Band</h1>
+<svelte:head>
+  <title>Workspace · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-xl mb-6">
+    <a href="/settings" class="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-secondary">&larr; Settings</a>
+    <h1 class="text-xl font-bold">Workspace / Band</h1>
     <p class="text-text-muted text-sm">Manage your band members and invitations</p>
   </header>
 
-  <main class="mx-auto max-w-xl space-y-6">
+  <div class="mx-auto max-w-xl space-y-6">
     <!-- Members list -->
     <GlassCard padding="lg">
       <h2 class="font-semibold mb-4">Members ({data.members.length})</h2>
@@ -107,8 +111,9 @@
                 size="sm"
                 onclick={() => handleRemove(member.userId)}
                 disabled={removing === member.userId}
+                aria-label="Remove {member.displayName}"
               >
-                {removing === member.userId ? '...' : 'Remove'}
+                {removing === member.userId ? 'Removing…' : 'Remove'}
               </Button>
             {/if}
           </div>
@@ -124,10 +129,10 @@
         <h2 class="font-semibold mb-4">Invite Member</h2>
 
         {#if inviteError}
-          <p class="text-red-400 text-sm mb-3">{inviteError}</p>
+          <p class="text-red-400 text-sm mb-3" role="alert">{inviteError}</p>
         {/if}
         {#if inviteSuccess}
-          <p class="text-green-400 text-sm mb-3">{inviteSuccess}</p>
+          <p class="text-green-400 text-sm mb-3" role="status">{inviteSuccess}</p>
         {/if}
 
         <div class="space-y-3">
@@ -138,7 +143,7 @@
               type="email"
               bind:value={inviteEmail}
               placeholder="band@example.com"
-              class="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-neon-cyan/50 focus:ring-1 focus:ring-neon-cyan/30"
+              class="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-text-muted focus:border-neon-cyan"
             />
           </div>
           <div>
@@ -146,7 +151,7 @@
             <select
               id="invite-role"
               bind:value={inviteRole}
-              class="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-neon-cyan/50 focus:ring-1 focus:ring-neon-cyan/30"
+              class="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-neon-cyan"
             >
               <option value="member">Member</option>
               <option value="admin">Admin</option>
@@ -159,7 +164,7 @@
             onclick={handleInvite}
             disabled={inviting || !inviteEmail.trim()}
           >
-            {inviting ? 'Sending...' : 'Send Invitation'}
+            {inviting ? 'Sending…' : 'Send Invitation'}
           </Button>
         </div>
       </GlassCard>
@@ -192,5 +197,5 @@
         </div>
       </GlassCard>
     {/if}
-  </main>
+  </div>
 </div>

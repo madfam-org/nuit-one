@@ -154,9 +154,10 @@
 
 <div class="practice" style:--pg-cyan={colors.neon.cyan} style:--pg-text={colors.text.primary} style:--pg-soft={colors.text.secondary}>
   <header class="intro">
-    <p class="eyebrow">Guitar karaoke · demo</p>
-    <h1>{score?.source.title ?? 'Guitar karaoke demo'}</h1>
-    <p class="blurb">An original synthetic étude, generated for Nuit One: not a recording of anyone.</p>
+    <h1 lang={score?.source.title ? 'es' : undefined}>{score?.source.title ?? 'Guitar karaoke demo'}</h1>
+    <p class="blurb">
+      Guitar karaoke demo. An original synthetic étude, generated for Nuit One: not a recording of anyone.
+    </p>
   </header>
 
   {#if score}
@@ -167,13 +168,13 @@
       </div>
     {/if}
     {#if data.twinStage && !asked}
-      <div class="stage-wait" aria-hidden="true"></div>
+      <div class="stage-wait" role="status">Loading the 3D neck…</div>
     {/if}
     <!-- Once built, the stage stays while the flat view is shown, so that coming back to it is instant. -->
     {#if stageAvailable && stageModule}
       <div hidden={preferFlat}>
         {#await stageModule}
-          <div class="stage-wait" aria-hidden="true"></div>
+          <div class="stage-wait" role="status">Loading the 3D neck…</div>
         {:then { default: TwinStage }}
           <TwinStage
             twinUrl={FRETTED_NECK_TWIN_URL}
@@ -224,16 +225,6 @@
     gap: 0.375rem;
   }
 
-  .eyebrow {
-    margin: 0;
-    font-family: var(--font-mono, ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--pg-cyan);
-  }
-
   h1 {
     margin: 0;
     font-size: 1.5rem;
@@ -258,7 +249,7 @@
   }
 
   .views button {
-    min-height: 2.25rem;
+    min-height: 2.75rem;
     padding: 0 0.875rem;
     font: inherit;
     font-size: 0.8125rem;
@@ -282,6 +273,10 @@
 
   /* Holds the place of the view while the browser is asked what it can draw. */
   .stage-wait {
+    display: grid;
+    place-items: center;
+    font-size: 0.875rem;
+    color: var(--pg-soft);
     aspect-ratio: 16 / 5;
     min-height: 220px;
     max-height: 520px;

@@ -52,49 +52,34 @@ import { goto, invalidateAll } from '$app/navigation';
   }
 
   let processingTrackId = $state<string | null>(null);
-  let processingJobId = $state<string | null>(null);
 
   async function handleUploadComplete(trackId: string) {
     await invalidateAll();
     processingTrackId = trackId;
-    try {
-      const res = await fetch('/api/process', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trackId }),
-      });
-      if (!res.ok) {
-        console.error('Failed to trigger processing');
-        processingTrackId = null;
-        return;
-      }
-      const result = await res.json();
-      processingJobId = result.jobId;
-    } catch {
-      processingTrackId = null;
-      processingJobId = null;
-    }
   }
 
   function handleProcessingComplete() {
     processingTrackId = null;
-    processingJobId = null;
     invalidateAll();
   }
 </script>
 
-<div class="min-h-screen bg-nuit-base p-8">
-  <header class="mb-8 flex items-center justify-between">
+<svelte:head>
+  <title>Dashboard · Nuit One</title>
+</svelte:head>
+
+<div class="p-4 pb-10 sm:p-8">
+  <header class="mx-auto max-w-3xl mb-8 flex items-center justify-between">
     <h1 class="text-2xl font-bold">
       <span class="text-neon-cyan">Nuit</span> One
     </h1>
     <div class="flex items-center gap-4">
-      <a href="/projects" class="text-text-secondary text-sm hover:text-neon-cyan transition-colors">Projects</a>
-      <span class="text-text-secondary text-sm">{data.user?.displayName ?? 'User'}</span>
+      <span class="hidden text-text-secondary text-sm sm:inline">{data.user?.displayName ?? 'User'}</span>
+      <a href="/settings" class="inline-flex min-h-11 items-center text-text-secondary text-sm hover:text-neon-cyan transition-colors">Settings</a>
     </div>
   </header>
 
-  <main class="mx-auto max-w-3xl space-y-6">
+  <div class="mx-auto max-w-3xl space-y-6">
     {#if !data.hasCalibration && !calibrationDismissed}
       <div class="calibration-banner">
         <div class="calibration-content">
@@ -117,7 +102,7 @@ import { goto, invalidateAll } from '$app/navigation';
 
     {#if processingTrackId}
       <section class="dashboard-section">
-        <ProcessingStatus trackId={processingTrackId} jobId={processingJobId} onComplete={handleProcessingComplete} />
+        <ProcessingStatus trackId={processingTrackId} onComplete={handleProcessingComplete} />
       </section>
     {/if}
 
@@ -135,7 +120,7 @@ import { goto, invalidateAll } from '$app/navigation';
         <p class="mt-2 text-sm text-red-400" role="alert">{demoError}</p>
       {/if}
     </section>
-  </main>
+  </div>
 </div>
 
 {#if showOnboarding}
@@ -148,7 +133,6 @@ import { goto, invalidateAll } from '$app/navigation';
     padding: 1rem 1.25rem;
     background: rgba(0, 245, 255, 0.04);
     border: 1px solid rgba(0, 245, 255, 0.15);
-    border-left: 3px solid #00f5ff;
     border-radius: 12px;
   }
 
@@ -156,10 +140,12 @@ import { goto, invalidateAll } from '$app/navigation';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
   }
 
   .calibration-text {
+    flex: 1 1 14rem;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -183,6 +169,9 @@ import { goto, invalidateAll } from '$app/navigation';
   }
 
   .calibrate-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
     padding: 0.375rem 1rem;
     background: rgba(0, 245, 255, 0.12);
     color: #00f5ff;
@@ -202,10 +191,12 @@ import { goto, invalidateAll } from '$app/navigation';
   .dismiss-btn {
     background: none;
     border: none;
-    color: #606070;
+    color: #868698;
     font-size: 1.25rem;
     cursor: pointer;
-    padding: 0.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 8px;
     line-height: 1;
     transition: color 150ms ease;
   }

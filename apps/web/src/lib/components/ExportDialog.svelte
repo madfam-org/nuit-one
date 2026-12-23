@@ -139,7 +139,7 @@
   }
 
   .export-subtitle {
-    color: #606070;
+    color: #868698;
     font-size: 0.875rem;
     margin-bottom: 1.5rem;
   }
