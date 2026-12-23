@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Button, GlassCard } from '@nuit-one/ui';
+  import { onMount } from 'svelte';
 
   interface Props {
     onComplete: () => void;
@@ -8,7 +9,10 @@
 
   const { onComplete, onTryDemo }: Props = $props();
 
+  let dialog: HTMLDialogElement | undefined = $state();
   let step = $state(0);
+
+  onMount(() => dialog?.showModal());
 
   const steps = [
     {
@@ -39,10 +43,19 @@
   }
 </script>
 
-<div class="onboarding-overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+<dialog
+  bind:this={dialog}
+  class="onboarding-overlay"
+  aria-labelledby="onboarding-title"
+  oncancel={(e) => {
+    e.preventDefault();
+    skip();
+  }}
+>
   <GlassCard>
     <div class="onboarding-content">
-      <div class="step-indicators">
+      <p class="sr-only" aria-live="polite">Step {step + 1} of {steps.length}</p>
+      <div class="step-indicators" aria-hidden="true">
         {#each steps as _, i}
           <div class="step-dot" class:active={i === step} class:completed={i < step}></div>
         {/each}
@@ -68,26 +81,33 @@
       </div>
     </div>
   </GlassCard>
-</div>
+</dialog>
 
 <style>
   .onboarding-overlay {
-    position: fixed;
-    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: inherit;
+    background: rgba(10, 10, 15, 0.85);
+    backdrop-filter: blur(8px);
+    padding: 1.5rem;
+    animation: nuit-fade-in 300ms ease forwards;
+  }
+
+  .onboarding-overlay[open] {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(10, 10, 15, 0.85);
-    backdrop-filter: blur(8px);
-    z-index: 200;
-    padding: 1.5rem;
-    animation: nuit-fade-in 300ms ease forwards;
   }
 
   .onboarding-content {
     text-align: center;
     max-width: 400px;
-    padding: 1.5rem;
+    padding: clamp(0.25rem, 2vw, 1.5rem);
   }
 
   .step-indicators {
@@ -129,7 +149,9 @@
   }
 
   .calibrate-link {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     padding: 0.5rem 1.25rem;
     background: rgba(0, 245, 255, 0.1);
     color: #00f5ff;

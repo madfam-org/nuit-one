@@ -28,7 +28,7 @@
     background: rgba(139, 92, 246, 0.12);
     border: 1px solid rgba(139, 92, 246, 0.3);
     border-radius: 6px;
-    color: #8b5cf6;
+    color: #a78bfa;
     font-size: 13px;
     font-weight: 600;
   }

@@ -36,6 +36,8 @@
   .bottom-tabs {
     display: flex;
     align-items: stretch;
+    flex-shrink: 0;
+    width: 100%;
     height: 56px;
     background: rgba(10, 10, 15, 0.95);
     backdrop-filter: blur(16px);
@@ -44,21 +46,28 @@
 
   .tab-item {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
     text-decoration: none;
-    color: #606070;
+    color: #a0a0b0;
     transition: color 0.15s ease;
   }
 
   .tab-item:hover {
-    color: #a0a0b0;
+    color: #f0f0f5;
   }
 
-  .active {
+  .tab-item:focus-visible {
+    outline: 2px solid #00f5ff;
+    outline-offset: -2px;
+  }
+
+  .active,
+  .active:hover {
     color: #00f5ff;
   }
 
@@ -76,7 +85,7 @@
   }
 
   .tab-label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
   }
 </style>

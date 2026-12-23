@@ -81,7 +81,6 @@
     appearance: none;
     background: rgba(255, 255, 255, 0.08);
     border-radius: 2px;
-    outline: none;
     cursor: pointer;
   }
 
@@ -107,7 +106,7 @@
 
   .reverb-value {
     font-family: var(--font-mono, monospace);
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     color: #a0a0b0;
     min-width: 2.5rem;
     text-align: right;
@@ -120,9 +119,9 @@
 
   .preset-btn {
     padding: 0.25rem 0.625rem;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 600;
-    color: #606070;
+    color: #868698;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 4px;
@@ -137,7 +136,7 @@
   }
 
   .preset-btn.active {
-    color: #8b5cf6;
+    color: #a78bfa;
     border-color: rgba(139, 92, 246, 0.4);
     background: rgba(139, 92, 246, 0.08);
   }

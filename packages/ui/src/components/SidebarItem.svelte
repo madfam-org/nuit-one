@@ -19,6 +19,7 @@
   class:collapsed
   data-sveltekit-preload-data
   title={collapsed ? label : undefined}
+  aria-label={collapsed ? label : undefined}
   aria-current={active ? 'page' : undefined}
 >
   <span class="icon">
@@ -56,6 +57,11 @@
   .active {
     color: #00f5ff;
     background: rgba(0, 245, 255, 0.08);
+  }
+
+  .sidebar-item:focus-visible {
+    outline: 2px solid #00f5ff;
+    outline-offset: -2px;
   }
 
   .active:hover {

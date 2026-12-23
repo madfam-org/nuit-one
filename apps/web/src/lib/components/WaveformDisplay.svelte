@@ -153,8 +153,9 @@
   tabindex={0}
   aria-label="Waveform seek position"
   aria-valuemin={0}
-  aria-valuemax={duration}
-  aria-valuenow={currentTime}
+  aria-valuemax={Math.round(duration)}
+  aria-valuenow={Math.round(currentTime)}
+  aria-valuetext="{Math.round(currentTime)} of {Math.round(duration)} seconds"
   onclick={handleClick}
   onmousedown={handleMouseDown}
   onmousemove={handleMouseMove}

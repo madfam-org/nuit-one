@@ -48,6 +48,15 @@
 
   let stage = $state.raw<Stage | null>(null);
   let twin = $state.raw<TwinData | null>(null);
+  /** The pack's own words, for people. Every pack is a drawing at true size until someone measures a real instrument. */
+  const packLabel = $derived.by(() => {
+    if (!twin) return '';
+    const name = twin.slug.replaceAll('-', ' ');
+    const checked =
+      twin.status === 'measured' ? 'measured from a real instrument' : 'drawn at true size, not measured from a real one';
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ${twin.preset.replaceAll('-', ' ')}: ${checked}.`;
+  });
+
   let nowText = $state('');
   let nextText = $state('');
 
@@ -124,7 +133,10 @@
   style:--ts-text={colors.text.primary}
   style:--ts-soft={colors.text.secondary}
 >
-  <div class="surface" aria-hidden="true">
+  <div class="surface" aria-hidden={stage ? 'true' : undefined}>
+    {#if !stage}
+      <p class="wait" role="status">Loading the 3D neck…</p>
+    {/if}
     {#if stage}
       <svelte:boundary onerror={(error) => onfail(error instanceof Error ? error.message : 'the stage stopped')}>
         <Canvas toneMapping={NoToneMapping} shadows={false} dpr={[1, 2]}>
@@ -154,8 +166,8 @@
 
   {#if twin}
     <p class="source">
-      {twin.slug} · {twin.preset} · {twin.status} ·
-      <a href={provenanceUrl}>built from the hyperobjects commons</a>
+      {packLabel}
+      <a href={provenanceUrl}>Built from the hyperobjects commons</a>
     </p>
   {/if}
 </section>
@@ -185,6 +197,16 @@
       inset 0 0 0 1px rgba(255, 255, 255, 0.02);
   }
 
+  .wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ts-soft);
+  }
+
   .words {
     display: grid;
     gap: 0.25rem;
@@ -204,7 +226,7 @@
   .label {
     flex: none;
     width: 2.75rem;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -215,7 +237,7 @@
   }
 
   .label--next {
-    color: var(--ts-violet);
+    color: color-mix(in srgb, var(--ts-violet) 75%, white);
   }
 
   .text {
@@ -223,6 +245,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  @media (max-width: 560px) {
+    .text {
+      white-space: normal;
+    }
   }
 
   .legend {
@@ -289,11 +317,9 @@
 
   .source {
     margin: 0;
-    font-family: var(--ts-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+    line-height: 1.5;
     color: var(--ts-soft);
-    opacity: 0.85;
   }
 
   .source a {

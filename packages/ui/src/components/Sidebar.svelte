@@ -10,7 +10,7 @@
   const { collapsed, onToggle, children }: Props = $props();
 </script>
 
-<aside class="sidebar" class:collapsed aria-label="Main navigation">
+<nav class="sidebar" class:collapsed aria-label="Main navigation">
   <div class="sidebar-header">
     {#if !collapsed}
       <span class="logo-text">nuit</span>
@@ -27,10 +27,10 @@
       </button>
     {/if}
   </div>
-  <nav class="sidebar-nav">
+  <div class="sidebar-nav">
     {@render children()}
-  </nav>
-</aside>
+  </div>
+</nav>
 
 <style>
   .sidebar {
@@ -74,8 +74,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border: none;
     border-radius: 6px;
     background: transparent;
@@ -90,8 +90,8 @@
   }
 
   .toggle-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
+    outline: 2px solid #00f5ff;
+    outline-offset: 1px;
   }
 
   .sidebar-nav {

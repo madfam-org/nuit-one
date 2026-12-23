@@ -93,7 +93,7 @@
     left: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -117,9 +117,9 @@
     right: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     background: rgba(0, 245, 255, 0.15);
     color: #00f5ff;
     backdrop-filter: blur(8px);
@@ -134,8 +134,8 @@
     right: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.6rem;
-    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6875rem;
+    font-family: var(--font-mono);
     background: rgba(0, 0, 0, 0.6);
     color: #e0e0e8;
     backdrop-filter: blur(8px);
@@ -156,7 +156,7 @@
 
   .track-artist {
     font-size: 0.7rem;
-    color: #606070;
+    color: #868698;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

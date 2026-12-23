@@ -35,6 +35,19 @@
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
+  function seekBy(seconds: number) {
+    player.seek(Math.min(player.duration, Math.max(0, player.currentTime + seconds)));
+  }
+
+  function handleSeekKeydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowLeft') seekBy(-5);
+    else if (e.key === 'ArrowRight') seekBy(5);
+    else if (e.key === 'Home') player.seek(0);
+    else if (e.key === 'End') player.seek(player.duration);
+    else return;
+    e.preventDefault();
+  }
+
   function handleSeek(e: MouseEvent) {
     const bar = e.currentTarget as HTMLElement;
     const rect = bar.getBoundingClientRect();
@@ -42,14 +55,22 @@
     player.seek(pct * player.duration);
   }
 
+  /** Page-wide shortcuts. A focused control keeps its own keys: Space presses a button, arrows move a slider. */
   function handleKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    if (target?.closest('input:not([type="range"]), select, textarea, [contenteditable="true"]')) return;
+    const onButton = target?.closest('a, button, summary');
+    const onSlider = target?.closest('[type="range"], [role="slider"]');
+
     if (e.code === 'Space') {
+      if (onButton) return;
       e.preventDefault();
       player.togglePlayback();
     } else if (e.code === 'ArrowLeft') {
-      player.seek(Math.max(0, player.currentTime - 5));
+      if (!onSlider) seekBy(-5);
     } else if (e.code === 'ArrowRight') {
-      player.seek(Math.min(player.duration, player.currentTime + 5));
+      if (!onSlider) seekBy(5);
     } else if (showLoopControls && e.code === 'KeyL' && !e.metaKey && !e.ctrlKey) {
       if (player.isLooping) {
         player.clearLoopRegion();
@@ -107,7 +128,8 @@
       <Button
         variant="ghost"
         size="sm"
-        aria-label={player.isLooping ? 'Disable loop' : 'Enable loop'}
+        aria-label="Loop"
+        aria-pressed={player.isLooping}
         onclick={() => player.isLooping ? player.clearLoopRegion() : player.setLoopRegion(0, player.duration)}
       >
         <span class="loop-label" class:active={player.isLooping}>L</span>
@@ -124,7 +146,8 @@
       <Button
         variant="ghost"
         size="sm"
-        aria-label={metronomeActive ? 'Disable metronome' : 'Enable metronome'}
+        aria-label="Metronome, {tempoBpm} BPM"
+        aria-pressed={metronomeActive}
         onclick={toggleMetronome}
       >
         <span class="metronome-label" class:active={metronomeActive}>
@@ -142,18 +165,11 @@
     tabindex={0}
     aria-label="Seek position"
     aria-valuemin={0}
-    aria-valuemax={player.duration}
-    aria-valuenow={player.currentTime}
+    aria-valuemax={Math.round(player.duration)}
+    aria-valuenow={Math.round(player.currentTime)}
+    aria-valuetext="{formatTime(player.currentTime)} of {formatTime(player.duration)}"
     onclick={handleSeek}
-    onkeydown={(e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        player.seek(Math.max(0, player.currentTime - 5));
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        player.seek(Math.min(player.duration, player.currentTime + 5));
-      }
-    }}
+    onkeydown={handleSeekKeydown}
   >
     <div class="seek-track">
       <div
@@ -196,7 +212,8 @@
   .seek-bar {
     flex: 1;
     cursor: pointer;
-    padding: 0.5rem 0;
+    padding: 0.75rem 0;
+    border-radius: 4px;
   }
 
   .seek-track {
@@ -221,7 +238,7 @@
   .loop-label {
     font-size: 0.75rem;
     font-weight: 700;
-    color: #606070;
+    color: #868698;
     transition: color 150ms ease;
   }
 
@@ -232,21 +249,36 @@
 
   .loop-info {
     font-family: var(--font-mono, monospace);
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     color: #00f5ff;
-    opacity: 0.7;
   }
 
   .metronome-label {
     font-family: var(--font-mono, monospace);
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    color: #606070;
+    color: #868698;
     transition: color 150ms ease;
   }
 
   .metronome-label.active {
     color: #f59e0b;
     text-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+  }
+
+  /* On a phone the seek bar takes its own line instead of the few pixels left between the buttons. */
+  @media (max-width: 520px) {
+    .transport {
+      flex-wrap: wrap;
+    }
+
+    .seek-bar {
+      order: 1;
+      flex-basis: 100%;
+    }
+
+    .time:last-child {
+      margin-left: auto;
+    }
   }
 </style>

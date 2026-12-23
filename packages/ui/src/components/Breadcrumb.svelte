@@ -61,6 +61,6 @@
   .separator {
     display: flex;
     align-items: center;
-    color: #606070;
+    color: #868698;
   }
 </style>

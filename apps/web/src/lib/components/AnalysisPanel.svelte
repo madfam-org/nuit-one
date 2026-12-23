@@ -112,7 +112,7 @@
   }
 
   .bpm-label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     opacity: 0.7;
   }

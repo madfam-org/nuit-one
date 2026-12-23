@@ -1,7 +1,6 @@
 <script lang="ts">
-  
   import type { CatalogTrack } from '@nuit-one/shared';
-import { GlassCard } from '@nuit-one/ui';
+  import { GlassCard } from '@nuit-one/ui';
   import GenreChips from '$lib/components/discover/GenreChips.svelte';
   import HeroCarousel from '$lib/components/discover/HeroCarousel.svelte';
   import SearchInput from '$lib/components/discover/SearchInput.svelte';
@@ -14,6 +13,7 @@ import { GlassCard } from '@nuit-one/ui';
   let searchResults = $state<CatalogTrack[]>([]);
   let searchQuery = $state('');
   let searching = $state(false);
+  let loadFailed = $state(false);
   let selectedGenre = $state<string | null>(null);
   let genreTracks = $state<CatalogTrack[]>([]);
   let loadingGenre = $state(false);
@@ -33,11 +33,14 @@ import { GlassCard } from '@nuit-one/ui';
       return;
     }
     searching = true;
+    loadFailed = false;
     try {
       const res = await fetch(`/api/catalog/search?q=${encodeURIComponent(query)}&limit=30`);
-      if (res.ok) {
-        searchResults = await res.json();
-      }
+      if (!res.ok) throw new Error(`Search answered ${res.status}`);
+      searchResults = await res.json();
+    } catch (err) {
+      console.error('Catalog search failed:', err);
+      loadFailed = true;
     } finally {
       searching = false;
     }
@@ -51,11 +54,14 @@ import { GlassCard } from '@nuit-one/ui';
       return;
     }
     loadingGenre = true;
+    loadFailed = false;
     try {
       const res = await fetch(`/api/catalog/search?genre=${encodeURIComponent(genre)}&limit=30`);
-      if (res.ok) {
-        genreTracks = await res.json();
-      }
+      if (!res.ok) throw new Error(`The genre answered ${res.status}`);
+      genreTracks = await res.json();
+    } catch (err) {
+      console.error('Loading the genre failed:', err);
+      loadFailed = true;
     } finally {
       loadingGenre = false;
     }
@@ -63,7 +69,7 @@ import { GlassCard } from '@nuit-one/ui';
 </script>
 
 <svelte:head>
-  <title>Discover - Nuit One</title>
+  <title>Discover · Nuit One</title>
 </svelte:head>
 
 <div class="discover-page">
@@ -83,6 +89,12 @@ import { GlassCard } from '@nuit-one/ui';
         <div class="loading-state">
           <div class="spinner"></div>
           <span class="loading-text">Searching...</span>
+        </div>
+      {:else if loadFailed}
+        <div class="empty-state" role="alert">
+          <GlassCard padding="lg">
+            <p class="empty-text">The search did not work. Check your connection and try again.</p>
+          </GlassCard>
         </div>
       {:else if searchResults.length === 0}
         <div class="empty-state">
@@ -175,7 +187,7 @@ import { GlassCard } from '@nuit-one/ui';
 
   .page-subtitle {
     font-size: 0.875rem;
-    color: #606070;
+    color: #868698;
     margin: 0;
   }
 
@@ -263,7 +275,7 @@ import { GlassCard } from '@nuit-one/ui';
   }
 
   .empty-genre {
-    color: #606070;
+    color: #868698;
     font-size: 0.8rem;
     margin: 0.5rem 0 0;
   }

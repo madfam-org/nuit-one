@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
 
   interface Props {
+    /** `interactive` is only a look: put the card inside a link or a button, which carries the role and the focus. */
     variant?: 'default' | 'elevated' | 'interactive';
     padding?: 'sm' | 'md' | 'lg';
     class?: string;
@@ -23,14 +24,11 @@
   } as const;
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   class="nuit-glass-card {className}"
   class:interactive={variant === 'interactive'}
   style:--gc-padding={paddings[padding]}
   style:--gc-bg={backgrounds[variant]}
-  role={variant === 'interactive' ? 'button' : undefined}
-  tabindex={variant === 'interactive' ? 0 : undefined}
 >
   {#if children}
     {@render children()}
@@ -54,7 +52,6 @@
 
   .nuit-glass-card.interactive {
     cursor: pointer;
-    outline: none;
   }
 
   .nuit-glass-card.interactive:hover {
@@ -65,11 +62,8 @@
     background: rgba(255, 255, 255, 0.06);
   }
 
-  .nuit-glass-card.interactive:focus-visible {
-    border-color: rgba(0, 245, 255, 0.5);
-    box-shadow:
-      0 8px 32px rgba(0, 0, 0, 0.4),
-      0 0 0 2px rgba(0, 245, 255, 0.3);
+  :global(:is(a, button):focus-visible) > .nuit-glass-card.interactive {
+    border-color: #00f5ff;
   }
 
   .nuit-glass-card.interactive:active {

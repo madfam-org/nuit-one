@@ -157,9 +157,9 @@
 <div class="practice" style:--pg-cyan={colors.neon.cyan} style:--pg-text={colors.text.primary} style:--pg-soft={colors.text.secondary} style:--pg-amber={colors.neon.amber}>
   <header class="intro">
     <a class="back" href="/tracks/{data.track.id}">&larr; {data.track.title}</a>
-    <p class="eyebrow">Guitar karaoke</p>
     <!-- The track's own title: a transcription's title is the name of the engine's work file. -->
     <h1>{data.track.title}</h1>
+    <p class="kind">Guitar karaoke</p>
   </header>
 
   {#if data.expired}
@@ -294,14 +294,10 @@
     border-radius: 4px;
   }
 
-  .eyebrow {
+  .kind {
     margin: 0;
-    font-family: var(--font-mono, ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--pg-cyan);
+    font-size: 0.875rem;
+    color: var(--pg-soft);
   }
 
   h1 {

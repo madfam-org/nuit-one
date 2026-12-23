@@ -28,7 +28,7 @@ export const colors = {
   text: {
     primary: '#f0f0f5',
     secondary: '#a0a0b0',
-    muted: '#606070',
+    muted: '#868698',
   },
 
   status: {

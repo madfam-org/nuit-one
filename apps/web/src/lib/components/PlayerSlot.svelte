@@ -45,7 +45,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   );
 
   const accentColor = $derived(
-    selectedInstrument ? INSTRUMENT_COLORS[selectedInstrument] : '#606070'
+    selectedInstrument ? INSTRUMENT_COLORS[selectedInstrument] : '#868698'
   );
 </script>
 
@@ -60,6 +60,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   <div class="slot-controls">
     <select
       class="slot-select"
+      aria-label="Instrument for player {playerIndex + 1}"
       value={selectedInstrument ?? ''}
       onchange={(e) => {
         const val = (e.target as HTMLSelectElement).value;
@@ -73,19 +74,19 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
     </select>
 
     {#if onInputTypeChange}
-      <div class="input-toggle" role="radiogroup" aria-label="Input type">
+      <div class="input-toggle" role="group" aria-label="Input for player {playerIndex + 1}">
         <button
+          type="button"
           class="toggle-btn"
           class:active={inputType === 'microphone'}
-          aria-checked={inputType === 'microphone'}
-          role="radio"
+          aria-pressed={inputType === 'microphone'}
           onclick={() => onInputTypeChange('microphone')}
         >Mic</button>
         <button
+          type="button"
           class="toggle-btn"
           class:active={inputType === 'midi'}
-          aria-checked={inputType === 'midi'}
-          role="radio"
+          aria-pressed={inputType === 'midi'}
           disabled={!midiSupported}
           title={midiSupported ? 'Use MIDI controller' : 'Web MIDI API not supported in this browser'}
           onclick={() => onInputTypeChange('midi')}
@@ -96,6 +97,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
     {#if inputType === 'midi' && onMidiDeviceChange}
       <select
         class="slot-select device-select"
+        aria-label="MIDI device for player {playerIndex + 1}"
         value={selectedMidiDeviceId ?? ''}
         onchange={(e) => {
           const val = (e.target as HTMLSelectElement).value;
@@ -110,6 +112,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
     {:else if inputType === 'microphone' && audioDevices.length > 1}
       <select
         class="slot-select device-select"
+        aria-label="Microphone for player {playerIndex + 1}"
         value={selectedDeviceId ?? ''}
         onchange={(e) => {
           const val = (e.target as HTMLSelectElement).value;
@@ -132,8 +135,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
 <style>
   .player-slot {
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-left: 3px solid var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
     border-radius: 0.5rem;
     padding: 0.75rem;
     display: flex;
@@ -150,7 +152,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   .player-label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) 75%, white);
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -158,10 +160,11 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   .remove-btn {
     background: none;
     border: none;
-    color: #606070;
+    color: #868698;
     font-size: 1.125rem;
     cursor: pointer;
-    padding: 0 0.25rem;
+    width: 2rem;
+    height: 2rem;
     line-height: 1;
     transition: color 150ms ease;
   }
@@ -183,14 +186,10 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 0.375rem;
     color: #f0f0f5;
+    min-height: 2.5rem;
     padding: 0.375rem 0.5rem;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     cursor: pointer;
-  }
-
-  .slot-select:focus {
-    outline: none;
-    border-color: var(--accent);
   }
 
   .device-select {
@@ -208,14 +207,24 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   .toggle-btn {
     background: rgba(0, 0, 0, 0.3);
     border: none;
-    color: #808090;
-    padding: 0.375rem 0.625rem;
-    font-size: 0.7rem;
+    color: #a0a0b0;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 150ms ease;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  @media (pointer: coarse) {
+    .toggle-btn {
+      min-height: 2.75rem;
+    }
+  }
+
+  .toggle-btn:focus-visible {
+    outline-offset: -2px;
   }
 
   .toggle-btn:not(:last-child) {
@@ -238,7 +247,7 @@ import { INSTRUMENT_COLORS, INSTRUMENT_LABELS } from '@nuit-one/shared';
   }
 
   .note-info {
-    font-size: 0.7rem;
-    color: #606070;
+    font-size: 0.75rem;
+    color: #868698;
   }
 </style>

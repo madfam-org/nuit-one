@@ -26,7 +26,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
   }
 
   if (track.status !== 'ready') throw error(400, 'Track is not ready');
-  if (!track.r2Key) throw error(400, 'Track has no audio file');
+  if (!track.r2Key)
+    throw error(400, 'This track has no full recording to listen to, so guitar karaoke is not available for it.');
 
   return { track: summary, audioUrl: audioUrlFor(track.r2Key) as string | null, expired: false };
 };

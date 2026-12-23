@@ -43,7 +43,7 @@
     box-shadow: 0 0 12px rgba(0, 245, 255, 0.2);
   }
 
-  .sm { width: 28px; height: 28px; font-size: 10px; }
+  .sm { width: 28px; height: 28px; font-size: 11px; }
   .md { width: 36px; height: 36px; font-size: 13px; }
   .lg { width: 48px; height: 48px; font-size: 16px; }
 

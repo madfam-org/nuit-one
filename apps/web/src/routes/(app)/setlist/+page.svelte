@@ -1,7 +1,6 @@
 <script lang="ts">
-  
   import { Button, GlassCard } from '@nuit-one/ui';
-import { onMount } from 'svelte';
+  import { tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { getSetlistStore } from '$lib/stores/setlist.svelte.js';
   import type { PageData } from './$types';
@@ -13,44 +12,6 @@ import { onMount } from 'svelte';
   // Track which available track is already in the setlist
   const setlistTrackIds = $derived(new Set(setlist.tracks.map((t) => t.trackId)));
   const canStart = $derived(setlist.tracks.length > 0);
-
-  // Offline prefetch state
-  let prefetching = $state(false);
-  let prefetchProgress = $state(0);
-  let prefetchTotal = $state(0);
-  let prefetchDone = $state(false);
-  let hasServiceWorker = $state(false);
-
-  onMount(() => {
-    hasServiceWorker = !!navigator.serviceWorker?.controller;
-  });
-
-  async function downloadForOffline() {
-    if (prefetching || setlist.tracks.length === 0) return;
-    prefetching = true;
-    prefetchDone = false;
-    prefetchProgress = 0;
-    prefetchTotal = 0;
-
-    async function stemUrlsFetcher(trackId: string): Promise<Record<string, string>> {
-      try {
-        const res = await fetch(`/api/tracks/${trackId}/stems`);
-        if (!res.ok) return {};
-        const data = await res.json();
-        return data.urls ?? {};
-      } catch {
-        return {};
-      }
-    }
-
-    await setlist.prefetchStems(stemUrlsFetcher, (completed, total) => {
-      prefetchProgress = completed;
-      prefetchTotal = total;
-    });
-
-    prefetching = false;
-    prefetchDone = true;
-  }
 
   function addTrack(id: string, title: string) {
     if (setlistTrackIds.has(id)) return;
@@ -68,6 +29,20 @@ import { onMount } from 'svelte';
     if (first) {
       goto(`/perform/${first.trackId}?setlist=true`);
     }
+  }
+
+  let moved = $state('');
+
+  /** The keyboard and touch way to reorder. The focus follows the track, not the row it left. */
+  async function moveTrack(index: number, step: -1 | 1) {
+    const track = setlist.tracks[index];
+    if (!track) return;
+    setlist.moveTrack(index, index + step);
+    moved = `${track.title} is now number ${index + step + 1} of ${setlist.tracks.length}.`;
+    await tick();
+    const row = document.querySelector(`[data-track="${CSS.escape(track.trackId)}"]`);
+    const same = row?.querySelector<HTMLButtonElement>(`[data-step="${step}"]:not(:disabled)`);
+    (same ?? row?.querySelector<HTMLButtonElement>('[data-step]:not(:disabled)'))?.focus();
   }
 
   // Drag-and-drop state
@@ -109,6 +84,10 @@ import { onMount } from 'svelte';
   }
 </script>
 
+<svelte:head>
+  <title>Setlist · Nuit One</title>
+</svelte:head>
+
 <div class="setlist-page">
   <header class="setlist-header">
     <h1 class="page-title">Build Your Setlist</h1>
@@ -121,7 +100,10 @@ import { onMount } from 'svelte';
       <GlassCard padding="md">
         <h2 class="panel-title">Available Tracks</h2>
         {#if data.availableTracks.length === 0}
-          <p class="empty-text">No playable tracks found. Import a song first.</p>
+          <p class="empty-text">
+            Nothing to play yet. A track appears here once it has notes to play along with. Upload a song from the
+            <a href="/dashboard" class="link">dashboard</a>.
+          </p>
         {:else}
           <ul class="track-list" role="list">
             {#each data.availableTracks as track (track.id)}
@@ -129,10 +111,11 @@ import { onMount } from 'svelte';
               <li class="track-item" class:in-setlist={inSetlist}>
                 <span class="track-title">{track.title}</span>
                 <button
+                  type="button"
                   class="add-btn"
                   disabled={inSetlist}
                   onclick={() => addTrack(track.id, track.title)}
-                  aria-label="Add {track.title} to setlist"
+                  aria-label={inSetlist ? `${track.title} is in the setlist` : `Add ${track.title} to setlist`}
                 >
                   {#if inSetlist}
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -169,9 +152,10 @@ import { onMount } from 'svelte';
           </div>
         {:else}
           <ol class="setlist-list" role="list">
-            {#each setlist.tracks as track, i (track.trackId + '-' + i)}
+            {#each setlist.tracks as track, i (track.trackId)}
               <li
                 class="setlist-item"
+                data-track={track.trackId}
                 class:dragging={dragIndex === i}
                 class:drop-target={dropTargetIndex === i && dragIndex !== i}
                 draggable="true"
@@ -195,6 +179,33 @@ import { onMount } from 'svelte';
                 </span>
                 <span class="setlist-track-title">{track.title}</span>
                 <button
+                  type="button"
+                  class="move-btn"
+                  data-step="-1"
+                  disabled={i === 0}
+                  onclick={() => moveTrack(i, -1)}
+                  aria-label="Move {track.title} up"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true">
+                    <path d="M18 15l-6-6-6 6"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="move-btn"
+                  data-step="1"
+                  disabled={i === setlist.tracks.length - 1}
+                  onclick={() => moveTrack(i, 1)}
+                  aria-label="Move {track.title} down"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6"/>
+                  </svg>
+                </button>
+                <button
+                  type="button"
                   class="remove-btn"
                   onclick={() => removeTrack(i)}
                   aria-label="Remove {track.title} from setlist"
@@ -208,6 +219,7 @@ import { onMount } from 'svelte';
             {/each}
           </ol>
         {/if}
+        <p class="sr-only" role="status">{moved}</p>
       </GlassCard>
     </div>
   </div>
@@ -216,41 +228,6 @@ import { onMount } from 'svelte';
     <Button variant="primary" size="lg" disabled={!canStart} onclick={startSetlist}>
       Start Setlist
     </Button>
-    {#if hasServiceWorker && setlist.tracks.length > 0}
-      <button
-        class="offline-btn"
-        class:done={prefetchDone}
-        disabled={prefetching}
-        onclick={downloadForOffline}
-        aria-label={prefetchDone ? 'Downloaded for offline' : 'Download for offline'}
-      >
-        {#if prefetchDone}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-            <path d="M20 6L9 17l-5-5"/>
-          </svg>
-          Offline Ready
-        {:else if prefetching}
-          <div class="prefetch-progress-wrap">
-            <span>Downloading... {prefetchProgress}/{prefetchTotal}</span>
-            <div class="prefetch-bar-bg">
-              <div
-                class="prefetch-bar-fill"
-                style:width="{prefetchTotal > 0 ? (prefetchProgress / prefetchTotal) * 100 : 0}%"
-              ></div>
-            </div>
-          </div>
-        {:else}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          Download for Offline
-        {/if}
-      </button>
-    {/if}
     {#if setlist.tracks.length > 0}
       <Button variant="ghost" onclick={() => setlist.clear()}>
         Clear All
@@ -261,7 +238,7 @@ import { onMount } from 'svelte';
 
 <style>
   .setlist-page {
-    padding: 1.5rem;
+    padding: 1rem 1rem 2.5rem;
     max-width: 1100px;
     margin: 0 auto;
   }
@@ -279,7 +256,7 @@ import { onMount } from 'svelte';
 
   .page-subtitle {
     font-size: 0.875rem;
-    color: #606070;
+    color: #868698;
   }
 
   .setlist-layout {
@@ -350,8 +327,8 @@ import { onMount } from 'svelte';
     background: rgba(26, 26, 46, 0.7);
   }
 
-  .track-item.in-setlist {
-    opacity: 0.5;
+  .track-item.in-setlist .track-title {
+    color: #a0a0b0;
   }
 
   .track-title {
@@ -369,8 +346,8 @@ import { onMount } from 'svelte';
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 1px solid rgba(0, 245, 255, 0.3);
     background: rgba(0, 245, 255, 0.08);
@@ -389,7 +366,7 @@ import { onMount } from 'svelte';
     cursor: default;
     opacity: 0.4;
     border-color: rgba(255, 255, 255, 0.1);
-    color: #606070;
+    color: #868698;
     background: transparent;
   }
 
@@ -423,14 +400,14 @@ import { onMount } from 'svelte';
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
     font-weight: 700;
-    color: #606070;
+    color: #868698;
     width: 1.25rem;
     text-align: center;
     flex-shrink: 0;
   }
 
   .drag-handle {
-    color: #404050;
+    color: #868698;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -446,19 +423,46 @@ import { onMount } from 'svelte';
     white-space: nowrap;
   }
 
+  /* Dragging needs a mouse; the arrows work everywhere. */
+  @media (pointer: coarse) {
+    .drag-handle {
+      display: none;
+    }
+  }
+
+  .move-btn,
   .remove-btn {
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: 1px solid transparent;
     background: transparent;
-    color: #606070;
+    color: #868698;
     cursor: pointer;
     transition: all 150ms ease;
+  }
+
+  .move-btn:hover:not(:disabled) {
+    color: #f0f0f5;
+    background: rgba(240, 240, 245, 0.1);
+  }
+
+  .move-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  @media (pointer: coarse) {
+    .add-btn,
+    .move-btn,
+    .remove-btn {
+      width: 44px;
+      height: 44px;
+    }
   }
 
   .remove-btn:hover {
@@ -472,9 +476,15 @@ import { onMount } from 'svelte';
     text-align: center;
   }
 
+  .link {
+    color: #00f5ff;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .empty-text {
     font-size: 0.85rem;
-    color: #606070;
+    color: #868698;
   }
 
   .setlist-actions {
@@ -486,62 +496,5 @@ import { onMount } from 'svelte';
     padding-top: 1.5rem;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     flex-wrap: wrap;
-  }
-
-  .offline-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid rgba(0, 245, 255, 0.25);
-    border-radius: 8px;
-    background: rgba(0, 245, 255, 0.06);
-    color: #00f5ff;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 150ms ease;
-  }
-
-  .offline-btn:hover:not(:disabled) {
-    background: rgba(0, 245, 255, 0.12);
-    border-color: rgba(0, 245, 255, 0.4);
-  }
-
-  .offline-btn:disabled {
-    cursor: default;
-    opacity: 0.8;
-  }
-
-  .offline-btn.done {
-    border-color: rgba(0, 255, 136, 0.3);
-    background: rgba(0, 255, 136, 0.08);
-    color: #00ff88;
-  }
-
-  .prefetch-progress-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-width: 120px;
-  }
-
-  .prefetch-progress-wrap span {
-    font-size: 0.75rem;
-  }
-
-  .prefetch-bar-bg {
-    width: 100%;
-    height: 4px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.1);
-    overflow: hidden;
-  }
-
-  .prefetch-bar-fill {
-    height: 100%;
-    border-radius: 2px;
-    background: #00f5ff;
-    transition: width 200ms ease;
   }
 </style>

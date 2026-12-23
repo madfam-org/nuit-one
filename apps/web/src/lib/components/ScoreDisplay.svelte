@@ -79,7 +79,7 @@
   }
 
   .combo-label {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: #a0a0b0;
     letter-spacing: 0.1em;
@@ -100,6 +100,6 @@
   .accuracy {
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
   }
 </style>

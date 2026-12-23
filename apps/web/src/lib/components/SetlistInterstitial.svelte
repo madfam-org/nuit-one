@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PerformanceResult } from '@nuit-one/shared';
   import { Button } from '@nuit-one/ui';
-  import { onDestroy } from 'svelte';
+  import { onMount } from 'svelte';
 
   interface Props {
     trackTitle: string;
@@ -10,6 +10,10 @@
     results: PerformanceResult;
     nextTrackTitle: string | null;
     isLastTrack: boolean;
+    /** Nothing was heard from the input, so there is no grade to show. */
+    unscored?: boolean;
+    /** The result could not be stored. */
+    saveFailed?: boolean;
     onNext: () => void;
     onFinish: () => void;
   }
@@ -21,6 +25,8 @@
     results,
     nextTrackTitle,
     isLastTrack,
+    unscored = false,
+    saveFailed = false,
     onNext,
     onFinish,
   }: Props = $props();
@@ -42,6 +48,9 @@
     if (accuracy >= 60) return '#ff8844';
     return '#ff4466';
   }
+
+  let dialog: HTMLDialogElement | undefined = $state();
+  onMount(() => dialog?.showModal());
 
   const letter = $derived(gradeLetter(results.accuracy));
   const color = $derived(gradeColor(results.accuracy));
@@ -72,28 +81,45 @@
   }
 </script>
 
-<div class="interstitial-overlay">
+<!-- Escape ends the setlist, as the button does; it must not leave the next track half started. -->
+<dialog
+  bind:this={dialog}
+  class="interstitial-overlay"
+  aria-labelledby="interstitial-title"
+  oncancel={(e) => {
+    e.preventDefault();
+    onFinish();
+  }}
+>
   <div class="interstitial-content">
     <span class="track-badge">Track {trackNumber} of {totalTracks}</span>
 
-    <h2 class="track-title">{trackTitle}</h2>
+    <h1 id="interstitial-title" class="track-title">{trackTitle}</h1>
 
-    <div class="result-row">
-      <span class="grade" style:color={color} style:text-shadow="0 0 20px {color}">{letter}</span>
-      <span class="score">{results.totalScore.toLocaleString()}</span>
-      <span class="accuracy">{results.accuracy}%</span>
-    </div>
+    {#if unscored}
+      <p class="unscored">No input was heard, so this track was not graded or saved.</p>
+    {:else}
+      <div class="result-row">
+        <span class="grade" style:color={color} style:text-shadow="0 0 20px {color}">{letter}</span>
+        <span class="score">{results.totalScore.toLocaleString()}</span>
+        <span class="accuracy">{results.accuracy}%</span>
+      </div>
+    {/if}
+
+    {#if saveFailed}
+      <p class="unscored" role="alert">This score could not be saved, so it will not appear in your stats.</p>
+    {/if}
 
     {#if isLastTrack}
       <div class="complete-section">
-        <p class="complete-text">Setlist Complete!</p>
+        <p class="complete-text">Setlist complete</p>
         <Button variant="primary" size="lg" onclick={onFinish}>View Results</Button>
       </div>
     {:else}
       <div class="next-section">
-        <p class="up-next-label">Up Next:</p>
+        <p class="up-next-label">Up next</p>
         <p class="next-title">{nextTrackTitle}</p>
-        <div class="countdown-display">{countdown}</div>
+        <div class="countdown-display" role="timer" aria-label="Seconds until the next track">{countdown}</div>
         <div class="next-actions">
           <Button variant="primary" onclick={skipToNext}>Next</Button>
           <Button variant="ghost" onclick={onFinish}>End Setlist</Button>
@@ -101,20 +127,25 @@
       </div>
     {/if}
   </div>
-</div>
+</dialog>
 
 <style>
   .interstitial-overlay {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: inherit;
     background: rgba(10, 10, 15, 0.9);
     backdrop-filter: blur(12px);
-    z-index: 100;
-    padding: 2rem;
+    padding: clamp(1rem, 4vw, 2rem);
     animation: interstitial-fade-in 300ms ease forwards;
+  }
+
+  .interstitial-overlay[open] {
+    display: flex;
   }
 
   @keyframes interstitial-fade-in {
@@ -123,6 +154,7 @@
   }
 
   .interstitial-content {
+    margin: auto;
     text-align: center;
     max-width: 420px;
     width: 100%;
@@ -147,6 +179,13 @@
     font-weight: 700;
     color: #f0f0f5;
     margin-bottom: 1.25rem;
+  }
+
+  .unscored {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #f59e0b;
+    margin-bottom: 2rem;
   }
 
   .result-row {
@@ -202,7 +241,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: #606070;
+    color: #868698;
   }
 
   .next-title {

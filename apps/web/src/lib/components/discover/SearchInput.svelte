@@ -48,7 +48,7 @@
   </svg>
 
   <input
-    type="text"
+    type="search"
     class="search-input"
     {placeholder}
     {value}
@@ -90,7 +90,7 @@
   .search-icon {
     position: absolute;
     left: 0.875rem;
-    color: #606070;
+    color: #868698;
     pointer-events: none;
     flex-shrink: 0;
   }
@@ -104,11 +104,14 @@
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 0.875rem;
     color: #f0f0f5;
-    outline: none;
+  }
+
+  .search-input::-webkit-search-cancel-button {
+    display: none;
   }
 
   .search-input::placeholder {
-    color: #606070;
+    color: #868698;
   }
 
   .clear-btn {
@@ -134,6 +137,6 @@
   }
 
   .clear-btn:focus-visible {
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
+    outline-offset: 0;
   }
 </style>

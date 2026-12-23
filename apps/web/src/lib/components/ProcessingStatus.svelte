@@ -1,57 +1,64 @@
 <script lang="ts">
-  
-  import { GlassCard, NeonBadge } from '@nuit-one/ui';
-import { onDestroy } from 'svelte';
+  import { Button, GlassCard, NeonBadge } from '@nuit-one/ui';
+  import { untrack } from 'svelte';
 
   interface Props {
     trackId: string;
-    jobId?: string | null;
     onComplete: () => void;
   }
 
-  const { trackId, jobId: externalJobId, onComplete }: Props = $props();
+  const { trackId, onComplete }: Props = $props();
 
   let status = $state<string>('queued');
   let progress = $state(0);
   let errorMsg = $state('');
-  let internalJobId = $state<string | null>(null);
-  let jobId = $derived(externalJobId ?? internalJobId);
+  let jobId = $state<string | null>(null);
+  /** The job never started, so asking again can work. A job that ran and failed is not restarted from here. */
+  let canRetry = $state(false);
 
   const statusLabels: Record<string, string> = {
     queued: 'Queued',
-    downloading: 'Downloading audio...',
-    processing: 'Separating stems with AI...',
-    uploading: 'Saving stems...',
-    complete: 'Done!',
+    downloading: 'Downloading audio…',
+    processing: 'Separating stems…',
+    uploading: 'Saving stems…',
+    complete: 'Done',
     error: 'Error',
   };
 
-  // If no jobId was provided externally, trigger processing to get one
-  $effect(() => {
-    if (externalJobId || internalJobId || !trackId) return;
-
-    fetch('/api/process', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackId }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        internalJobId = data.jobId;
-      })
-      .catch((err) => {
-        errorMsg = err instanceof Error ? err.message : 'Failed to start processing';
+  async function start(id: string) {
+    status = 'queued';
+    progress = 0;
+    errorMsg = '';
+    canRetry = false;
+    jobId = null;
+    try {
+      const res = await fetch('/api/process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackId: id }),
       });
+      if (!res.ok) throw new Error(`Processing answered ${res.status}`);
+      jobId = (await res.json()).jobId;
+    } catch (err) {
+      console.error('Failed to start processing:', err);
+      status = 'error';
+      errorMsg = 'Your song is uploaded, but its processing could not start.';
+      canRetry = true;
+    }
+  }
+
+  $effect(() => {
+    const id = trackId;
+    untrack(() => void start(id));
   });
 
-  let pollInterval: ReturnType<typeof setInterval> | null = null;
-
   $effect(() => {
-    if (!jobId) return;
+    const id = jobId;
+    if (!id) return;
 
-    pollInterval = setInterval(async () => {
+    const pollInterval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/process/${jobId}`);
+        const res = await fetch(`/api/process/${id}`);
         if (!res.ok) return;
 
         const job = await res.json();
@@ -59,42 +66,48 @@ import { onDestroy } from 'svelte';
         progress = job.progress;
 
         if (job.status === 'complete') {
-          if (pollInterval) clearInterval(pollInterval);
+          clearInterval(pollInterval);
           onComplete();
         } else if (job.status === 'error') {
-          if (pollInterval) clearInterval(pollInterval);
-          errorMsg = job.error ?? 'Processing failed';
+          clearInterval(pollInterval);
+          errorMsg = job.error ?? 'The processing failed.';
         }
       } catch {
         // Ignore poll errors, retry on next interval
       }
     }, 3000);
 
-    return () => {
-      if (pollInterval) clearInterval(pollInterval);
-    };
-  });
-
-  onDestroy(() => {
-    if (pollInterval) clearInterval(pollInterval);
+    return () => clearInterval(pollInterval);
   });
 </script>
 
 <GlassCard>
   <div class="processing-container">
-    <div class="processing-header">
+    <div class="processing-header" role="status">
       <span class="processing-title">Processing Track</span>
       <NeonBadge color={status === 'error' ? 'amber' : 'magenta'}>
         {statusLabels[status] ?? status}
       </NeonBadge>
     </div>
 
-    <div class="progress-bar">
+    <div
+      class="progress-bar"
+      role="progressbar"
+      aria-label="Processing progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow={Math.round(progress)}
+    >
       <div class="progress-fill" style:width="{progress}%"></div>
     </div>
 
     {#if errorMsg}
-      <p class="error-msg">{errorMsg}</p>
+      <p class="error-msg" role="alert">{errorMsg}</p>
+      {#if canRetry}
+        <div>
+          <Button variant="secondary" onclick={() => start(trackId)}>Try again</Button>
+        </div>
+      {/if}
     {/if}
   </div>
 </GlassCard>
@@ -110,6 +123,8 @@ import { onDestroy } from 'svelte';
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .processing-title {

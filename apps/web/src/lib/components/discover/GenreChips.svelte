@@ -12,13 +12,12 @@
   }
 </script>
 
-<div class="genre-chips" role="listbox" aria-label="Filter by genre">
+<div class="genre-chips" role="group" aria-label="Filter by genre">
   <button
     class="chip"
     class:active={selected === null}
     type="button"
-    role="option"
-    aria-selected={selected === null}
+    aria-pressed={selected === null}
     onclick={() => onSelect(null)}
   >
     All
@@ -28,8 +27,7 @@
       class="chip"
       class:active={selected === genre}
       type="button"
-      role="option"
-      aria-selected={selected === genre}
+      aria-pressed={selected === genre}
       onclick={() => onSelect(genre)}
     >
       {capitalize(genre)}
@@ -53,6 +51,7 @@
 
   .chip {
     flex-shrink: 0;
+    min-height: 2.25rem;
     padding: 0.375rem 0.875rem;
     border-radius: 9999px;
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -68,7 +67,6 @@
       color 200ms ease,
       border-color 200ms ease,
       box-shadow 200ms ease;
-    outline: none;
   }
 
   .chip:hover:not(.active) {
@@ -84,6 +82,6 @@
   }
 
   .chip:focus-visible {
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
+    outline-offset: -2px;
   }
 </style>

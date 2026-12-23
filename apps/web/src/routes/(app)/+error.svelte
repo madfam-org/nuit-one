@@ -1,26 +1,47 @@
 <script lang="ts">
-  
   import { Button, GlassCard } from '@nuit-one/ui';
-import { page } from '$app/stores';
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
+
+  let offline = $state(false);
+  onMount(() => {
+    offline = !navigator.onLine;
+  });
+
+  const title = $derived(
+    offline
+      ? 'You are offline'
+      : $page.status === 404
+        ? 'Not found'
+        : $page.status === 401
+          ? 'You are not signed in'
+          : 'Something went wrong',
+  );
+  const detail = $derived(
+    offline
+      ? 'This page needs a connection. Reconnect and try again.'
+      : $page.status === 404
+        ? 'It may have been deleted, or the address is wrong.'
+        : ($page.error?.message ?? 'An unexpected error occurred.'),
+  );
 </script>
+
+<svelte:head>
+  <title>{title} · Nuit One</title>
+</svelte:head>
 
 <div class="app-error">
   <GlassCard>
     <div class="error-content">
-      <span class="error-code">{$page.status}</span>
-      <h1 class="error-title">
-        {#if $page.status === 404}
-          Not Found
-        {:else if $page.status === 401}
-          Unauthorized
-        {:else}
-          Something went wrong
-        {/if}
-      </h1>
-      <p class="error-message">{$page.error?.message ?? 'An unexpected error occurred.'}</p>
+      {#if !offline}<span class="error-code">{$page.status}</span>{/if}
+      <h1 class="error-title">{title}</h1>
+      <p class="error-message">{detail}</p>
       <div class="error-actions">
+        {#if offline}
+          <Button variant="primary" onclick={() => location.reload()}>Try again</Button>
+        {/if}
         <Button variant="secondary" onclick={() => window.history.back()}>Go Back</Button>
-        <Button variant="ghost" onclick={() => window.location.href = '/library'}>Library</Button>
+        <Button variant="ghost" href="/library">Library</Button>
       </div>
     </div>
   </GlassCard>
@@ -37,7 +58,7 @@ import { page } from '$app/stores';
 
   .error-content {
     text-align: center;
-    padding: 2rem;
+    padding: clamp(0.5rem, 4vw, 2rem);
     max-width: 380px;
   }
 
@@ -69,5 +90,6 @@ import { page } from '$app/stores';
     display: flex;
     gap: 0.75rem;
     justify-content: center;
+    flex-wrap: wrap;
   }
 </style>

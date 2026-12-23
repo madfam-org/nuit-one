@@ -34,6 +34,8 @@ import { goto } from '$app/navigation';
     return '#ff4466';
   }
 
+  /** Tracks where nothing was heard have no result; a setlist of only those has no grade. */
+  const graded = $derived(setlist.trackResults.some((tr) => Object.keys(tr.results).length > 0));
   const overallGrade = $derived(gradeLetter(stats.avgAccuracy));
   const overallColor = $derived(gradeColor(stats.avgAccuracy));
 
@@ -56,18 +58,24 @@ import { goto } from '$app/navigation';
   }
 </script>
 
+<svelte:head>
+  <title>Setlist results · Nuit One</title>
+</svelte:head>
+
 <div class="results-page">
   <GlassCard padding="lg">
     <div class="results-content">
       <h1 class="results-title">Setlist Complete</h1>
 
-      <div
-        class="overall-grade"
-        style:color={overallColor}
-        style:text-shadow="0 0 40px {overallColor}"
-      >
-        {overallGrade}
-      </div>
+      {#if graded}
+        <div
+          class="overall-grade"
+          style:color={overallColor}
+          style:text-shadow="0 0 40px {overallColor}"
+        >
+          {overallGrade}
+        </div>
+      {/if}
 
       <div class="stats-row">
         <div class="stat-block">
@@ -98,11 +106,15 @@ import { goto } from '$app/navigation';
           <div class="track-result-row">
             <span class="track-number">{i + 1}</span>
             <span class="track-result-title">{tr.title}</span>
-            <span class="track-grade" style:color={gradeColor(bestResult.accuracy)}>
-              {gradeLetter(bestResult.accuracy)}
-            </span>
-            <span class="track-score">{bestResult.totalScore.toLocaleString()}</span>
-            <span class="track-accuracy">{bestResult.accuracy}%</span>
+            {#if entries.length === 0}
+              <span class="track-unscored">Not graded</span>
+            {:else}
+              <span class="track-grade" style:color={gradeColor(bestResult.accuracy)}>
+                {gradeLetter(bestResult.accuracy)}
+              </span>
+              <span class="track-score">{bestResult.totalScore.toLocaleString()}</span>
+              <span class="track-accuracy">{bestResult.accuracy}%</span>
+            {/if}
           </div>
         {/each}
       </div>
@@ -118,7 +130,7 @@ import { goto } from '$app/navigation';
 
 <style>
   .results-page {
-    padding: 2rem;
+    padding: clamp(1rem, 4vw, 2rem);
     max-width: 640px;
     margin: 0 auto;
     min-height: 100%;
@@ -154,6 +166,12 @@ import { goto } from '$app/navigation';
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
+  @media (max-width: 520px) {
+    .stats-row {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
   .stat-block {
     display: flex;
     flex-direction: column;
@@ -169,8 +187,8 @@ import { goto } from '$app/navigation';
   }
 
   .stat-label {
-    font-size: 0.625rem;
-    color: #606070;
+    font-size: 0.6875rem;
+    color: #868698;
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -180,7 +198,7 @@ import { goto } from '$app/navigation';
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: #606070;
+    color: #868698;
     margin-bottom: 0.75rem;
     text-align: left;
   }
@@ -204,7 +222,7 @@ import { goto } from '$app/navigation';
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
     font-weight: 700;
-    color: #606070;
+    color: #868698;
     width: 1.25rem;
     text-align: center;
     flex-shrink: 0;
@@ -218,6 +236,11 @@ import { goto } from '$app/navigation';
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .track-unscored {
+    font-size: 0.8125rem;
+    color: #868698;
   }
 
   .track-grade {
@@ -237,7 +260,7 @@ import { goto } from '$app/navigation';
   .track-accuracy {
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
     flex-shrink: 0;
     width: 3rem;
     text-align: right;

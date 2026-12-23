@@ -94,8 +94,10 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={icons.settings}/></svg>
 {/snippet}
 
+<!-- Both navigations are in the page and CSS shows one, so a phone gets its own from the first paint. -->
+<a class="skip-link" href="#content">Skip to content</a>
 <div class="app-shell">
-  {#if !layout.isMobile}
+  <div class="shell-sidebar">
     <Sidebar collapsed={sidebar.collapsed} onToggle={() => sidebar.toggle()}>
       <SidebarSection>
         {#if !sidebar.collapsed}
@@ -150,43 +152,81 @@
         />
       </SidebarSection>
     </Sidebar>
-  {/if}
+  </div>
 
   <div class="main-area">
-    <main class="page-content">
+    <main class="page-content" id="content" tabindex="-1">
       {@render children()}
     </main>
 
-    <BottomBar
-      trackTitle={session.activeTrackTitle ?? undefined}
-      isPlaying={session.activePlayer?.isPlaying ?? false}
-      currentTime={session.activePlayer?.currentTime ?? 0}
-      duration={session.activePlayer?.duration ?? 0}
-      onPlayPause={() => session.activePlayer?.togglePlayback()}
-      onSeek={(t) => session.activePlayer?.seek(t)}
-    />
+    {#if session.activeTrackTitle}
+      <BottomBar
+        trackTitle={session.activeTrackTitle}
+        isPlaying={session.activePlayer?.isPlaying ?? false}
+        currentTime={session.activePlayer?.currentTime ?? 0}
+        duration={session.activePlayer?.duration ?? 0}
+        onPlayPause={() => session.activePlayer?.togglePlayback()}
+        onSeek={(t) => session.activePlayer?.seek(t)}
+      />
+    {/if}
   </div>
 
-  {#if layout.isMobile}
+  <div class="shell-tabs">
     <BottomTabs
       items={[
         { href: '/dashboard', label: 'Home', icon: mDashIcon },
         { href: '/discover', label: 'Discover', icon: mDiscoverIcon },
         { href: '/library', label: 'Library', icon: mLibIcon },
         { href: '/setlist', label: 'Setlist', icon: mSetlistIcon },
-        { href: '/projects', label: 'Studio', icon: mStudioIcon },
+        { href: '/projects', label: 'Projects', icon: mStudioIcon },
       ]}
-      activeHref={$page.url.pathname}
+      activeHref={$page.url.pathname.replace(/^\/studio(?=\/|$)/, '/projects')}
     />
-  {/if}
+  </div>
 </div>
 
 <style>
   .app-shell {
     display: flex;
+    flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     background: #0a0a0f;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 300;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    color: #0a0a0f;
+    background: #00f5ff;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+
+  .shell-sidebar {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .app-shell {
+      flex-direction: row;
+    }
+
+    .shell-sidebar {
+      display: flex;
+    }
+
+    .shell-tabs {
+      display: none;
+    }
   }
 
   .main-area {
@@ -194,7 +234,12 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
+    min-height: 0;
     overflow: hidden;
+  }
+
+  .page-content:focus-visible {
+    outline-offset: -2px;
   }
 
   .page-content {

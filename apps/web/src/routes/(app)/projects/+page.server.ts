@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       tempoBpm: schema.projects.tempoBpm,
       timeSignature: schema.projects.timeSignature,
       createdAt: schema.projects.createdAt,
-      trackCount: sql<number>`(select count(*) from tracks where tracks.project_id = ${schema.projects.id})`.as(
+      trackCount: sql<number>`(select count(*) from tracks where tracks.project_id = ${schema.projects}.id)`.as(
         'track_count',
       ),
     })

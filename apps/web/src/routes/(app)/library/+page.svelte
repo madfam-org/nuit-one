@@ -13,6 +13,20 @@
     error: 'magenta',
   };
 
+  const statusLabels: Record<string, string> = {
+    ready: 'Ready',
+    processing: 'Processing',
+    uploaded: 'Uploaded',
+    pending_upload: 'Uploading',
+    error: 'Error',
+  };
+
+  /** Stored names such as `full_mix` read as words. */
+  function humanize(name: string): string {
+    const words = name.replaceAll('_', ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
   function formatDuration(seconds: number | null): string {
     if (seconds == null) return '';
     const m = Math.floor(seconds / 60);
@@ -20,6 +34,10 @@
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 </script>
+
+<svelte:head>
+  <title>Library · Nuit One</title>
+</svelte:head>
 
 <div class="library-page">
   <header class="library-header">
@@ -35,7 +53,7 @@
     onTabChange={(id) => (activeTab = id)}
   />
 
-  <div class="library-content">
+  <div class="library-content" role="tabpanel" aria-label={activeTab === 'tracks' ? 'Tracks' : 'Projects'}>
     {#if activeTab === 'tracks'}
       {#if data.tracks.length === 0}
         <div class="empty-state">
@@ -46,8 +64,9 @@
       {:else}
         <div class="list">
           {#each data.tracks as track (track.id)}
-            <a href="/tracks/{track.id}" class="list-item" data-sveltekit-preload-data>
-              <div class="item-main">
+            {@const ready = track.status === 'ready'}
+            <div class="list-item">
+              <svelte:element this={ready ? 'a' : 'div'} href={ready ? `/tracks/${track.id}` : undefined} class="item-main">
                 <span class="item-title">{track.title}</span>
                 <span class="item-meta">
                   {#if track.artist}
@@ -55,32 +74,28 @@
                     {#if track.instrument || track.durationSeconds} &middot; {/if}
                   {/if}
                   {#if track.instrument}
-                    {track.instrument}
+                    {humanize(track.instrument)}
                     {#if track.durationSeconds} &middot; {/if}
                   {/if}
                   {#if track.durationSeconds}
                     {formatDuration(track.durationSeconds)}
                   {/if}
                 </span>
-              </div>
+              </svelte:element>
               <div class="item-end">
                 {#if track.sourceType}
-                  <NeonBadge color="violet">{track.sourceType}</NeonBadge>
+                  <NeonBadge color="violet">{humanize(track.sourceType)}</NeonBadge>
                 {/if}
                 {#if track.status === 'ready' && track.hasNotes}
-                  <button
-                    class="quick-play-btn"
-                    aria-label="Play {track.title}"
-                    onclick={(e) => { e.preventDefault(); e.stopPropagation(); window.location.href = `/perform/${track.id}`; }}
-                  >
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                  <a class="quick-play-btn" aria-label="Perform {track.title}" href="/perform/{track.id}">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
                       <path d="M8 5v14l11-7z"/>
                     </svg>
-                  </button>
+                  </a>
                 {/if}
-                <NeonBadge color={statusColors[track.status] ?? 'cyan'}>{track.status}</NeonBadge>
+                <NeonBadge color={statusColors[track.status] ?? 'cyan'}>{statusLabels[track.status] ?? humanize(track.status)}</NeonBadge>
               </div>
-            </a>
+            </div>
           {/each}
         </div>
       {/if}
@@ -95,12 +110,15 @@
       {:else}
         <div class="list">
           {#each data.projects as project (project.id)}
-            <a href="/studio/{project.id}" class="list-item" data-sveltekit-preload-data>
-              <div class="item-main">
+            <div class="list-item">
+              <a href="/studio/{project.id}" class="item-main">
                 <span class="item-title">{project.name}</span>
-                <span class="item-meta">{project.tempoBpm} BPM · {project.timeSignature} · {project.trackCount} tracks</span>
-              </div>
-            </a>
+                <span class="item-meta">
+                  {project.tempoBpm} BPM · {project.timeSignature} · {project.trackCount}
+                  {project.trackCount === 1 ? 'track' : 'tracks'}
+                </span>
+              </a>
+            </div>
           {/each}
         </div>
       {/if}
@@ -110,7 +128,7 @@
 
 <style>
   .library-page {
-    padding: 1.5rem;
+    padding: 1.5rem 1rem 2.5rem;
     max-width: 960px;
     margin: 0 auto;
   }
@@ -139,33 +157,39 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 1rem;
+    gap: 0.75rem;
+    padding-right: 1rem;
     background: rgba(18, 18, 26, 0.6);
     border-radius: 8px;
-    text-decoration: none;
     color: #f0f0f5;
-    transition: transform 150ms ease, background 150ms ease;
+    transition: background 150ms ease;
   }
 
   .list-item:hover {
-    background: rgba(18, 18, 26, 0.9);
-    transform: scale(1.01);
+    background: rgba(26, 26, 46, 0.7);
   }
 
   .item-main {
+    flex: 1;
+    min-width: 0;
+    padding: 0.75rem 0 0.75rem 1rem;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
   .item-title {
+    overflow-wrap: anywhere;
     font-size: 0.875rem;
     font-weight: 500;
   }
 
   .item-meta {
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
   }
 
   .item-end {
@@ -179,8 +203,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: rgba(0, 245, 255, 0.15);
     color: #00f5ff;
@@ -191,7 +215,6 @@
 
   .quick-play-btn:hover {
     background: rgba(0, 245, 255, 0.3);
-    transform: scale(1.1);
   }
 
   .empty-state {

@@ -61,7 +61,7 @@
   }
 
   .eq-label {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     color: #a0a0b0;
     text-transform: uppercase;
@@ -74,7 +74,6 @@
     appearance: none;
     background: rgba(255, 255, 255, 0.08);
     border-radius: 2px;
-    outline: none;
     cursor: pointer;
     writing-mode: vertical-lr;
     direction: rtl;
@@ -102,12 +101,12 @@
 
   .eq-value {
     font-family: var(--font-mono, monospace);
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     color: #a0a0b0;
   }
 
   .eq-freq {
-    font-size: 0.5rem;
-    color: #606070;
+    font-size: 0.6875rem;
+    color: #868698;
   }
 </style>

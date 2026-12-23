@@ -108,16 +108,16 @@
 </script>
 
 <svelte:head>
-  <title>Audience - {trackTitle}</title>
+  <title>{trackTitle} · Audience · Nuit One</title>
 </svelte:head>
 
-<div class="audience-page">
+<main class="audience-page">
   {#if gameState === 'waiting'}
     <div class="waiting-screen">
       <div class="waiting-content">
         <h1 class="waiting-title">{trackTitle}</h1>
         <p class="waiting-text">Waiting for performance to start</p>
-        <div class="waiting-dots">
+        <div class="waiting-dots" aria-hidden="true">
           <span class="dot"></span>
           <span class="dot"></span>
           <span class="dot"></span>
@@ -127,14 +127,14 @@
 
   {:else if gameState === 'countdown'}
     <div class="countdown-screen">
-      <h2 class="countdown-track-title">{trackTitle}</h2>
+      <h1 class="countdown-track-title">{trackTitle}</h1>
       <div class="countdown-number">{countdown}</div>
     </div>
 
   {:else if gameState === 'playing'}
     <div class="playing-layout">
       <div class="top-bar">
-        <h2 class="top-title">{trackTitle}</h2>
+        <h1 class="top-title">{trackTitle}</h1>
         <span class="top-time">{formatTime(currentTime)} / {formatTime(duration)}</span>
       </div>
       <div class="progress-bar">
@@ -179,6 +179,9 @@
     <div class="results-screen">
       <h1 class="results-heading">Performance Complete</h1>
       <h2 class="results-track">{trackTitle}</h2>
+      {#if results.length === 0}
+        <p class="waiting-text">This run was not graded.</p>
+      {/if}
       <div class="results-grid">
         {#each results as p}
           <div class="result-card" style:--accent={p.color}>
@@ -202,7 +205,7 @@
       </div>
     </div>
   {/if}
-</div>
+</main>
 
 <style>
   /* ============================================================
@@ -212,7 +215,7 @@
     position: fixed;
     inset: 0;
     background: #0a0a0f;
-    color: #e0e0f0;
+    color: #f0f0f5;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
@@ -233,15 +236,12 @@
     font-size: clamp(1.5rem, 4vw, 3rem);
     font-weight: 800;
     margin-bottom: 0.75rem;
-    background: linear-gradient(135deg, #00f5ff, #8b5cf6);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #f0f0f5;
   }
 
   .waiting-text {
     font-size: 1rem;
-    color: #606070;
+    color: #868698;
     margin-bottom: 1.5rem;
   }
 
@@ -290,7 +290,7 @@
   .countdown-track-title {
     font-size: 1.25rem;
     font-weight: 600;
-    color: #606070;
+    color: #868698;
     margin-bottom: 2rem;
   }
 
@@ -334,9 +334,9 @@
   }
 
   .top-time {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 0.8rem;
-    color: #606070;
+    color: #868698;
     flex-shrink: 0;
   }
 
@@ -375,8 +375,7 @@
   .player-panel {
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-left: 3px solid var(--accent, #8b5cf6);
+    border: 1px solid color-mix(in srgb, var(--accent, #8b5cf6) 45%, transparent);
     border-radius: 10px;
     padding: 0.75rem 1.25rem;
     min-width: 160px;
@@ -384,22 +383,22 @@
   }
 
   .panel-label {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--accent, #8b5cf6);
+    color: color-mix(in srgb, var(--accent, #8b5cf6) 75%, white);
     margin-bottom: 0.125rem;
   }
 
   .panel-instrument {
     font-size: 0.7rem;
-    color: #606070;
+    color: #868698;
     margin-bottom: 0.5rem;
   }
 
   .panel-score {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 1.5rem;
     font-weight: 800;
     line-height: 1.1;
@@ -410,9 +409,9 @@
     display: flex;
     justify-content: center;
     gap: 0.75rem;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: #808090;
+    color: #868698;
     margin-bottom: 0.25rem;
   }
 
@@ -425,7 +424,7 @@
   }
 
   .panel-judgment {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -463,16 +462,13 @@
   .results-heading {
     font-size: clamp(1.25rem, 3vw, 2rem);
     font-weight: 800;
-    background: linear-gradient(135deg, #00f5ff, #ff00e5);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #00f5ff;
   }
 
   .results-track {
     font-size: 1rem;
     font-weight: 600;
-    color: #606070;
+    color: #868698;
     margin-bottom: 1rem;
   }
 
@@ -486,8 +482,7 @@
   .result-card {
     background: rgba(255, 255, 255, 0.03);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-left: 4px solid var(--accent, #8b5cf6);
+    border: 1px solid color-mix(in srgb, var(--accent, #8b5cf6) 45%, transparent);
     border-radius: 12px;
     padding: 1.5rem 2rem;
     text-align: center;
@@ -499,13 +494,13 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
-    color: var(--accent, #8b5cf6);
+    color: color-mix(in srgb, var(--accent, #8b5cf6) 75%, white);
     margin-bottom: 0.125rem;
   }
 
   .result-instrument {
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
     margin-bottom: 0.75rem;
   }
 
@@ -517,7 +512,7 @@
   }
 
   .result-score {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 1.25rem;
     font-weight: 700;
     margin-bottom: 0.75rem;
@@ -527,7 +522,7 @@
     display: flex;
     gap: 0.5rem;
     justify-content: center;
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     font-weight: 600;
     margin-bottom: 0.5rem;
@@ -540,6 +535,6 @@
 
   .result-meta {
     font-size: 0.7rem;
-    color: #606070;
+    color: #868698;
   }
 </style>

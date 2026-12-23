@@ -42,6 +42,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       id: track.id,
       title: track.title,
       status: track.status,
+      /** Guitar karaoke listens to the whole recording, which a demo track does not have. */
+      hasRecording: track.r2Key !== null,
       tempoBpm: project?.tempoBpm ?? 120,
       timeSignature: project?.timeSignature ?? '4/4',
     },

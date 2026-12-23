@@ -12,6 +12,7 @@
   let progress = $state(0);
   let errorMsg = $state('');
   let dragging = $state(false);
+  let fileInput: HTMLInputElement | undefined = $state();
 
   const acceptFormats = SUPPORTED_AUDIO_FORMATS.map((f) => `.${f}`).join(',');
 
@@ -42,13 +43,13 @@
     errorMsg = '';
 
     if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-      errorMsg = `File too large. Maximum ${MAX_UPLOAD_SIZE_BYTES / 1024 / 1024}MB.`;
+      errorMsg = `This file is too large. The limit is ${MAX_UPLOAD_SIZE_BYTES / 1024 / 1024} MB.`;
       return;
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!ext || !SUPPORTED_AUDIO_FORMATS.includes(ext as typeof SUPPORTED_AUDIO_FORMATS[number])) {
-      errorMsg = `Unsupported format. Use: ${SUPPORTED_AUDIO_FORMATS.join(', ')}`;
+      errorMsg = `This format is not supported. Use ${SUPPORTED_AUDIO_FORMATS.join(', ')}.`;
       return;
     }
 
@@ -82,9 +83,9 @@
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) resolve();
-          else reject(new Error(`R2 upload failed (${xhr.status})`));
+          else reject(new Error(`The file could not be stored (error ${xhr.status}). Please try again.`));
         };
-        xhr.onerror = () => reject(new Error('Network error during upload'));
+        xhr.onerror = () => reject(new Error('The connection dropped during the upload. Check your network and try again.'));
         xhr.open('PUT', uploadUrl);
         xhr.setRequestHeader('Content-Type', file.type || `audio/${ext}`);
         xhr.send(file);
@@ -97,7 +98,7 @@
         body: JSON.stringify({ trackId }),
       });
 
-      if (!confirmRes.ok) throw new Error('Failed to confirm upload');
+      if (!confirmRes.ok) throw new Error('The file was sent but could not be confirmed. Please try again.');
 
       onUploadComplete(trackId);
     } catch (err) {
@@ -121,34 +122,32 @@
 >
   {#if uploading}
     <div class="upload-progress">
-      <div class="progress-bar">
+      <div
+        class="progress-bar"
+        role="progressbar"
+        aria-label="Upload progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={progress}
+      >
         <div class="progress-fill" style:width="{progress}%"></div>
       </div>
-      <p class="progress-text">{progress}% uploading...</p>
+      <p class="progress-text">Uploading… {progress}%</p>
     </div>
   {:else}
     <div class="upload-content">
-      <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <svg class="upload-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M12 16V4m0 0L8 8m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
       </svg>
-      <p class="upload-text">Drop an audio file here or click to browse</p>
-      <p class="upload-formats">{SUPPORTED_AUDIO_FORMATS.join(', ').toUpperCase()} — max {MAX_UPLOAD_SIZE_BYTES / 1024 / 1024}MB</p>
-      <label>
-        <Button variant="secondary" size="sm">
-          Choose File
-        </Button>
-        <input
-          type="file"
-          accept={acceptFormats}
-          onchange={handleFileInput}
-          class="sr-only"
-        />
-      </label>
+      <p class="upload-text">Drop an audio file here, or choose one from your device</p>
+      <p class="upload-formats">{SUPPORTED_AUDIO_FORMATS.join(', ').toUpperCase()} up to {MAX_UPLOAD_SIZE_BYTES / 1024 / 1024} MB</p>
+      <Button variant="secondary" onclick={() => fileInput?.click()}>Choose File</Button>
+      <input bind:this={fileInput} type="file" accept={acceptFormats} onchange={handleFileInput} hidden />
     </div>
   {/if}
 
   {#if errorMsg}
-    <p class="error-msg">{errorMsg}</p>
+    <p class="error-msg" role="alert">{errorMsg}</p>
   {/if}
 </div>
 
@@ -156,7 +155,7 @@
   .upload-zone {
     border: 2px dashed rgba(255, 255, 255, 0.12);
     border-radius: 16px;
-    padding: 2.5rem;
+    padding: clamp(1.25rem, 6vw, 2.5rem);
     text-align: center;
     transition: all 250ms ease;
     background: rgba(255, 255, 255, 0.02);
@@ -176,7 +175,7 @@
     width: 3rem;
     height: 3rem;
     margin: 0 auto 1rem;
-    color: #606070;
+    color: #868698;
   }
 
   .dragging .upload-icon {
@@ -189,7 +188,7 @@
   }
 
   .upload-formats {
-    color: #606070;
+    color: #868698;
     font-size: 0.75rem;
     margin-bottom: 1rem;
   }
@@ -224,22 +223,5 @@
     color: #ff4466;
     font-size: 0.875rem;
     margin-top: 1rem;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  label {
-    display: inline-block;
-    cursor: pointer;
   }
 </style>

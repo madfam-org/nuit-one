@@ -1,14 +1,15 @@
 <script lang="ts">
-  
   import type { HitJudgment, NoteEvent, PerformanceResult, PlayableInstrument } from '@nuit-one/shared';
-  import {INSTRUMENT_COLORS,
+  import {
+    INSTRUMENT_COLORS,
     INSTRUMENT_FREQUENCY_RANGES,
-    INSTRUMENT_LABELS, INSTRUMENT_MIDI_RANGES,
+    INSTRUMENT_LABELS,
+    INSTRUMENT_MIDI_RANGES,
   } from '@nuit-one/shared';
   import { Button, GlassCard } from '@nuit-one/ui';
   import Pusher from 'pusher-js';
-  import { onDestroy, onMount } from 'svelte';
-import { goto } from '$app/navigation';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { goto } from '$app/navigation';
   import { createAudienceSender } from '$lib/audience-channel.js';
   import { type AudioInputDevice, getAudioInputDevices } from '$lib/audio/device-manager.js';
   import type { InputSource } from '$lib/audio/input-source.js';
@@ -95,6 +96,12 @@ import { goto } from '$app/navigation';
 
   let gameState = $state<GameState>('idle');
   let countdown = $state(3);
+  let countdownInterval: ReturnType<typeof setInterval> | null = null;
+  /** What the start button waits for: the audio first, then the player's own answer about the microphone. */
+  let starting = $state<'audio' | 'input' | null>(null);
+  let startError = $state('');
+  let saveFailed = $state(false);
+  let left = false;
   let scoreTickId: number | null = null;
   let audienceFrameCount = 0;
 
@@ -120,8 +127,11 @@ import { goto } from '$app/navigation';
   // --- Audience broadcast channel ---
   let audienceSender: ReturnType<typeof createAudienceSender> | null = null;
 
+  /** The audience window listens on one track's channel; a setlist keeps using the one it opened with. */
+  const audienceTrackId = untrack(() => data.track.id);
+
   function openAudienceView() {
-    window.open(`/audience/${data.track.id}`, 'nuit-audience', 'width=1920,height=1080');
+    window.open(`/audience/${audienceTrackId}`, 'nuit-audience', 'width=1920,height=1080');
   }
 
   function toggleFullscreen() {
@@ -164,7 +174,7 @@ import { goto } from '$app/navigation';
 
   // Load audio devices on mount + restore setlist player configs
   onMount(async () => {
-    audienceSender = createAudienceSender(data.track.id);
+    audienceSender = createAudienceSender(audienceTrackId);
 
     try {
       audioDevices = await getAudioInputDevices();
@@ -200,10 +210,23 @@ import { goto } from '$app/navigation';
   });
 
   async function startGame() {
-    if (!canStart) return;
+    if (!canStart || starting) return;
+    starting = 'audio';
+    startError = '';
+    saveFailed = false;
 
     // Load all stems
-    await player.loadStems(data.stemUrls);
+    try {
+      await player.loadStems(data.stemUrls);
+    } catch (err) {
+      if (left) return;
+      console.error('Failed to load the performance audio:', err);
+      player.destroy();
+      starting = null;
+      startError = 'The audio for this track could not be loaded. Check your connection and try again.';
+      return;
+    }
+    if (left) return;
 
     // Mute all instruments being played
     for (const p of activePlayers) {
@@ -227,6 +250,26 @@ import { goto } from '$app/navigation';
       }
     }
 
+    // Open the inputs before the countdown: the browser may ask for permission, and the song must not run meanwhile.
+    starting = 'input';
+    for (const p of activePlayers) {
+      try {
+        if (p.inputSource instanceof MidiInput) {
+          await p.inputSource.start(p.midiDeviceId ?? undefined);
+        } else if (p.inputSource) {
+          await p.inputSource.start();
+        }
+      } catch (err) {
+        console.warn('Input source unavailable:', err);
+        p.micError = true;
+      }
+      if (left) {
+        p.inputSource?.stop();
+        return;
+      }
+    }
+    starting = null;
+
     // Broadcast track info and note data to audience view
     audienceSender?.send({ type: 'track', title: data.track.title });
     const instrumentNotes: Record<string, { notes: NoteEvent[]; minPitch: number; maxPitch: number; color: string }> = {};
@@ -249,17 +292,18 @@ import { goto } from '$app/navigation';
     countdown = 3;
     audienceSender?.send({ type: 'state', gameState: 'countdown', currentTime: 0, duration: 0, countdown: 3 });
 
-    const countdownInterval = setInterval(() => {
+    countdownInterval = setInterval(() => {
       countdown--;
       audienceSender?.send({ type: 'state', gameState: 'countdown', currentTime: 0, duration: 0, countdown });
       if (countdown <= 0) {
-        clearInterval(countdownInterval);
+        if (countdownInterval) clearInterval(countdownInterval);
+        countdownInterval = null;
         beginPlayback();
       }
     }, 1000);
   }
 
-  async function beginPlayback() {
+  function beginPlayback() {
     gameState = 'playing';
     player.play();
     audienceFrameCount = 0;
@@ -296,20 +340,6 @@ import { goto } from '$app/navigation';
           // Ignore broadcast failures
         }
       }, 3000);
-    }
-
-    // Start input sources for each player
-    for (const p of activePlayers) {
-      try {
-        if (p.inputSource instanceof MidiInput) {
-          await p.inputSource.start(p.midiDeviceId ?? undefined);
-        } else if (p.inputSource) {
-          await p.inputSource.start();
-        }
-      } catch (err) {
-        console.warn('Input source unavailable:', err);
-        p.micError = true;
-      }
     }
 
     scoreTick();
@@ -396,8 +426,10 @@ import { goto } from '$app/navigation';
       if (p.scoringEngine) {
         p.results = p.scoringEngine.getResults();
 
+        // Nothing was heard, so there is no performance to keep.
+        if (p.micError) continue;
+
         const stemId = data.stemsWithNotes[p.instrument!]?.stemId ?? null;
-        // Save performance (fire-and-forget)
         fetch('/api/performances', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -406,7 +438,14 @@ import { goto } from '$app/navigation';
             stemId,
             ...p.results,
           }),
-        }).catch((err) => console.error('Failed to save performance:', err));
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error(`Saving answered ${res.status}`);
+          })
+          .catch((err) => {
+            console.error('Failed to save performance:', err);
+            saveFailed = true;
+          });
       }
     }
 
@@ -414,12 +453,13 @@ import { goto } from '$app/navigation';
     audienceSender?.send({
       type: 'results',
       players: activePlayers
-        .filter((p) => p.results !== null)
+        .filter((p) => p.results !== null && !p.micError)
         .map((p, i) => ({
           label: `P${i + 1}`,
           instrument: INSTRUMENT_LABELS[p.instrument!],
           color: INSTRUMENT_COLORS[p.instrument!],
-          results: p.results!,
+          // The channel copies its messages, and a reactive proxy cannot be copied.
+          results: $state.snapshot(p.results!),
         })),
     });
 
@@ -427,8 +467,8 @@ import { goto } from '$app/navigation';
     if (inSetlistMode) {
       const resultsMap: Record<string, PerformanceResult> = {};
       for (const p of activePlayers) {
-        if (p.results && p.instrument) {
-          resultsMap[p.instrument] = p.results;
+        if (p.results && p.instrument && !p.micError) {
+          resultsMap[p.instrument] = $state.snapshot(p.results);
         }
       }
       setlist.recordResult(resultsMap);
@@ -463,12 +503,30 @@ import { goto } from '$app/navigation';
     player.destroy();
   }
 
-  function goBack() {
+  // A setlist moves to its next track on this same page, so the last track's results must not stay behind.
+  let shownTrackId = untrack(() => data.track.id);
+  $effect(() => {
+    const id = data.track.id;
+    if (id === shownTrackId) return;
+    shownTrackId = id;
+    untrack(() => {
+      replay();
+      for (const p of players) {
+        if (p.instrument && !data.availableInstruments.includes(p.instrument)) p.instrument = null;
+      }
+    });
+  });
+
+  function openAsModal(node: HTMLDialogElement) {
+    node.showModal();
+  }
+
+  function goTo(address: string) {
     player.destroy();
     for (const p of activePlayers) {
       p.inputSource?.stop();
     }
-    goto('/library');
+    goto(address);
   }
 
   function advanceSetlist() {
@@ -500,6 +558,8 @@ import { goto } from '$app/navigation';
   }
 
   onDestroy(() => {
+    left = true;
+    if (countdownInterval) clearInterval(countdownInterval);
     if (scoreTickId) cancelAnimationFrame(scoreTickId);
     if (liveScoreInterval) clearInterval(liveScoreInterval);
     performChannel?.unsubscribe();
@@ -512,17 +572,21 @@ import { goto } from '$app/navigation';
   });
 </script>
 
+<svelte:head>
+  <title>{data.track.title} · Perform · Nuit One</title>
+</svelte:head>
+
 <div class="performance-page">
   {#if data.expired}
     <div class="idle-screen">
       <GlassCard padding="lg">
         <div class="expired-content">
-          <h2 class="expired-title">Track Expired</h2>
+          <h1 class="expired-title">This track has been archived</h1>
           <p class="expired-text">
-            This track's audio is no longer stored, so it can't be played.
+            Its audio is no longer stored, so it can't be played.
           </p>
           <div class="expired-actions">
-            <Button variant="secondary" onclick={goBack}>Back to Library</Button>
+            <Button variant="secondary" href="/library">Back to Library</Button>
           </div>
         </div>
       </GlassCard>
@@ -534,8 +598,8 @@ import { goto } from '$app/navigation';
           <h1 class="idle-title">{data.track.title}</h1>
 
           {#if !data.hasNotes}
-            <p class="idle-warning">No note data available for this track.</p>
-            <Button variant="secondary" onclick={goBack}>Back to Library</Button>
+            <p class="idle-warning">This track has no notes to play along with yet.</p>
+            <Button variant="secondary" href="/library">Back to Library</Button>
           {:else}
             <p class="idle-subtitle">Choose instruments and start performing</p>
 
@@ -564,17 +628,21 @@ import { goto } from '$app/navigation';
             </div>
 
             {#if playerCount < data.availableInstruments.length}
-              <button class="add-player-btn" onclick={addPlayer}>+ Add Player</button>
+              <button type="button" class="add-player-btn" onclick={addPlayer}>+ Add Player</button>
             {/if}
 
             <div class="idle-actions">
-              <Button variant="primary" size="lg" disabled={!canStart} onclick={startGame}>
-                Start Performance
+              {#if startError}
+                <p class="start-error" role="alert">{startError}</p>
+              {/if}
+              <Button variant="primary" size="lg" disabled={!canStart || starting !== null} aria-busy={starting !== null} onclick={startGame}>
+                {starting === 'audio' ? 'Loading audio…' : starting === 'input' ? 'Waiting for your input…' : 'Start Performance'}
               </Button>
-              <button class="audience-btn" onclick={openAudienceView}>
-                Open Audience View
-              </button>
-              <Button variant="ghost" onclick={goBack}>Back</Button>
+              {#if starting === 'input'}
+                <p class="start-hint" role="status">Your browser may ask to use the microphone. It is only used to score this run.</p>
+              {/if}
+              <Button variant="secondary" onclick={openAudienceView}>Open Audience View</Button>
+              <Button variant="ghost" href="/tracks/{data.track.id}">Back to Track</Button>
             </div>
           {/if}
         </div>
@@ -590,12 +658,16 @@ import { goto } from '$app/navigation';
     <div class="playing-layout" class:fullscreen={isFullscreen}>
       {#each activePlayers as p, i}
         {@const inst = p.instrument!}
-        <div class="player-lane" style:border-color={INSTRUMENT_COLORS[inst]}>
+        <div class="player-lane">
           {#if p.micError}
-            <div class="mic-warning">Input unavailable — scoring disabled</div>
+            <div class="mic-warning" role="status">
+              {p.inputType === 'midi'
+                ? 'No MIDI device answered, so this run is not scored.'
+                : 'The microphone is not available, so this run is not scored. Allow it for this site to be graded.'}
+            </div>
           {/if}
           <div class="lane-header">
-            <span class="lane-label" style:color={INSTRUMENT_COLORS[inst]}>
+            <span class="lane-label" style:--accent={INSTRUMENT_COLORS[inst]}>
               P{i + 1} — {INSTRUMENT_LABELS[inst]}
             </span>
             <ScoreDisplay
@@ -659,6 +731,8 @@ import { goto } from '$app/navigation';
           results={bestResult}
           nextTrackTitle={setlist.nextTrack?.title ?? null}
           isLastTrack={setlist.isLastTrack}
+          unscored={activePlayers.every((p) => p.micError)}
+          {saveFailed}
           onNext={advanceSetlist}
           onFinish={finishSetlist}
         />
@@ -670,32 +744,50 @@ import { goto } from '$app/navigation';
         trackId={data.track.id}
         playerLabel="P1 — {INSTRUMENT_LABELS[activePlayers[0].instrument!]}"
         accentColor={INSTRUMENT_COLORS[activePlayers[0].instrument!]}
+        unscored={activePlayers[0].micError}
+        {saveFailed}
         onReplay={replay}
-        onBack={goBack}
+        onBack={() => goTo(`/tracks/${data.track.id}`)}
       />
     {:else}
-      <div class="results-multi-overlay">
+      <dialog
+        use:openAsModal
+        class="results-multi-overlay"
+        aria-labelledby="results-multi-title"
+        oncancel={(e) => {
+          e.preventDefault();
+          goTo(`/tracks/${data.track.id}`);
+        }}
+      >
+        <h1 id="results-multi-title" class="results-multi-title">Performance Complete</h1>
+        {#if saveFailed}
+          <p class="start-error" role="alert">Some scores could not be saved, so they will not appear in the stats.</p>
+        {/if}
         <div class="results-multi-grid">
           {#each activePlayers as p, i}
             {#if p.results}
               <GlassCard padding="lg">
                 <div class="result-card">
-                  <h3 class="result-player" style:color={INSTRUMENT_COLORS[p.instrument!]}>
+                  <h2 class="result-player" style:--accent={INSTRUMENT_COLORS[p.instrument!]}>
                     P{i + 1} — {INSTRUMENT_LABELS[p.instrument!]}
-                  </h3>
-                  <div class="result-grade" style:color={gradeColor(p.results.accuracy)}>
-                    {gradeLetter(p.results.accuracy)}
-                  </div>
-                  <div class="result-score">{p.results.totalScore.toLocaleString()}</div>
-                  <div class="result-stats">
-                    <span style:color="#00f5ff">{p.results.perfectCount}P</span>
-                    <span style:color="#00ff88">{p.results.greatCount}G</span>
-                    <span style:color="#f59e0b">{p.results.goodCount}OK</span>
-                    <span style:color="#ff4466">{p.results.missCount}M</span>
-                  </div>
-                  <div class="result-meta">
-                    {p.results.maxCombo}x combo · {p.results.accuracy}%
-                  </div>
+                  </h2>
+                  {#if p.micError}
+                    <p class="start-hint">No input was heard, so this player was not graded.</p>
+                  {:else}
+                    <div class="result-grade" style:color={gradeColor(p.results.accuracy)}>
+                      {gradeLetter(p.results.accuracy)}
+                    </div>
+                    <div class="result-score">{p.results.totalScore.toLocaleString()}</div>
+                    <div class="result-stats">
+                      <span style:color="#00f5ff">{p.results.perfectCount} perfect</span>
+                      <span style:color="#00ff88">{p.results.greatCount} great</span>
+                      <span style:color="#f59e0b">{p.results.goodCount} good</span>
+                      <span style:color="#ff4466">{p.results.missCount} missed</span>
+                    </div>
+                    <div class="result-meta">
+                      {p.results.maxCombo}x combo · {p.results.accuracy}%
+                    </div>
+                  {/if}
                 </div>
               </GlassCard>
             {/if}
@@ -703,9 +795,9 @@ import { goto } from '$app/navigation';
         </div>
         <div class="results-actions">
           <Button variant="primary" onclick={replay}>Play Again</Button>
-          <Button variant="secondary" onclick={goBack}>Back to Library</Button>
+          <Button variant="secondary" onclick={() => goTo(`/tracks/${data.track.id}`)}>Back to Track</Button>
         </div>
-      </div>
+      </dialog>
     {/if}
   {/if}
 </div>
@@ -721,7 +813,7 @@ import { goto } from '$app/navigation';
     align-items: center;
     justify-content: center;
     min-height: 100%;
-    padding: 2rem;
+    padding: clamp(1rem, 4vw, 2rem);
   }
 
   .idle-content {
@@ -787,6 +879,7 @@ import { goto } from '$app/navigation';
     background: none;
     border: 1px dashed rgba(255, 255, 255, 0.15);
     color: #a0a0b0;
+    min-height: 2.75rem;
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     cursor: pointer;
@@ -808,21 +901,16 @@ import { goto } from '$app/navigation';
     gap: 0.75rem;
   }
 
-  .audience-btn {
-    background: none;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #a0a0b0;
-    padding: 0.5rem 1.25rem;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    font-size: 0.8rem;
-    transition: all 150ms ease;
+  .start-error {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #ff4466;
   }
 
-  .audience-btn:hover {
-    border-color: rgba(0, 245, 255, 0.4);
-    color: #00f5ff;
-    background: rgba(0, 245, 255, 0.05);
+  .start-hint {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: #a0a0b0;
   }
 
   .countdown-screen {
@@ -858,9 +946,11 @@ import { goto } from '$app/navigation';
     flex: 1;
     display: flex;
     flex-direction: column;
-    border-left: 3px solid;
-    padding-left: 0.75rem;
     min-height: 0;
+  }
+
+  .player-lane + .player-lane {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .lane-header {
@@ -871,6 +961,7 @@ import { goto } from '$app/navigation';
   }
 
   .lane-label {
+    color: color-mix(in srgb, var(--accent) 75%, white);
     font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -896,7 +987,8 @@ import { goto } from '$app/navigation';
   .time-display {
     font-family: var(--font-mono, monospace);
     font-size: 0.75rem;
-    color: #606070;
+    color: #868698;
+    white-space: nowrap;
   }
 
   .mic-warning {
@@ -905,23 +997,31 @@ import { goto } from '$app/navigation';
     color: #f59e0b;
     padding: 0.25rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     text-align: center;
   }
 
   .results-multi-overlay {
-    position: fixed;
-    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: inherit;
+    background: rgba(10, 10, 15, 0.85);
+    backdrop-filter: blur(8px);
+    padding: clamp(1rem, 4vw, 2rem);
+    overflow-y: auto;
+  }
+
+  .results-multi-overlay[open] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    background: rgba(10, 10, 15, 0.85);
-    backdrop-filter: blur(8px);
-    z-index: 100;
-    padding: 2rem;
+    /* `safe` keeps the title reachable when four players do not fit the screen. */
+    justify-content: safe center;
     gap: 1.5rem;
-    overflow-y: auto;
   }
 
   .results-multi-grid {
@@ -936,7 +1036,14 @@ import { goto } from '$app/navigation';
     min-width: 180px;
   }
 
+  .results-multi-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #a0a0b0;
+  }
+
   .result-player {
+    color: color-mix(in srgb, var(--accent) 75%, white);
     font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -960,6 +1067,7 @@ import { goto } from '$app/navigation';
 
   .result-stats {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     justify-content: center;
     font-family: var(--font-mono, monospace);
@@ -969,8 +1077,8 @@ import { goto } from '$app/navigation';
   }
 
   .result-meta {
-    font-size: 0.7rem;
-    color: #606070;
+    font-size: 0.75rem;
+    color: #868698;
   }
 
   .results-actions {
@@ -981,11 +1089,6 @@ import { goto } from '$app/navigation';
   .playing-layout.fullscreen {
     padding: 0;
     gap: 0;
-  }
-
-  .playing-layout.fullscreen .player-lane {
-    border-left: none;
-    padding-left: 0;
   }
 
   .playing-layout.fullscreen .lane-header {
@@ -1020,7 +1123,16 @@ import { goto } from '$app/navigation';
     opacity: 1;
   }
 
+  /* Without a pointer to hover with, the controls stay in sight. */
+  @media (hover: none) {
+    .playing-layout.fullscreen .transport-area {
+      opacity: 1;
+    }
+  }
+
   .fullscreen-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     background: none;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;

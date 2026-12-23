@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       createdAt: schema.tracks.createdAt,
       hasNotes: sql<boolean>`EXISTS (
         SELECT 1 FROM stems
-        WHERE stems.track_id = ${schema.tracks.id}
+        WHERE stems.track_id = ${schema.tracks}.id
         AND stems.midi_data IS NOT NULL
       )`.as('has_notes'),
     })
