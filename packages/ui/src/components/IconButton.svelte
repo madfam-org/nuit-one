@@ -48,8 +48,8 @@
   }
 
   .icon-button:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
+    outline: 2px solid #00f5ff;
+    outline-offset: 2px;
   }
 
   .icon-button :global(svg) {
@@ -61,6 +61,10 @@
   .sm { padding: 4px; width: 28px; height: 28px; }
   .md { padding: 6px; width: 36px; height: 36px; }
   .lg { padding: 8px; width: 44px; height: 44px; }
+
+  @media (pointer: coarse) {
+    .sm, .md { width: 44px; height: 44px; padding: 10px; }
+  }
 
   /* Variants */
   .primary {

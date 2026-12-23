@@ -125,7 +125,7 @@
   }
 
   .time {
-    color: #606070;
+    color: #868698;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     min-width: 36px;
@@ -160,7 +160,7 @@
   }
 
   .empty-text {
-    color: #606070;
+    color: #868698;
     font-size: 13px;
   }
 </style>

@@ -47,7 +47,7 @@
     padding: 6px 12px;
     border: none;
     background: transparent;
-    color: #606070;
+    color: #868698;
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;

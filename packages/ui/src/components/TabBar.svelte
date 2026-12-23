@@ -11,15 +11,35 @@
   }
 
   const { tabs, activeTab, onTabChange }: Props = $props();
+
+  let bar: HTMLDivElement | undefined = $state();
+
+  /** Arrow keys move between tabs, as in any tab list; Tab leaves it. */
+  function handleKeydown(e: KeyboardEvent) {
+    const current = tabs.findIndex((t) => t.id === activeTab);
+    const target = {
+      ArrowRight: (current + 1) % tabs.length,
+      ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[e.key];
+    const next = target === undefined ? undefined : tabs[target];
+    if (target === undefined || !next) return;
+    e.preventDefault();
+    onTabChange?.(next.id);
+    bar?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
+  }
 </script>
 
-<div class="tab-bar" role="tablist">
+<div class="tab-bar" role="tablist" tabindex="-1" bind:this={bar} onkeydown={handleKeydown}>
   {#each tabs as tab}
     <button
+      type="button"
       class="tab"
       class:active={activeTab === tab.id}
       role="tab"
       aria-selected={activeTab === tab.id}
+      tabindex={activeTab === tab.id ? 0 : -1}
       onclick={() => onTabChange?.(tab.id)}
     >
       {tab.label}
@@ -35,6 +55,7 @@
   }
 
   .tab {
+    min-height: 44px;
     padding: 10px 16px;
     border: none;
     background: transparent;
@@ -51,8 +72,8 @@
   }
 
   .tab:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px rgba(0, 245, 255, 0.4);
+    outline: 2px solid #00f5ff;
+    outline-offset: -2px;
     border-radius: 4px;
   }
 

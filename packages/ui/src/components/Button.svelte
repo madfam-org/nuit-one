@@ -6,9 +6,13 @@
     size?: 'sm' | 'md' | 'lg';
     type?: 'button' | 'submit' | 'reset';
     disabled?: boolean;
+    /** Renders a link with the same look. Use it for navigation instead of wrapping a button in an `<a>`. */
+    href?: string;
     class?: string;
     'aria-label'?: string;
-    onclick?: (event: MouseEvent & { currentTarget: EventTarget & HTMLButtonElement }) => void;
+    'aria-pressed'?: boolean;
+    'aria-busy'?: boolean;
+    onclick?: (event: MouseEvent) => void;
     children?: Snippet;
   }
 
@@ -17,8 +21,11 @@
     size = 'md',
     type = 'button',
     disabled = false,
+    href,
     class: className = '',
     'aria-label': ariaLabel,
+    'aria-pressed': ariaPressed,
+    'aria-busy': ariaBusy,
     onclick,
     children,
   }: Props = $props();
@@ -30,19 +37,36 @@
   } as const;
 </script>
 
-<button
-  class="nuit-btn nuit-btn--{variant} {className}"
-  style:--btn-padding={sizes[size].padding}
-  style:--btn-font-size={sizes[size].fontSize}
-  {disabled}
-  {onclick}
-  {type}
-  aria-label={ariaLabel}
->
-  {#if children}
-    {@render children()}
-  {/if}
-</button>
+{#if href !== undefined}
+  <a
+    class="nuit-btn nuit-btn--{variant} {className}"
+    style:--btn-padding={sizes[size].padding}
+    style:--btn-font-size={sizes[size].fontSize}
+    {href}
+    {onclick}
+    aria-label={ariaLabel}
+  >
+    {#if children}
+      {@render children()}
+    {/if}
+  </a>
+{:else}
+  <button
+    class="nuit-btn nuit-btn--{variant} {className}"
+    style:--btn-padding={sizes[size].padding}
+    style:--btn-font-size={sizes[size].fontSize}
+    {disabled}
+    {onclick}
+    {type}
+    aria-label={ariaLabel}
+    aria-pressed={ariaPressed}
+    aria-busy={ariaBusy}
+  >
+    {#if children}
+      {@render children()}
+    {/if}
+  </button>
+{/if}
 
 <style>
   .nuit-btn {
@@ -58,7 +82,7 @@
     border-radius: 8px;
     border: 1px solid transparent;
     cursor: pointer;
-    outline: none;
+    text-decoration: none;
     white-space: nowrap;
     user-select: none;
     transition:
@@ -67,6 +91,19 @@
       border-color 250ms cubic-bezier(0.4, 0, 0.2, 1),
       color 150ms cubic-bezier(0.4, 0, 0.2, 1),
       opacity 150ms ease;
+  }
+
+  .nuit-btn:focus-visible {
+    outline: 2px solid #00f5ff;
+    outline-offset: 2px;
+  }
+
+  /* A finger needs more room than a cursor. */
+  @media (pointer: coarse) {
+    .nuit-btn {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 
   .nuit-btn:disabled {
@@ -87,12 +124,6 @@
     background: #1af7ff;
   }
 
-  .nuit-btn--primary:focus-visible {
-    box-shadow:
-      0 0 0 2px #0a0a0f,
-      0 0 0 4px rgba(0, 245, 255, 0.6);
-  }
-
   .nuit-btn--primary:active {
     background: #00d4dd;
   }
@@ -111,11 +142,6 @@
     border-color: rgba(255, 255, 255, 0.14);
   }
 
-  .nuit-btn--secondary:focus-visible {
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
-    border-color: rgba(0, 245, 255, 0.5);
-  }
-
   .nuit-btn--secondary:active {
     background: rgba(255, 255, 255, 0.1);
   }
@@ -130,10 +156,6 @@
   .nuit-btn--ghost:hover {
     color: #f0f0f5;
     background: rgba(255, 255, 255, 0.04);
-  }
-
-  .nuit-btn--ghost:focus-visible {
-    box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.4);
   }
 
   .nuit-btn--ghost:active {

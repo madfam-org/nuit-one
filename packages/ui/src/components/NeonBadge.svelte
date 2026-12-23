@@ -12,7 +12,7 @@
   const palette = {
     cyan:    { bg: 'rgba(0, 245, 255, 0.12)', text: '#00f5ff', glow: 'rgba(0, 245, 255, 0.25)' },
     magenta: { bg: 'rgba(255, 0, 229, 0.12)', text: '#ff00e5', glow: 'rgba(255, 0, 229, 0.25)' },
-    violet:  { bg: 'rgba(139, 92, 246, 0.12)', text: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.25)' },
+    violet:  { bg: 'rgba(139, 92, 246, 0.12)', text: '#a78bfa', glow: 'rgba(139, 92, 246, 0.25)' },
     amber:   { bg: 'rgba(245, 158, 11, 0.12)', text: '#f59e0b', glow: 'rgba(245, 158, 11, 0.25)' },
     green:   { bg: 'rgba(0, 255, 136, 0.12)', text: '#00ff88', glow: 'rgba(0, 255, 136, 0.25)' },
   } as const;
