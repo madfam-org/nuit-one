@@ -226,7 +226,7 @@
   .label {
     flex: none;
     width: 2.75rem;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;

@@ -255,7 +255,7 @@
 
   .readout dt {
     margin: 0;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.16em;
     line-height: 1;
@@ -389,7 +389,7 @@
 
   .next-label {
     flex: none;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;

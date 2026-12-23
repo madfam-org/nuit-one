@@ -6,12 +6,15 @@ colors:
   surface: "#12121a"
   elevated: "#1a1a2e"
   neon-cyan: "#00f5ff"
+  neon-cyan-hover: "#1af7ff"
+  neon-cyan-pressed: "#00d4dd"
   neon-magenta: "#ff00e5"
   neon-violet: "#8b5cf6"
   neon-violet-text: "#a78bfa"
   neon-amber: "#f59e0b"
   neon-green: "#00ff88"
   error: "#ff4466"
+  grade-d: "#ff8844"
   text-primary: "#f0f0f5"
   text-secondary: "#a0a0b0"
   text-muted: "#868698"
@@ -31,6 +34,14 @@ typography:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
+  section:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+  page-title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
   body:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.875rem"
@@ -41,12 +52,27 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     letterSpacing: "0.1em"
+  small:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+  micro:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 600
+  grade:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "5rem"
+    fontWeight: 900
+    lineHeight: 1
   numeric:
     fontFamily: "JetBrains Mono, ui-monospace, SF Mono, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 400
 rounded:
+  line: "2px"
   sm: "4px"
+  row: "6px"
   md: "8px"
   lg: "12px"
   pill: "9999px"
@@ -145,8 +171,10 @@ system's own. Use `var(--font-sans)` and `var(--font-mono)`, never a family name
 - **Headline** (700, 1.25 to 1.5rem): one `h1` per page. It is also the page title.
 - **Title** (600, 1 to 1.125rem): sections and card names.
 - **Body** (400, 0.875 to 1rem, line height 1.5).
+- **Small** (400, 0.8125rem): help lines and list details.
 - **Label** (600, 0.75rem, `0.1em`, upper case): player names and short stat
-  names. Never below 0.6875rem.
+  names. **Micro** (0.6875rem) is the floor: nothing is set smaller.
+- **Grade** (900, 3 to 10rem): the letter at the end of a run, and nothing else.
 - **Numeric** (mono): time, score, accuracy, tempo.
 
 ## Layout
@@ -174,8 +202,8 @@ a hairline border. Glow is light, not elevation: it belongs to something live.
 
 ## Shapes
 
-4px for small keys (mute, solo), 8px for buttons, fields and rows, 12px for
-panels, a pill for badges and a circle for transport buttons. Borders are 1px
+2px for slider and progress lines, 4px for small keys (mute, solo), 6px for list
+rows inside a panel, 8px for buttons and fields, 12px for panels, a pill for badges and a circle for transport buttons. Borders are 1px
 all the way round.
 
 ## Components
@@ -246,3 +274,10 @@ all the way round.
 - **Don't** bounce.
 - **Don't** use a colour below Muted for text.
 - **Don't** show stored names such as `full_mix` or a status code as the message.
+
+### Known drift
+
+Recorded so that nobody copies it: a few components still use 10, 14 and 16px
+corners and 0.7 or 0.8rem text. When one of them is edited, move it to the
+nearest step above. An instrument also has one colour in the mixer and another in
+performance mode (bass is cyan in one and violet in the other).

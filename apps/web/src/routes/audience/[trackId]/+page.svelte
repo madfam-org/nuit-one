@@ -215,7 +215,7 @@
     position: fixed;
     inset: 0;
     background: #0a0a0f;
-    color: #e0e0f0;
+    color: #f0f0f5;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
@@ -383,7 +383,7 @@
   }
 
   .panel-label {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -411,7 +411,7 @@
     gap: 0.75rem;
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: #808090;
+    color: #868698;
     margin-bottom: 0.25rem;
   }
 
@@ -424,7 +424,7 @@
   }
 
   .panel-judgment {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;

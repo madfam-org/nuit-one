@@ -22,7 +22,7 @@
     border: 1px solid rgba(255, 0, 229, 0.3);
     border-radius: 9999px;
     color: #ff00e5;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;

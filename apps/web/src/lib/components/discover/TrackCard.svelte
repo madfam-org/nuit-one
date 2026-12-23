@@ -93,7 +93,7 @@
     left: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -117,7 +117,7 @@
     right: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     font-family: var(--font-mono);
     background: rgba(0, 245, 255, 0.15);
@@ -134,7 +134,7 @@
     right: 6px;
     padding: 1px 6px;
     border-radius: 6px;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-family: var(--font-mono);
     background: rgba(0, 0, 0, 0.6);
     color: #e0e0e8;
