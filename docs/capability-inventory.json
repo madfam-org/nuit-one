@@ -4,8 +4,8 @@
   "service": "nuit-one",
   "owner": "madfam-org/nuit-one",
   "coverage": "partial",
-  "source_revision": "78178410e8c1321e1dd17bf148173dca1126ace5",
-  "observed_at": "2026-12-09T18:18:07+00:00",
+  "source_revision": "c76125ee09133f59b98c321d88d1384fa288b837",
+  "observed_at": "2026-12-28T08:04:11+00:00",
   "capabilities": [
     {
       "id": "studio",
@@ -13,14 +13,16 @@
       "job": "Trabajar con las pistas de un proyecto musical.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/studio/%5BprojectId%5D/%2Bpage.svelte",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/studio/%5BprojectId%5D/%2Bpage.server.ts#L7-L26",
       "surfaces": [
         {
           "kind": "browser",
           "entry": "/studio/{projectId}",
           "action": "read",
           "access": "workspace",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/studio/%5BprojectId%5D/%2Bpage.svelte#L40-L49",
+          "first_action": "Abre un proyecto de tu espacio que ya tenga pistas separadas y revisa las pistas cargadas."
         }
       ],
       "offers": []
@@ -31,14 +33,16 @@
       "job": "Explorar la biblioteca de pistas del espacio de trabajo.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/library/%2Bpage.svelte",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/library/%2Bpage.server.ts#L31-L46",
       "surfaces": [
         {
           "kind": "browser",
           "entry": "/library",
           "action": "read",
           "access": "workspace",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/library/%2Bpage.svelte#L56-L69",
+          "first_action": "En Tracks, revisa tus pistas y su estado. En Projects, consulta los proyectos del espacio."
         }
       ],
       "offers": []
@@ -49,14 +53,16 @@
       "job": "Organizar pistas para una presentación.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/setlist/%2Bpage.svelte",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/setlist/%2Bpage.server.ts#L22-L29",
       "surfaces": [
         {
           "kind": "browser",
           "entry": "/setlist",
           "action": "read",
           "access": "workspace",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/setlist/%2Bpage.svelte#L12-L40",
+          "first_action": "Elige una pista disponible con notas, añádela al repertorio y revisa el orden antes de empezar."
         }
       ],
       "offers": []
@@ -67,14 +73,16 @@
       "job": "Probar la experiencia de práctica con una pista de demostración.",
       "audience": "workspace_member",
       "lifecycle": "demo",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/%28app%29/practice/guitar/demo/%2Bpage.svelte",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/practice/guitar/demo/%2Bpage.svelte#L21-L34",
       "surfaces": [
         {
           "kind": "browser",
           "entry": "/practice/guitar/demo",
           "action": "read",
           "access": "workspace",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/practice/guitar/demo/%2Bpage.svelte#L150-L158",
+          "first_action": "Abre la demostración de guitarra y prueba la vista plana del diapasón."
         }
       ],
       "offers": []
@@ -85,14 +93,16 @@
       "job": "Solicitar la separación de las fuentes de audio de una pista autorizada.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/api/src/routes/stems.ts",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/stems.ts#L28-L52",
       "surfaces": [
         {
           "kind": "api",
           "entry": "POST /api/stems/split",
           "action": "write",
           "access": "authenticated",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/stems.ts#L10-L26",
+          "setup": "Solo para pistas propias con audio autorizado ya cargado. El servicio devuelve el identificador del trabajo."
         }
       ],
       "offers": []
@@ -103,14 +113,16 @@
       "job": "Solicitar el análisis de una pista del espacio de trabajo.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/api/src/routes/analysis.ts",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/analysis.ts#L12-L34",
       "surfaces": [
         {
           "kind": "api",
           "entry": "POST /api/analysis/{trackId}",
           "action": "write",
           "access": "authenticated",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/analysis.ts#L12-L34",
+          "setup": "Se requiere una pista propia con archivo autorizado. Un análisis de la versión vigente puede estar listo de antemano."
         }
       ],
       "offers": []
@@ -121,14 +133,16 @@
       "job": "Invitar a integrantes a un espacio de trabajo musical.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/workspace/invite/%2Bserver.ts",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/api/workspace/invite/%2Bserver.ts#L16-L28",
       "surfaces": [
         {
           "kind": "api",
           "entry": "POST /api/workspace/invite",
           "action": "write",
           "access": "workspace_member",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/api/workspace/invite/%2Bserver.ts#L6-L13",
+          "setup": "Solo el propietario o un administrador puede crear una invitación para su espacio. El registro no acredita entrega."
         }
       ],
       "offers": []
@@ -139,14 +153,96 @@
       "job": "Guardar el archivo de una pista en el almacenamiento local del servicio.",
       "audience": "workspace_member",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/78178410e8c1321e1dd17bf148173dca1126ace5/apps/web/src/routes/api/storage/upload/%2Bserver.ts",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/lib/server/access.ts#L48-L53",
       "surfaces": [
         {
           "kind": "api",
           "entry": "PUT /api/storage/upload",
           "action": "write",
           "access": "authenticated",
-          "observed": "source_reviewed"
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/api/storage/upload/%2Bserver.ts#L6-L23",
+          "setup": "Solo con almacenamiento local y una ruta autorizada de una pista propia. El almacenamiento remoto usa otra vía."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "job-status",
+      "label": "Consultar el progreso de una separación",
+      "job": "Revisar el estado y el avance del trabajo propio sin solicitar otra separación.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/jobs.ts#L6-L8",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "GET /api/stems/jobs/{jobId}",
+          "action": "read",
+          "access": "authenticated",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/stems.ts#L51-L52",
+          "setup": "Usa el identificador de trabajo que recibiste al solicitar la separación."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "analysis-result",
+      "label": "Consultar un análisis guardado",
+      "job": "Recuperar el análisis disponible de una pista propia sin iniciar otro trabajo.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/analysis.ts#L44-L54",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "GET /api/analysis/{trackId}",
+          "action": "read",
+          "access": "authenticated",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/analysis.ts#L44-L54",
+          "setup": "Usa el identificador de una pista propia que ya tenga un análisis guardado."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "performance-history",
+      "label": "Consultar interpretaciones propias",
+      "job": "Revisar las interpretaciones registradas para una pista propia, de la más reciente a la más antigua.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/performances.ts#L55-L67",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "GET /api/performances/{trackId}",
+          "action": "read",
+          "access": "authenticated",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/api/src/routes/performances.ts#L55-L67",
+          "setup": "Selecciona una pista propia. La lista puede estar vacía antes de la primera interpretación."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "guitar-review",
+      "label": "Revisar una práctica de guitarra",
+      "job": "Consultar la transcripción guardada de una grabación propia y autorizada que esté lista para reproducirse.",
+      "audience": "workspace_member",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/practice/guitar/%5BtrackId%5D/%2Bpage.server.ts#L14-L32",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "/practice/guitar/{trackId}",
+          "action": "read",
+          "access": "workspace",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/nuit-one/blob/c76125ee09133f59b98c321d88d1384fa288b837/apps/web/src/routes/%28app%29/practice/guitar/%5BtrackId%5D/%2Bpage.svelte#L27-L39",
+          "first_action": "Elige una pista propia con audio completo y una transcripción disponible. Si falta la transcripción, usa la demostración."
         }
       ],
       "offers": []
