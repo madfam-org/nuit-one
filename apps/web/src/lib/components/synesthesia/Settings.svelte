@@ -1,12 +1,14 @@
 <script lang="ts">
   import type {Network} from '$lib/synesthesia/contract.js';
-  import {defaults,type Gesture,usesAir} from '$lib/synesthesia/gesture.js';
+  import {defaults,effortLevels,type Gesture,hasCleanPath,usesAir} from '$lib/synesthesia/gesture.js';
 
   let {net,lang,g=$bindable(),volume,setVolume}: {net:Network;lang:'en'|'es';g:Gesture;volume:number;setVolume:(v:number)=>void}=$props();
   const es=$derived(lang==='es');
   const wires=$derived(net.systems.some(s=>s.motion?.kind==='wire'));
   const hitting=$derived(net.systems.some(s=>['beam','kettle','open-film','metal-shell','loaded-skin','coupled-heads'].includes(s.law)));
   const name=$derived(net.origin.slug);
+  const electric=$derived(hasCleanPath(net));
+  const levels=$derived(effortLevels(net));
   const parts=$derived(new Set(net.systems.map(s=>s.colour)));
   const percent=(v:number)=>Math.round(v*100)+'%';
 </script>
@@ -17,7 +19,7 @@
   <div class="sliders">
     <label class="gain">{es?'Volumen':'Volume'} <span class="value" aria-hidden="true">{percent(volume)}</span>
       <input type="range" min="0" max="1" step=".01" value={volume} oninput={e=>setVolume(e.currentTarget.valueAsNumber)}/></label>
-    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min=".06" max="1" step=".01" bind:value={g.effort}/></label>
+    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
     {#if usesAir(net)}
       <label>{es?'Entrada de aire':'Air rise'} <span class="value" aria-hidden="true">{g.airRiseMs} ms</span>
         <input type="range" min="0" max="2000" step="10" bind:value={g.airRiseMs}
@@ -70,9 +72,12 @@
 
   </div>
   <div class="actions">
-    <label>{es?'Técnica':'Technique'}
+    <label>{electric?(es?'Pulsación y señal':'Pluck and signal'):(es?'Técnica':'Technique')}
       <select bind:value={g.technique}>
-        <option value="main">Natural</option>
+        <option value="main">{electric?(es?'Pastilla directa':'Direct pickup'):'Natural'}</option>
+        {#if electric}
+          <option value="clean">{es?'Amplificador limpio':'Clean amp'}</option>
+        {/if}
         {#if net.family==='bowed'}<option value="pizzicato">Pizzicato</option>{/if}
         {#if wires&&net.actuator.kind==='pluck'}
           <option value="tasto">Sul tasto</option>
@@ -85,6 +90,15 @@
         {/if}
       </select>
     </label>
+    {#if levels.length}
+      <div class="levels" role="group" aria-label={es?'Intensidades de referencia':'Reference efforts'}>
+        <span>{es?'Fuerza de referencia':'Reference effort'}</span>
+        {#each levels as strength}
+          <button type="button" aria-pressed={g.effort===strength} onclick={()=>g.effort=strength}
+            aria-label={es?'Fuerza del '+percent(strength):percent(strength)+' effort'}>{percent(strength)}</button>
+        {/each}
+      </div>
+    {/if}
     {#if parts.has('pull')}
       <label><input type="checkbox" bind:checked={g.pull}/>{es?'Abrir fuelle':'Pull bellows'}</label>
     {/if}
@@ -95,6 +109,12 @@
       <label><input type="checkbox" bind:checked={g.drones}/>{es?'Bordones':'Drones'}</label>
     {/if}
   </div>
+  {#if electric}
+    <p class="routing">{g.calibration===0
+      ? (es?'Sube la calibración para oír las dos señales.':'Raise calibration to hear the signal paths.')
+      : (es?'El amplificador usa una pulsación natural. Las demás técnicas usan la pastilla directa.'
+           :'Clean amp uses a natural pluck. Other techniques use the direct pickup.')}</p>
+  {/if}
 </div>
 
 <style>
@@ -109,6 +129,13 @@
   input[type=range]{grid-column:1/-1;width:100%;min-width:0;height:44px;}
   input[type=checkbox]{width:19px;height:19px}
   .actions{margin-top:.7rem}
+  .levels{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+  .levels button{color:inherit;background:var(--color-nuit-surface);min-height:44px;min-width:50px;font:inherit;font-variant-numeric:tabular-nums;border-radius:8px;border:1px solid #ffffff45;cursor:pointer}
+  .levels button:hover{border-color:var(--accent)}
+  .levels button[aria-pressed=true]{background:var(--accent);color:var(--color-nuit-surface);border-color:var(--accent)}
+  .routing{margin:.65rem 0 0;max-width:66ch;line-height:1.5;color:var(--color-text-secondary)}
+  .actions label:has(select){flex-wrap:wrap;max-width:100%}
+  .actions select{max-width:100%;min-width:0}
   .actions label{display:flex;gap:.6rem;align-items:center;cursor:pointer;min-height:44px;}
   select{font:inherit;background:var(--color-nuit-surface);border:1px solid #ffffff29;color:inherit;padding:0 .6rem;min-height:44px;border-radius:8px;}
   @container room (min-width:876px){.sliders label.gain{display:none;}}

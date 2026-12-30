@@ -1,8 +1,8 @@
 # Drum kit · Batería
 
-Select **Snare** (port 2, counting from zero). Compare the two hi-hat plates with the pedal held and released. Then inspect the additional wires activated by the snare head. The frequency probe starts at 222.3979 Hz. Compare it with [Bronze bowl](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bronze-bowl/docs/README.md).
+Select **Snare** (port 2, counting from zero). Compare the two hi-hat plates with the pedal held and released. Then inspect the additional wires activated by the snare head. The frequency probe starts at 222.3979 Hz. Compare it with [Bronze bowl](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bronze-bowl/docs/README.md).
 
-Elige **Caja** (posición 2, desde cero). Compara los dos platillos del contratiempo con el pedal pisado y suelto. Luego observa los bordones que activa el parche de la tarola. La sonda de frecuencia empieza en 222.3979 Hz. Compara con [Cuenco de bronce](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bronze-bowl/docs/README.md).
+Elige **Caja** (posición 2, desde cero). Compara los dos platillos del contratiempo con el pedal pisado y suelto. Luego observa los bordones que activa el parche de la tarola. La sonda de frecuencia empieza en 222.3979 Hz. Compara con [Cuenco de bronce](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bronze-bowl/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of separate kit components. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,13 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de piezas in
 | Shared modes · Modos compartidos | 0 |
 | Calibration records · Fuentes de calibración | 366 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/920d1f8cd69ff69a124b7ad68b6916f5ebad2f99/assemblies/drum-kit) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/drum-kit/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/drum-kit/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/920d1f8cd69ff69a124b7ad68b6916f5ebad2f99/assemblies/drum-kit) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/drum-kit/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/drum-kit/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

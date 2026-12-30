@@ -1,6 +1,35 @@
 import type { Board } from './contract.js';
 import { clamp } from './keys.js';
 
+/** Match the radiating node to its part in the assembly. A projected field
+ * can describe a solid body or a membrane as well as a wooden soundboard. */
+export function surfaceName(slug: string, node: string, lang: 'en' | 'es') {
+  const es = lang === 'es';
+  switch (node) {
+    case 'body':
+      return es ? 'Cuerpo' : 'Body';
+    case 'head_skin':
+      return es ? 'Parche' : 'Head';
+    case 'skin':
+      if (slug === 'shamisen') return es ? 'Parche principal' : 'Driving head';
+      return es ? 'Parche' : 'Skin';
+    case 'top':
+      return es ? 'Tapa' : 'Belly';
+    case 'board':
+      return es ? 'Tabla' : 'Board';
+    case 'plate':
+      if (slug === 'hurdy-gurdy') return es ? 'Tapa' : 'Table';
+      if (slug === 'morin-khuur') return es ? 'Tapa' : 'Top';
+      if (slug === 'piano' || slug === 'harpsichord') return es ? 'Tabla armónica' : 'Soundboard';
+      return es ? 'Tapa' : 'Soundboard';
+    case 'table':
+    case 'soundboard':
+      return es ? 'Tapa armónica' : 'Soundboard';
+    default:
+      return es ? 'Superficie' : 'Surface';
+  }
+}
+
 /** Land screen samples on the actual (nonuniform) axes of the solver. */
 export function bracket(axis: number[], n: number) {
   const values = [];

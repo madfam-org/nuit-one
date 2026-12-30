@@ -1,7 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import type { Board } from './contract.js';
 import { textureMark } from './ink.js';
-import { bracket, samplePlate } from './plate.js';
+import { bracket, samplePlate, surfaceName } from './plate.js';
+
+describe('projected part names', () => {
+  it.each([
+    ['classical-guitar', 'soundboard', 'Soundboard', 'Tapa armónica'],
+    ['electric-guitar', 'body', 'Body', 'Cuerpo'],
+    ['bass-guitar', 'body', 'Body', 'Cuerpo'],
+    ['banjo', 'head_skin', 'Head', 'Parche'],
+    ['shamisen', 'skin', 'Driving head', 'Parche principal'],
+    ['lyre', 'skin', 'Skin', 'Parche'],
+    ['violin', 'top', 'Belly', 'Tapa'],
+    ['harp', 'board', 'Board', 'Tabla'],
+    ['piano', 'plate', 'Soundboard', 'Tabla armónica'],
+    ['morin-khuur', 'plate', 'Top', 'Tapa'],
+    ['hurdy-gurdy', 'plate', 'Table', 'Tapa'],
+    ['unrecognised', 'new_node', 'Surface', 'Superficie'],
+  ])('names the vibrating part for %s', (slug, node, english, spanish) => {
+    expect(surfaceName(slug, node, 'en')).toBe(english);
+    expect(surfaceName(slug, node, 'es')).toBe(spanish);
+  });
+});
 
 function board(xs: number[], ys: number[], solid: number[], points: number[]): Board {
   return {

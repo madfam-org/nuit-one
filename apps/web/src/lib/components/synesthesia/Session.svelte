@@ -4,7 +4,7 @@
   import {page} from '$app/state';
   import {limit,type Take} from '$lib/synesthesia/capture.js';
   import type {Catalogue,Instrument,Player} from '$lib/synesthesia/contract.js';
-  import {defaults,type Gesture, settings} from '$lib/synesthesia/gesture.js';
+  import {defaults,type Gesture,linkedGesture,settings,shareResponse} from '$lib/synesthesia/gesture.js';
   import {audible,ended,frameAt, inspectAt,resting,sounding} from '$lib/synesthesia/inspection.js';
   import {actionFor, clamp,initial,note,playableName} from '$lib/synesthesia/keys.js';
   import {getCatalogue,getPlayer, getProgram} from '$lib/synesthesia/load.js';
@@ -62,6 +62,7 @@
     const air=sample?Math.round((sample.voice.c.airRise??0)*1000):gesture?.airRiseMs;
     if(air)dest.searchParams.set('air',String(air));
     else dest.searchParams.delete('air');
+    shareResponse(dest.searchParams,sample?.voice);
     if(inspect)dest.searchParams.set('view','inspect');else dest.searchParams.delete('view');
     if(port===undefined)dest.searchParams.delete('port');
     else dest.searchParams.set('port',String(port));
@@ -106,7 +107,7 @@
       if(signal.aborted)return;
       api=runtime;
       const model=program.instrument;
-      gesture=defaults(model,row||absent?null:query.get('air'));
+      gesture=row||absent?defaults(model):linkedGesture(model,query);
       const key=query.get('port');
       const port=!row&&!absent&&key&&/^\d+$/.test(key)&&Number(key)<model.ports.length?Number(key):initial(model);
       const engine=new Performance(program,runtime,{

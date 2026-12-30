@@ -1,8 +1,8 @@
 # Electric bass · Bajo eléctrico
 
-Select **E2 · 2 · fret 2** (port 25, counting from zero). Compare pickup positions. Each blade averages the moving string across its own width. A node above a pickup weakens that harmonic. The frequency probe starts at 82.4911 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Select **E2 · 2 · fret 2** (port 25, counting from zero). Compare pickup positions. Each blade averages the moving string across its own width. A node above a pickup weakens that harmonic. The frequency probe starts at 82.4911 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
-Elige **mi2 · 2 · traste 2** (posición 25, desde cero). Compara posiciones de pastilla. Cada pieza polar promedia el movimiento de la cuerda sobre su propio ancho. Un nodo sobre la pastilla atenúa ese armónico. La sonda de frecuencia empieza en 82.4911 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Elige **mi2 · 2 · traste 2** (posición 25, desde cero). Compara posiciones de pastilla. Cada pieza polar promedia el movimiento de la cuerda sobre su propio ancho. Un nodo sobre la pastilla atenúa ese armónico. La sonda de frecuencia empieza en 82.4911 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of this instrument type. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,13 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de este tipo
 | Shared modes · Modos compartidos | 83 |
 | Calibration records · Fuentes de calibración | 19 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/fd5be58388d827a325a2c50e69042e18ff1328ec/assemblies/bass-guitar) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bass-guitar/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bass-guitar/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/fd5be58388d827a325a2c50e69042e18ff1328ec/assemblies/bass-guitar) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bass-guitar/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bass-guitar/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

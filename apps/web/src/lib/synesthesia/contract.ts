@@ -59,7 +59,7 @@ export interface Network {
   family: string;
   ports: Port[];
   systems: Element[];
-  response: { ids?: string[]; gestures?: { name: string }[]; relation?: string };
+  response: { ids?: string[]; gestures?: { name: string; touch?: number[] }[]; relation?: string };
   radiation: number[][];
   structure?: unknown;
   properties: Numeric;
@@ -86,6 +86,7 @@ export interface Controls {
   frames: number;
   seconds: number;
   velocity: number;
+  technique?: string;
   release: number;
   sustain: boolean;
   end: number;
