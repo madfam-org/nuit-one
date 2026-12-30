@@ -60,7 +60,8 @@
       "!**/out",
       "!**/.venv",
       "!**/storage",
-      "!**/static/twins"
+      "!**/static/twins",
+      "!**/static/instruments"
     ]
   },
   "overrides": [

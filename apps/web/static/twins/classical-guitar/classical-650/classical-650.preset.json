@@ -1,0 +1,183 @@
+{
+  "id": "classical-650",
+  "components": {
+    "neck": {
+      "scale_length": 650.0,
+      "string_count": 6,
+      "nut_width": 52.0,
+      "heel_width": 62.0,
+      "joint_fret": "12",
+      "open_note_1": 64,
+      "open_note_2": 59,
+      "open_note_3": 55,
+      "open_note_4": 50,
+      "open_note_5": 45,
+      "open_note_6": 40
+    },
+    "fingerboard": {
+      "scale_length": 650.0,
+      "fret_count": 19,
+      "nut_width": 52.0,
+      "heel_width": 62.0,
+      "joint_fret": "12",
+      "radius": "0"
+    },
+    "nut": {
+      "string_count": 6,
+      "nut_width": 52.0
+    },
+    "rim": {
+      "body_length": 490.0,
+      "body_width": 370.0,
+      "body_depth": 99.0,
+      "top_thickness": 2.7,
+      "back_thickness": 2.6,
+      "wall": 2.1,
+      "lining_width": 5.5,
+      "lining_height": 9.0
+    },
+    "soundboard": {
+      "body_length": 490.0,
+      "body_width": 370.0,
+      "top_thickness": 2.7,
+      "hole_diameter": 87.0,
+      "ring_width": 6.0,
+      "ring_depth": 0.7,
+      "hole_x": 178.0,
+      "saddle_x": 325.0,
+      "fan_pitch": 29.0,
+      "fan_slope": 0.16
+    },
+    "back": {
+      "body_length": 490.0,
+      "body_width": 370.0,
+      "back_thickness": 2.6
+    },
+    "rosette": {
+      "hole_diameter": 87.0,
+      "ring_width": 6.0,
+      "ring_depth": 0.7
+    },
+    "bridge": {
+      "bridge_span": 184.0,
+      "wing_tip": 1.9,
+      "wing_root": 3.2,
+      "rail_height": 8.6,
+      "tie_height": 9.5,
+      "tie_spread": 58.0,
+      "slot_floor": 5.0,
+      "slot_length": 78.0,
+      "slot_width": 3.0
+    },
+    "saddle": {
+      "slot_length": 78.0,
+      "slot_width": 3.0,
+      "string_spread": 58.0,
+      "axis_height": 8.5,
+      "gauge_1": 0.711,
+      "gauge_2": 0.813,
+      "gauge_3": 1.016,
+      "gauge_4": 0.762,
+      "gauge_5": 0.889,
+      "gauge_6": 1.092
+    },
+    "brace_harmonic_upper": {
+      "bar_length": 252,
+      "bar_width": 9,
+      "bar_height": 14,
+      "ramp_length": 53,
+      "tip_height": 3
+    },
+    "brace_harmonic_lower": {
+      "bar_length": 218,
+      "bar_width": 8,
+      "bar_height": 12,
+      "ramp_length": 45,
+      "tip_height": 3
+    },
+    "brace_fan_1": {
+      "bar_length": 187,
+      "bar_width": 5.6,
+      "bar_height": 4.6,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_2": {
+      "bar_length": 194,
+      "bar_width": 5.6,
+      "bar_height": 4.9,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_3": {
+      "bar_length": 196,
+      "bar_width": 5.6,
+      "bar_height": 5.2,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_4": {
+      "bar_length": 194,
+      "bar_width": 5.6,
+      "bar_height": 5.4,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_5": {
+      "bar_length": 196,
+      "bar_width": 5.6,
+      "bar_height": 5.2,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_6": {
+      "bar_length": 194,
+      "bar_width": 5.6,
+      "bar_height": 4.9,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_fan_7": {
+      "bar_length": 187,
+      "bar_width": 5.6,
+      "bar_height": 4.6,
+      "ramp_length": 46,
+      "tip_height": 1.2
+    },
+    "brace_closing_bass": {
+      "bar_length": 102,
+      "bar_width": 5,
+      "bar_height": 4.5,
+      "ramp_length": 29,
+      "tip_height": 1
+    },
+    "brace_closing_treble": {
+      "bar_length": 102,
+      "bar_width": 5,
+      "bar_height": 4.5,
+      "ramp_length": 29,
+      "tip_height": 1
+    },
+    "brace_back_1": {
+      "bar_length": 251,
+      "bar_width": 9,
+      "bar_height": 12,
+      "ramp_length": 50,
+      "tip_height": 3
+    },
+    "brace_back_2": {
+      "bar_length": 201,
+      "bar_width": 9,
+      "bar_height": 14,
+      "ramp_length": 40,
+      "tip_height": 3
+    },
+    "brace_back_3": {
+      "bar_length": 340,
+      "bar_width": 9,
+      "bar_height": 15,
+      "ramp_length": 68,
+      "tip_height": 3
+    }
+  }
+}

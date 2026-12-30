@@ -1,0 +1,140 @@
+<script lang="ts">
+
+  import {gain,limit,type Take} from '$lib/synesthesia/capture.js';
+import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contract.js';
+  import {formatTime} from '$lib/synesthesia/inspection.js';
+  import {playableName,pretty} from '$lib/synesthesia/keys.js';
+  import {sourceLink} from '$lib/synesthesia/load.js';
+  import Icon from './Icon.svelte';
+  import Print from './Print.svelte';
+
+  let {sample,api,item,data,frame,lang,available,program}:{
+    sample:Take;api:Player;item:Instrument;data:Catalogue;frame:number;lang:'en'|'es';available:boolean;program:Program
+  }=$props();
+  const es=$derived(lang==='es');
+  let open=$state(false);
+  let count=$state(8);
+  const v=$derived(sample.voice);
+  const origin=$derived(v.net.origin);
+  const t=$derived(frame/v.c.rate);
+  const assembly=$derived('https://github.com/madfam-org/solid-hyperobjects/tree/'+origin.commit+'/assemblies/'+item.slug);
+  const relation=$derived((es?{
+    direct:'del mismo tipo',components:'de sus componentes',related:'de un instrumento afín',model:'Sólo modelo'
+  }:{
+    direct:'of the same instrument type',components:'of individual components',related:'of a related instrument',model:'Model only'
+  })[item.calibration]);
+  const table=$derived.by(()=>{
+    if(!open)return [];
+    const f=sample.at(t);
+    const g=gain(sample,frame);
+    return v.waves.map((w,j)=>{
+      const phase=api.phase(w,t,v.c)*180/Math.PI;
+      return {index:j,level:Math.abs(f.levels[j])*g,source:w.role,hz:api.frequency(w,t,v.c),
+        phase:t<w.delay?'—':(((phase%360)+360)%360).toFixed(1)+'°',colour:f.colours[j].hue};
+    }).sort((a,b)=>b.level-a.level||a.index-b.index).slice(0,count);
+  });
+  function save(){
+    const n=limit(sample)+1;
+    const audio=api.wav([sample.channels[0].subarray(0,n),sample.channels[1].subarray(0,n)],v.c.rate);
+    const url=URL.createObjectURL(new Blob([audio],{type:'audio/wav'}));
+    const a=document.createElement('a');
+    a.href=url;a.download='nuit-'+item.slug+'-'+sample.port+'-'+sample.id+'.wav';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+</script>
+
+<details bind:open>
+  <summary>
+    <Icon name="details" size={17}/>
+    {es?'Mediciones y fuentes':'Measurements & sources'}
+    <Icon name="down" size={16}/>
+  </summary>
+  {#if open}
+    <div class="inside">
+      <div class="intro">
+        <p>{es?'Simulación física sin medir en un ejemplar real. El movimiento muestra amplitudes relativas. La onda muestra el promedio de los dos canales antes del volumen y del limitador.':'This model has no measurements from a specific specimen. Motion uses relative amplitude. The wave averages the two digital channels before volume and limiting.'}</p>
+        {#if available&&sample.filled>1}
+          <button class="download" onclick={save}><Icon name="download" size={17}/>{es?'Guardar gesto':'Save gesture'} · WAV 24-bit</button>
+        {/if}
+      </div>
+      {#if sample.gaps}
+        <p role="status">{es?'El navegador no procesó a tiempo todas las muestras. Huecos en la señal':'The device missed part of this sound. Gaps in the signal'} · {formatTime(sample,sample.gaps)}</p>
+      {/if}
+      <dl>
+        <div><dt>{es?'Muestra':'Sample'}</dt><dd>{frame} · {formatTime(sample,frame)}</dd></div>
+        <div><dt>{es?'Frecuencia de muestreo':'Sample rate'}</dt><dd>{v.c.rate/1000} kHz</dd></div>
+        <div><dt>{es?'Señal central':'Mid signal'}</dt><dd>{sample.mid[frame].toFixed(5)} FS</dd></div>
+        <div><dt>{es?'Periodo nominal':'Nominal period'}</dt><dd>{(1000/v.f0).toFixed(4)} ms</dd></div>
+        <div><dt>{es?'Parciales activos en el modelo':'Model partials in use'}</dt><dd>{v.waves.length} / {v.available}</dd></div>
+        <div><dt>{es?'Fuerza':'Effort'}</dt><dd>{Math.round(v.c.velocity*100)}%</dd></div>
+        <div><dt>{es?'Semilla':'Seed'}</dt><dd>{v.c.seed}</dd></div>
+        <div><dt>{es?'Gesto':'Gesture'}</dt><dd>{playableName(v.port,lang)}</dd></div>
+        <div><dt>{es?'Puerto del grafo':'Graph port'}</dt><dd>{sample.port}</dd></div>
+      </dl>
+      {#if sample.settings&&available&&sample.filled>1}
+        {#key sample.id}<Print {sample} {program} {lang}/>{/key}
+      {/if}
+      <div class="section">
+        <h3>{es?'Parciales por amplitud':'Partials by amplitude'}</h3>
+        <select aria-label={es?'Filas':'Rows'} bind:value={count}>
+          <option value={8}>8</option><option value={24}>24</option>
+          <option value={2048}>{es?'Todos':'All'}</option>
+        </select>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>{es?'Origen':'Source'}</th><th>Hz</th><th>{es?'Fase':'Phase'}</th><th>{es?'Amplitud':'Amplitude'}</th><th>{es?'Matiz':'Hue'}</th></tr>
+          </thead>
+          <tbody>
+            {#each table as w}
+              <tr><td>{pretty(w.source)}</td><td>{w.hz.toFixed(2)}</td><td>{w.phase}</td>
+                <td>{w.level.toFixed(5)}</td><td><i style:background={`hsl(${w.colour} 90% 69%)`}></i>{Math.round(w.colour)%360}°</td></tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p>{es?'La frecuencia y la fase siguen la modulación. El matiz sigue el tono nominal de cada parcial y se repite cada octava.':'Frequency and phase follow modulation. Hue follows each partial’s nominal pitch and repeats every octave.'}</p>
+      <h3>{es?'Fuentes y calibración':'Sources & calibration'}</h3>
+      {#if item.calibration==='model'}
+        <p>{es?'Sin calibración con grabaciones.':'No recording calibration.'}</p>
+      {:else}
+        <p>{es?'El modelo usa referencias CC0':'Model fitted to CC0 references'} {relation} ({item.observations}). {es?'Calibración del gesto':'Gesture calibration'} {Math.round(v.c.calibration*100)}%.</p>
+      {/if}
+      <div class="links">
+        <a href={sourceLink(data,v.net)} target="_blank" rel="noreferrer">{es?'Grafo y créditos':'Graph & credits'} · MIT <Icon name="linked" size={14}/></a>
+        <a href={'https://app.yantra4d.com/projects?instrument='+item.slug+'&port='+sample.port} target="_blank" rel="noreferrer">{es?'Ver piezas en Yantra4D':'Inspect parts in Yantra4D'} <Icon name="linked" size={14}/></a>
+        <a href={assembly} target="_blank" rel="noreferrer">{es?'Geometría':'Geometry'} · {origin.licences.join(', ')} <Icon name="linked" size={14}/></a>
+        <a href={'https://vibes-lab.madfam.io/?port='+sample.port+'#'+item.slug} target="_blank" rel="noreferrer">Vibes Lab <Icon name="linked" size={14}/></a>
+      </div>
+    </div>
+  {/if}
+</details>
+
+<style>
+  details{margin-top:1rem;border-top:1px solid var(--line);color:var(--color-text-secondary);font-size:.875rem;}
+  summary,button,.section,.intro,.links,a{display:flex;gap:.5rem;align-items:center;}
+  summary{list-style:none;cursor:pointer;min-height:54px;font-weight:520;}
+  summary::-webkit-details-marker{display:none}
+  summary:hover,details[open] summary,h3{color:var(--color-text-primary);}
+  summary :global(svg:last-child){margin-left:auto;}
+  details[open] summary :global(svg:last-child){transform:rotate(180deg)}
+  .inside{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;}
+  .intro,.section{flex-wrap:wrap;justify-content:space-between;gap:1rem;}
+  p{max-width:76ch;line-height:1.6;margin:0;}
+  .intro p{flex:1 1 48ch;}
+  button,select{min-height:44px;min-width:44px;cursor:pointer;border:1px solid #ffffff35;padding:0 .65rem;color:var(--color-text-primary);border-radius:8px;background:var(--color-nuit-surface);}
+  dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.2rem),1fr));gap:1rem;margin:0;}
+  dd{font:.84rem/1.4 var(--font-mono);color:var(--color-text-primary);margin:.23rem 0 0;overflow-wrap:anywhere;}
+  h3{margin:0;font-size:1rem;font-weight:590;}
+  .scroll{overflow:auto;max-height:20rem;}
+  table{width:100%;font:.82rem/1.35 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--color-text-primary);border-collapse:collapse;}
+  th,td{white-space:nowrap;text-align:right;padding:.52rem .63rem;border-bottom:1px solid var(--line);}
+  th{position:sticky;top:0;z-index:1;color:var(--color-text-secondary);background:var(--color-nuit-surface);font:500 .82rem var(--font-sans);}
+  th:first-child,td:first-child{text-align:left;font-family:var(--font-sans);}
+  i{width:.62rem;height:.62rem;border-radius:50%;display:inline-block;margin-right:.5rem;}
+  .links{flex-wrap:wrap;gap:.4rem 1.75rem;}
+  a{color:var(--accent);min-height:44px;}
+  a:hover{text-decoration:underline;text-underline-offset:3px;}
+</style>

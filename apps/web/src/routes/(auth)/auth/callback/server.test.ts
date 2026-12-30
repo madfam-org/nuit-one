@@ -12,11 +12,13 @@ afterEach(() => vi.resetAllMocks());
 describe('Janua callback session', () => {
   const tokens = { access_token: 'fixture-access', refresh_token: 'fixture-refresh', expires_in: 300 };
 
-  function callback() {
+  function callback(practice?: string) {
     return {
       url: new URL('https://nuit.example.test/auth/callback?code=fixture-code&state=fixture-state'),
       cookies: {
-        get: vi.fn().mockReturnValue(JSON.stringify({ state: 'fixture-state', codeVerifier: 'fixture-verifier' })),
+        get: vi
+          .fn()
+          .mockReturnValue(JSON.stringify({ state: 'fixture-state', codeVerifier: 'fixture-verifier', practice })),
         delete: vi.fn(),
         set: vi.fn(),
       },
@@ -43,6 +45,17 @@ describe('Janua callback session', () => {
     });
     expect(verifyToken).toHaveBeenCalledWith(tokens.access_token);
     expect(event.cookies.set).not.toHaveBeenCalled();
+  });
+
+  it('opens the saved practice position after a successful sign-in', async () => {
+    const event = callback('instrument=violin&port=37');
+    exchangeCodeForTokens.mockResolvedValue(tokens);
+    verifyToken.mockResolvedValue({ userId: 'fixture-user' });
+
+    await expect(GET(event)).rejects.toMatchObject({
+      status: 302,
+      location: '/practice/synesthesia?instrument=violin&port=37',
+    });
   });
 
   it('stores the existing session cookies after successful verification', async () => {

@@ -1,0 +1,33 @@
+// Carry only the public instrument selection through sign-in. The destination
+// is fixed here and the query is rebuilt from known controls on both sides.
+const path = '/practice/synesthesia';
+
+function selection(input: URLSearchParams) {
+  const fields = new URLSearchParams();
+  const instrument = input.get('instrument');
+  const port = input.get('port');
+  if (instrument && /^[a-z][a-z0-9-]{1,55}$/.test(instrument)) {
+    fields.set('instrument', instrument);
+    if (port && /^\d{1,4}$/.test(port)) fields.set('port', String(Number(port)));
+  }
+  if (input.get('view') === 'inspect') fields.set('view', 'inspect');
+  if (input.get('lang') === 'es') fields.set('lang', 'es');
+  return fields;
+}
+
+export function loginFor(url: URL) {
+  if (url.pathname !== path && url.pathname !== path + '/') return '/auth/login';
+  const fields = selection(url.searchParams);
+  fields.set('practice', 'synesthesia');
+  return '/auth/login?' + fields.toString();
+}
+
+export function practiceSelection(query: URLSearchParams) {
+  return query.get('practice') === 'synesthesia' ? selection(query).toString() : undefined;
+}
+
+export function afterLogin(saved: unknown) {
+  if (typeof saved !== 'string') return '/dashboard';
+  const query = selection(new URLSearchParams(saved)).toString();
+  return query ? path + '?' + query : path;
+}

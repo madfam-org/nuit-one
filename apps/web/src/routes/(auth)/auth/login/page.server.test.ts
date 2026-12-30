@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterLogin, loginFor } from '$lib/server/practice-link.js';
 
 const mockEnv: Record<string, string | undefined> = {};
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
@@ -75,6 +76,20 @@ describe('/auth/login load (production)', () => {
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     expect(location.searchParams.has('prompt')).toBe(false);
     expect(ev.cookies.set).toHaveBeenCalledWith('nuit_oauth_state', expect.any(String), expect.any(Object));
+  });
+
+  it('keeps a shared position and inspection mode with this login', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const original = '/practice/synesthesia?instrument=classical-guitar&port=62&view=inspect&lang=es';
+    const dest = loginFor(new URL(original + '&tab=extra', 'https://nuit.example.test'));
+    const ev = event(new URL(dest, 'https://nuit.example.test').search);
+    await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
+    const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
+    expect(afterLogin(state.practice)).toBe(original);
+    expect(loginFor(new URL('https://nuit.example.test/practice'))).toBe('/auth/login');
+    expect(afterLogin(undefined)).toBe('/dashboard');
+    expect(afterLogin('')).toBe('/practice/synesthesia');
+    expect(afterLogin('instrument=piano&port=abc&lang=en')).toBe('/practice/synesthesia?instrument=piano');
   });
 
   it('stops after provider denial and chooses the preferred supported language', async () => {

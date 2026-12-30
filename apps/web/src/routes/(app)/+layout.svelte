@@ -70,6 +70,9 @@
 {#snippet studioIcon()}
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={icons.studio}/></svg>
 {/snippet}
+{#snippet synesthesiaIcon()}
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12H5L8 4L12 20L16 7L19 12H22"/></svg>
+{/snippet}
 {#snippet settingsIcon()}
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={icons.settings}/></svg>
 {/snippet}
@@ -134,6 +137,13 @@
           icon={setlistIcon}
           label="Setlist"
           active={$page.url.pathname.startsWith('/setlist')}
+          collapsed={sidebar.collapsed}
+        />
+        <SidebarItem
+          href="/practice/synesthesia"
+          icon={synesthesiaIcon}
+          label="Synesthesia"
+          active={$page.url.pathname === '/practice/synesthesia'}
           collapsed={sidebar.collapsed}
         />
         <SidebarItem

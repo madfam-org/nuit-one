@@ -75,6 +75,7 @@ import { goto, invalidateAll } from '$app/navigation';
     </h1>
     <div class="flex items-center gap-4">
       <span class="hidden text-text-secondary text-sm sm:inline">{data.user?.displayName ?? 'User'}</span>
+      <a href="/practice/synesthesia" class="inline-flex min-h-11 items-center text-neon-cyan text-sm hover:underline md:hidden">Synesthesia</a>
       <a href="/settings" class="inline-flex min-h-11 items-center text-text-secondary text-sm hover:text-neon-cyan transition-colors">Settings</a>
     </div>
   </header>
