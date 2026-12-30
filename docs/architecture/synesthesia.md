@@ -86,13 +86,26 @@ device starts gives the player a chance to try the note again.
 
 This trace cannot measure acoustic pressure in the room. Colour follows
 a repeatable mapping of nominal pitch class, repeating each octave. It
-is a visual convention. See the [method and held-out results](https://github.com/madfam-org/sound-hyperobjects/tree/main/docs/instruments)
+is a visual convention. See the [method and reserved-set replay](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments)
 for comparison coverage and known limits.
 
 ## Rendering and capture
 
-The web app fetches its own catalogue and the selected compressed program,
-checks its byte count and SHA-256 and starts up to six workers. The visible
+The app shell includes the catalogue and the player. It skips the instrument
+programs at installation. Practice requests a program when a player chooses
+it, checks the expanded byte count, SHA-256 and instrument identity, and
+starts up to six workers. A failed download leaves the requested playing
+position and air rise in the URL, even when changing languages before retry.
+
+Where Cache Storage is available, practice saves the verified public
+program under its stable path. It keeps one revision per instrument.
+A cached body must pass the same checks before playback. Missing, changed
+or corrupt entries fall back to a new request. Storage errors do not
+block playback. No gesture or audio enters this cache. An open session
+with the app shell installed can reuse instruments it has already loaded.
+Signing in or starting a new session may still require a connection.
+
+The visible
 practice room can initialise the shared audio context. Only a playing
 gesture connects the output or asks a suspended context to resume. A browser
 that requires a gesture to initialise audio can wait until that gesture.

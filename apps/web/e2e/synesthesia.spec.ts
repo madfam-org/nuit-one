@@ -115,7 +115,7 @@ test('a keyboard gesture can be seen, frozen, stepped, replayed and rendered wit
 test('a Vibes air setting follows the played note through freeze, history and the return link', async ({ page }) => {
   const ui = room(page);
   const button = (name: string) => ui.getByRole('button', { name, exact: true });
-  await page.goto(url + '?instrument=reed-organ&port=12&air=1400&view=inspect');
+  await page.goto(`${url}?instrument=reed-organ&port=12&air=1400&view=inspect`);
   await expect(ui.locator('.stage .primary')).toBeVisible({ timeout: 15000 });
   await button('Shape sound').click();
   const control = ui.getByRole('slider', { name: 'Air rise' });
@@ -414,6 +414,36 @@ test.describe('mobile instrument', () => {
     await find.press('Enter');
     await expect(ui.getByRole('dialog')).toHaveCount(0);
     await expect(button('Inspección')).toBeVisible();
+  });
+
+  test('retry preserves the requested part and drive across a language change', async ({ page }) => {
+    const ui = room(page);
+    await page.route(
+      '**/instruments/programs/reed-organ.json.gz*',
+      (route) => route.fulfill({ body: '{}', contentType: 'application/octet-stream' }),
+      { times: 1 },
+    );
+    await page.goto(`${url}?instrument=reed-organ&port=9&air=1400&view=inspect`);
+    await expect(ui.getByRole('alert')).toContainText('verify this instrument');
+    await expect(ui.locator('[data-port]')).toHaveCount(0);
+    await ui.getByRole('button', { name: 'Switch to Spanish' }).tap();
+    await ui.getByRole('button', { name: 'Reintentar' }).tap();
+    await expect(ui.locator('.stage .primary')).toBeVisible({ timeout: 15000 });
+    await expect(ui.getByRole('alert')).toHaveCount(0);
+    const params = new URL(page.url()).searchParams;
+    expect(params.get('port')).toBe('9');
+    expect(params.get('air')).toBe('1400');
+    expect(params.get('view')).toBe('inspect');
+    expect(params.get('lang')).toBe('es');
+    await ui.locator('summary').tap();
+    await expect(ui.getByRole('link', { name: 'Vibes Lab' })).toHaveAttribute(
+      'href',
+      'https://vibes-lab.madfam.io/?port=9&air=1400#reed-organ',
+    );
+    await expect(ui.locator('a[href^="https://app.yantra4d.com/projects"]')).toHaveAttribute(
+      'href',
+      'https://app.yantra4d.com/projects?instrument=reed-organ&port=9',
+    );
   });
 
   test('a broken graph does not play and a retry fetches the real content', async ({ page }) => {
