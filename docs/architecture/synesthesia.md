@@ -91,6 +91,11 @@ for comparison coverage and known limits.
 
 ## Rendering and capture
 
+Nuit registers the offline installer using the SvelteKit build version.
+This keeps a cached copy of the previous installer from populating a new
+session with old assets. The browser can finish the current performance
+before activating the replacement once all tabs using the old worker close.
+
 The app shell includes the catalogue and the player. It skips the instrument
 programs at installation. Practice requests a program when a player chooses
 it, checks the expanded byte count, SHA-256 and instrument identity, and

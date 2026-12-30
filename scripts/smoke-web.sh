@@ -53,6 +53,12 @@ icon=$(web "$site/" | sed -n 's/.*rel="icon" href="\([^"]*\)".*/\1/p' | head -1)
 [ -n "$icon" ] || fail "the page names no icon"
 web -o /dev/null "$site/${icon#./}" || fail "the icon $icon is missing"
 
+echo "== the offline installer includes the player and catalogue but skips instrument programs"
+installer=$(web "$site/service-worker.js?build=smoke") || fail "the installer is missing"
+grep -q '/instruments/catalogue.json' <<<"$installer" || fail "the instrument catalogue is missing"
+grep -q '/instruments/player/perform.mjs' <<<"$installer" || fail "the instrument player is missing"
+if grep -q '/instruments/programs/' <<<"$installer"; then fail "the shell preloads unselected instruments"; fi
+
 echo "== every twin pack arrives as its provenance says"
 # Without a session: the model is a file of the site, like its icon, not a page behind the sign-in.
 packs=(apps/web/static/twins/*/*/PROVENANCE.json)
