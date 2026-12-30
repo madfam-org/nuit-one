@@ -78,6 +78,23 @@ describe('/auth/login load (production)', () => {
     expect(ev.cookies.set).toHaveBeenCalledWith('nuit_oauth_state', expect.any(String), expect.any(Object));
   });
 
+  it('carries both theremin positions and the duration through the sign-in return', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const original =
+      '/practice/synesthesia?instrument=theremin&port=60&effort=68&to=0&sweep=1375&shift=-31.766654&view=inspect&lang=es';
+    const dest = loginFor(new URL(original + '&mix=20&signal=clean', 'https://nuit.example.test'));
+    const ev = event(new URL(dest, 'https://nuit.example.test').search);
+    await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
+    const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
+    expect(afterLogin(state.practice)).toBe(original);
+    for (const extra of ['&to=0&sweep=100', '&to=60&sweep=2401', '&to=34', '&to=1&sweep=200&sweep=100']) {
+      expect(afterLogin('instrument=theremin&port=0' + extra)).toBe('/practice/synesthesia?instrument=theremin&port=0');
+    }
+    expect(afterLogin('instrument=violin&port=3&to=4&sweep=1000&shift=50')).toBe(
+      '/practice/synesthesia?instrument=violin&port=3',
+    );
+  });
+
   it('retains a valid air gesture through the sign-in return path', async () => {
     Object.assign(mockEnv, FULL_CONFIG);
     const original = '/practice/synesthesia?instrument=reed-organ&port=12&air=1400&effort=65&view=inspect&lang=es';

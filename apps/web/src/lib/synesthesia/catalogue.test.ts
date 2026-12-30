@@ -11,9 +11,12 @@ import {
   effortLevels,
   hasCleanPath,
   hasLowReeds,
+  isAerial,
   linkedGesture,
   readEffort,
   readMix,
+  readShift,
+  readSweep,
   settings,
   shareResponse,
   usesAir,
@@ -59,7 +62,8 @@ describe('released programs', () => {
     expect(net.actuator.kind).toBe(item.action);
     const curves = effortLevels(net);
     expect(hasLowReeds(net)).toBe(item.slug === 'reed-organ');
-    const linkedEffort = curves.length === 2 || item.slug === 'synthesizer' || item.slug === 'reed-organ';
+    expect(isAerial(net)).toBe(item.slug === 'theremin');
+    const linkedEffort = curves.length === 2 || ['synthesizer', 'reed-organ', 'theremin'].includes(item.slug);
     expect(linkedEffort).toBe(readEffort(item.slug, '30') === 30);
     expect(readMix(item.slug, '0')).toBe(item.slug === 'synthesizer' ? 0 : null);
     expect(hasCleanPath(net)).toBe(item.slug === 'electric-guitar');
@@ -108,6 +112,75 @@ describe('released programs', () => {
       shareResponse(query, b);
       expect(query.has('register')).toBe(false);
     }
+  });
+
+  it('keeps the hand motion in the take when the next gesture changes', async () => {
+    const theremin = program('theremin');
+    const api = await getPlayer(new URL('player/', dir).href);
+    const query = new URLSearchParams('port=33&effort=68&to=45&sweep=1000');
+    const g = linkedGesture(theremin.instrument, query);
+    const input = liveSettings(settings(g), 1);
+    const start = { port: 33, settings: input };
+    expect(input.sweep).toEqual({ to: 45, ms: 1000 });
+    expect(sameGesture(start, structuredClone(start))).toBe(true);
+    expect(settings(g, 0.68, 45).sweep).toBeUndefined();
+    const voice = api.prepare(theremin, start.port, input);
+    const sample = take(1, voice, api);
+    const heard = sample.at(0.5, false);
+    expect(heard.sweep?.hz).toBeCloseTo(605.45925, 3);
+    expect(heard.sweep?.distanceMm).toBeCloseTo(104.322204, 3);
+    expect(sample.at(1.75).sweep?.hz).toBeCloseTo(880, 3);
+    expect(sample.at(0.5).sweep).toEqual(heard.sweep);
+    expect(api.sweepAt(voice, 0.5)).toEqual(heard.sweep);
+    g.travel = 2000;
+    expect(sameGesture(start, { port: 33, settings: liveSettings(settings(g), 1) })).toBe(false);
+    g.travel = 1000;
+    g.target = 0;
+    expect(sameGesture(start, { port: 33, settings: liveSettings(settings(g), 1) })).toBe(false);
+    const copy = new URLSearchParams('port=33&mix=50&to=0&sweep=123');
+    shareResponse(copy, voice);
+    expect(copy.toString()).toBe(query.toString());
+    expect(linkedGesture(guitar.instrument, query).target).toBeNull();
+    shareResponse(copy);
+    expect(copy.toString()).toBe('port=33');
+  });
+
+  it('keeps the start and end frequencies when an antenna is retuned', async () => {
+    const theremin = program('theremin');
+    const api = await getPlayer(new URL('player/', dir).href);
+    for (const shift of [-1200, -31.766654, 0, 100.5, 1200]) {
+      const params = new URLSearchParams(`port=33&to=45&sweep=1375&shift=${shift}`);
+      const hand = linkedGesture(theremin.instrument, params);
+      const v = api.prepare(theremin, 33, settings(hand));
+      expect(api.sweepAt(v, 0)?.hz).toBeCloseTo(440 * 2 ** (shift / 1200), 5);
+      expect(api.sweepAt(v, 1.375)?.hz).toBeCloseTo(880 * 2 ** (shift / 1200), 5);
+      shareResponse(params, v);
+      expect(params.get('shift')).toBe(shift ? String(shift) : null);
+      expect(linkedGesture(guitar.instrument, params).reference).toBe(440);
+    }
+    for (const bad of ['1200.1', '-1201', '-1e2', '1.0020001', '1&shift=2', 'Infinity', '']) {
+      expect(readShift('theremin', new URLSearchParams('shift=' + bad))).toBeNull();
+    }
+  });
+
+  it('keeps fixed notes when a handoff lacks a complete, distinct sweep', () => {
+    for (const p of [
+      'port=33&to=45',
+      'port=33&sweep=500',
+      'to=12&sweep=500',
+      'port=33&to=33&sweep=500',
+      'port=0&to=61&sweep=500',
+      'port=61&to=2&sweep=500',
+      'port=0&to=1&sweep=99',
+      'port=0&to=1&sweep=2401',
+      'port=1&to=0&sweep=120.5',
+      'port=2&to=00&sweep=500',
+      'port=1&to=3&to=4&sweep=500',
+    ]) {
+      expect(readSweep('theremin', new URLSearchParams(p))).toBeNull();
+    }
+    expect(readSweep('theremin', new URLSearchParams('port=60&to=0&sweep=2400'))).toEqual({ to: 0, ms: 2400 });
+    expect(readSweep('theremin', new URLSearchParams('port=0&to=60&sweep=100'))).toEqual({ to: 60, ms: 100 });
   });
 
   it('retains the played oscillator choice and effort without leaking them to another instrument', async () => {

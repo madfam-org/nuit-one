@@ -38,6 +38,25 @@ const SILENCE = 2e-10;
 
 function oscillate(m, c, left, right, a, b, start, end, offset) {
 	const { wave: w, pl, pr } = m;
+	// The antenna is steepest close to the rod. During a sweep evaluate
+	// each sample at its own time, including the changing mixer response.
+	if (
+		c.phrase?.field &&
+		w.vibrato &&
+		start / c.rate < c.phrase.field.ms / 1000
+	) {
+		const step = (b - a) / (end - start);
+		for (let i = start; i < end; i++) {
+			const t = i / c.rate;
+			const v =
+				(a + (i - start) * step) *
+				intensity(w, t, c) *
+				Math.cos(phase(w, t, c));
+			left[offset + i - start] += pl * v;
+			right[offset + i - start] += pr * v;
+		}
+		return;
+	}
 	if (c.phrase && w.vibrato) {
 		a *= intensity(w, start / c.rate, c);
 		b *= intensity(w, end / c.rate, c);

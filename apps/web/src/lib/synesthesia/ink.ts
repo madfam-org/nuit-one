@@ -99,7 +99,7 @@ export function colourField(
   bands.sort((a, b) => b.energy - a.energy);
   const max = Math.max(1e-12, ...bands.map((b) => b.energy));
   if (!bands.length || strength < 0.012) {
-    ctx.fillStyle = colour(api.pitchColour(s.voice.f0).hue, 0.34);
+    ctx.fillStyle = colour(api.pitchColour(frame.sweep?.hz ?? s.voice.f0).hue, 0.34);
     ctx.fillRect(0, y, w, 1);
     ctx.restore();
     return;
@@ -195,7 +195,8 @@ export function pressure(el: HTMLCanvasElement, s: Take, time: number, api: Play
   if (!target) return;
   const { ctx, w, h } = target;
   grid(ctx, w, h);
-  const width = (s.voice.c.rate * cycles) / s.voice.f0;
+  const hz = s.voice.c.phrase?.field ? api.sweepAt(s.voice, time / s.voice.c.rate)?.hz : undefined;
+  const width = (s.voice.c.rate * cycles) / (hz ?? s.voice.f0);
   const n = Math.max(2, Math.ceil(w * 1.5));
   const { centre, cursor } = waveWindow(time, width, s.filled);
   const data = api.trace(s.mid.subarray(0, s.filled), centre, width, n);

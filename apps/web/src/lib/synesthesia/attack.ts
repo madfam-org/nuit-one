@@ -28,7 +28,12 @@ export function sameGesture(a: Gesture, b: Gesture) {
   const keys = Object.keys(a.settings);
   return (
     keys.length === Object.keys(b.settings).length &&
-    keys.every((k) => Object.hasOwn(b.settings, k) && Object.is(a.settings[k], b.settings[k]))
+    keys.every((k) => {
+      if (!Object.hasOwn(b.settings, k)) return false;
+      if (k !== 'sweep') return Object.is(a.settings[k], b.settings[k]);
+      // Structured cloning gives a fresh object to each worker.
+      return a.settings.sweep?.to === b.settings.sweep?.to && a.settings.sweep?.ms === b.settings.sweep?.ms;
+    })
   );
 }
 

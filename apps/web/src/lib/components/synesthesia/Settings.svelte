@@ -7,6 +7,7 @@
   const wires=$derived(net.systems.some(s=>s.motion?.kind==='wire'));
   const hitting=$derived(net.systems.some(s=>['beam','kettle','open-film','metal-shell','loaded-skin','coupled-heads'].includes(s.law)));
   const name=$derived(net.origin.slug);
+  const sweeping=$derived(name==='theremin'&&g.target!==null);
   const electric=$derived(hasCleanPath(net));
   const levels=$derived(effortLevels(net));
   const parts=$derived(new Set(net.systems.map(s=>s.colour)));
@@ -21,14 +22,15 @@
   <div class="sliders">
     <label class="gain">{es?'Volumen':'Volume'} <span class="value" aria-hidden="true">{percent(volume)}</span>
       <input type="range" min="0" max="1" step=".01" value={volume} oninput={e=>setVolume(e.currentTarget.valueAsNumber)}/></label>
-    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length||name==='synthesizer'||hasLowReeds(net) ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
+    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length||name==='synthesizer'||name==='theremin'||hasLowReeds(net) ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
     {#if usesAir(net)}
       <label>{es?'Entrada de aire':'Air rise'} <span class="value" aria-hidden="true">{g.airRiseMs} ms</span>
         <input type="range" min="0" max="2000" step="10" bind:value={g.airRiseMs}
           aria-valuetext={g.airRiseMs ? g.airRiseMs+(es?' milisegundos':' milliseconds') : (es?'Inmediata':'Immediate')}/>
       </label>
     {/if}
-    <label>{es?'Afinación':'Tuning'} <span class="value" aria-hidden="true">A4 · {g.reference} Hz</span><input type="range" min="415" max="466" step="1" bind:value={g.reference}/></label>
+    <label>{es?'Afinación':'Tuning'} <span class="value" aria-hidden="true">A4 · {Number(g.reference.toFixed(3))} Hz</span>
+      <input type="range" min={name==='theremin'?220:415} max={name==='theremin'?880:466} step={name==='theremin'?'any':1} bind:value={g.reference}/></label>
     {#if wires||hitting}
       <label>{es?'Contacto':'Contact'} <span class="value" aria-hidden="true">{g.contact===null?(es?'Natural':'Default'):percent(g.contact)}</span>
         <input type="range" min=".02" max=".98" step=".01" value={g.contact??net.actuator.contact} oninput={e=>g.contact=e.currentTarget.valueAsNumber}/>
@@ -44,14 +46,14 @@
     {#if net.family==='electric'}
       <label>{es?'Pastilla':'Pickup blend'} <span class="value" aria-hidden="true">{percent(g.pickup)}</span><input type="range" min="0" max="1" step=".01" bind:value={g.pickup}/></label>
     {/if}
-    {#if net.actuator.sustain||name==='tabla'}
+    {#if !sweeping&&(net.actuator.sustain||name==='tabla')}
       <label>{es?'Expresión':'Expression'} <span class="value" aria-hidden="true">{percent(g.expression)}</span>
         <input type="range" min="0" max="1" step=".01" bind:value={g.expression}/></label>
     {/if}
-    {#if net.actuator.sustain}
+    {#if net.actuator.sustain&&!sweeping}
       <label>Vibrato <span class="value" aria-hidden="true">{g.vibrato===null?(es?'Natural':'Default'):g.vibrato+' ¢'}</span>
         <input type="range" min="0" max="70" step="1" value={g.vibrato??0} oninput={e=>g.vibrato=e.currentTarget.valueAsNumber}/></label>
-    {:else}
+    {:else if !net.actuator.sustain}
       <label>{es?'Amortiguación':'Damping'} <span class="value" aria-hidden="true">{percent(g.damping)}</span>
         <input type="range" min="0" max="1" step=".01" bind:value={g.damping}/></label>
     {/if}

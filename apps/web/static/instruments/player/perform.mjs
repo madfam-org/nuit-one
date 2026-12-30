@@ -15,7 +15,13 @@ import {
 	TAU,
 } from "./math.mjs";
 import { noiseBands, populate } from "./noise.mjs";
-import { excursion, phrasing, width } from "./phrasing.mjs";
+import {
+	excursion,
+	fieldSample,
+	phrasing,
+	pitchSweep,
+	width,
+} from "./phrasing.mjs";
 import { bandPosition, calibrate, response } from "./response.mjs";
 import {
 	contactPoint,
@@ -276,7 +282,13 @@ export function clockTime(m, t, c) {
 	return clock;
 }
 export function phase(m, t, c) {
-	return m.phase + TAU * m.hz * clockTime(m, t, c);
+	const p = m.phase + TAU * m.hz * clockTime(m, t, c);
+	if (c.phrase?.field && m.vibrato)
+		return (
+			p +
+			fieldSample(c.phrase, c.phrase.field.paths[m.path].offset, t - m.delay)
+		);
+	return p;
 }
 // The rotor modulates sound radiation from the resonator. The bar can
 // still vibrate when the mouth of its pipe is closed.
@@ -358,13 +370,35 @@ function contour(net, waves, c, shape, solver) {
 	return texture;
 }
 
+// Seek directly by time, including the held end of a truncated or released take.
+export function sweepAt(voice, seconds) {
+	const p = voice.c.phrase;
+	if (!p?.field) return null;
+	const { fromMm, toMm, ms, to } = p.field;
+	const t = clamp(seconds, 0, voice.c.seconds);
+	const progress = ramp((1000 * t) / ms);
+	return {
+		from: voice.index,
+		to,
+		ms,
+		fromMm,
+		toMm,
+		progress,
+		distanceMm: mix(fromMm, toMm, progress),
+		hz: voice.f0 * (1 + fieldSample(p, p.rate, t)),
+	};
+}
+
 export function prepare(program, index, settings = {}) {
 	const net = program.instrument;
 	if (!net || !Number.isInteger(index) || !net.ports[index])
 		throw new RangeError("Expected a physical program and port index");
 	const port = net.ports[index],
 		c = options(net, port, index, settings);
-	c.phrase = phrasing(net, c);
+	c.phrase =
+		settings.sweep == null
+			? phrasing(net, c)
+			: pitchSweep(net, index, c, settings.sweep);
 	const ids = systems(net, port, c),
 		system = net.systems[ids[0]];
 	const kind = voiceKind(system);

@@ -5,7 +5,14 @@
 
 import { levelAt } from "./audio.mjs";
 import { clamp, mix, sample, square, TAU } from "./math.mjs";
-import { envelope, gate, phase, pulse, radiation } from "./perform.mjs";
+import {
+	envelope,
+	gate,
+	phase,
+	pulse,
+	radiation,
+	sweepAt,
+} from "./perform.mjs";
 import { intensity } from "./phrasing.mjs";
 import { voiceKind } from "./sources.mjs";
 
@@ -345,6 +352,7 @@ export function observer(voice) {
 		const t = clamp(seconds, 0, voice.c.seconds);
 		const gain = gate(t, voice.c) * pulse(t, voice.c);
 		const emitted = gain * radiation(t, voice.c);
+		const sweep = sweepAt(voice, t);
 		let total = 0;
 		for (let i = 0; i < voice.waves.length; i++) {
 			const w = voice.waves[i];
@@ -352,11 +360,13 @@ export function observer(voice) {
 				t < w.delay
 					? 0
 					: levelAt(voice, w, t) * intensity(w, t, voice.c) * emitted;
+			if (sweep) colours[i] = pitchColour(sweep.hz * w.harmonic);
 			levels[i] = level;
 			total += square(level) * 0.5;
 		}
 		return {
 			time: t,
+			...(sweep ? { sweep } : {}),
 			frame: Math.round(t * voice.c.rate),
 			span: spans.map((s) => fill(s, voice, t, gain)),
 			board: top ? board(top, voice, t, gain) : null,

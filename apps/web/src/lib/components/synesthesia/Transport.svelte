@@ -6,14 +6,14 @@
 import {measure} from '$lib/synesthesia/size.js';
   import Icon from './Icon.svelte';
 
-  let {sample,history,lang,frame,speed,running,pick,go,setSpeed,seek}:{
-    sample:Take;history:Take[];lang:'en'|'es';frame:number;speed:number;running:boolean;
+  let {sample,hz,history,lang,frame,speed,running,pick,go,setSpeed,seek}:{
+    sample:Take;hz:number;history:Take[];lang:'en'|'es';frame:number;speed:number;running:boolean;
     pick:(id:number)=>void;go:()=>void;setSpeed:(speed:number)=>void;seek:(frame:number)=>void
   }=$props();
   const es=$derived(lang==='es');
   const end=$derived(limit(sample));
   const time=$derived(formatTime(sample,frame));
-  const step=$derived(Math.max(1,Math.round(sample.voice.c.rate/sample.voice.f0)));
+  const step=$derived(Math.max(1,Math.round(sample.voice.c.rate/hz)));
   const start=$derived(frame>=end?0:frame);
   const next=$derived(running?(es?'Pausa':'Pause'):
     start===0?(es?'Repetir':'Replay'):(es?'Continuar':'Resume'));
@@ -59,7 +59,8 @@ import {measure} from '$lib/synesthesia/size.js';
     {#if history.length>1}
       <select class="history" aria-label={es?'Gestos recientes':'Recent gestures'} value={sample.id} onchange={e=>pick(Number(e.currentTarget.value))}>
         {#each history as take}
-          <option value={take.id}>#{take.id} · {playableName(take.voice.port,lang)}</option>
+          {@const path=take.voice.c.phrase?.field}
+          <option value={take.id}>#{take.id} · {playableName(take.voice.port,lang)}{#if path} {es?'a':'to'} {playableName(take.voice.net.ports[path.to],lang)} · {path.ms} ms{/if}</option>
         {/each}
       </select>
     {/if}
