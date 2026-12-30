@@ -1,8 +1,8 @@
 # Ocarina · Ocarina
 
-Select **C5** (port 13, counting from zero). Change the open holes and inspect the air volume and the conductance of the openings. The model uses a common pressure inside the vessel. The frequency probe starts at 523.0334 Hz. Compare it with [Bamboo flute](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bamboo-flute/docs/README.md).
+Select **C5** (port 13, counting from zero). Change the open holes and inspect the air volume and the conductance of the openings. The model uses a common pressure inside the vessel. The frequency probe starts at 523.0334 Hz. Compare it with [Bamboo flute](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bamboo-flute/docs/README.md).
 
-Elige **do5** (posición 13, desde cero). Cambia los orificios abiertos y observa el volumen de aire y la conductancia de las aberturas. El modelo usa una presión común dentro de la cavidad. La sonda de frecuencia empieza en 523.0334 Hz. Compara con [Flauta de bambú](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/bamboo-flute/docs/README.md).
+Elige **do5** (posición 13, desde cero). Cambia los orificios abiertos y observa el volumen de aire y la conductancia de las aberturas. El modelo usa una presión común dentro de la cavidad. La sonda de frecuencia empieza en 523.0334 Hz. Compara con [Flauta de bambú](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/bamboo-flute/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of this instrument type. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,13 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de este tipo
 | Shared modes · Modos compartidos | 0 |
 | Calibration records · Fuentes de calibración | 21 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/3ef59a7426a005a3020952ef8b05e68642d111e4/assemblies/ocarina) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/ocarina/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/ocarina/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/3ef59a7426a005a3020952ef8b05e68642d111e4/assemblies/ocarina) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/ocarina/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/ocarina/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

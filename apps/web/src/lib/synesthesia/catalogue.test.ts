@@ -6,7 +6,16 @@ import { Attacks, liveSettings, RATE, sameGesture } from './attack.js';
 import { take } from './capture.js';
 import { sampleDisc } from './circle.js';
 import type { Catalogue, Program, Settings, Span } from './contract.js';
-import { defaults, settings, usesAir } from './gesture.js';
+import {
+  defaults,
+  effortLevels,
+  hasCleanPath,
+  linkedGesture,
+  readEffort,
+  settings,
+  shareResponse,
+  usesAir,
+} from './gesture.js';
 import { chokeGroup, familyName, grid, initial, note, pageFor } from './keys.js';
 import { getPlayer } from './load.js';
 import { wireRenderer } from './resonance.js';
@@ -46,6 +55,12 @@ describe('released programs', () => {
     expect(read(`credits/${item.slug}.md`).toString()).toContain(item.name.en);
     expect(familyName(net.family, 'es')).not.toContain('-');
     expect(net.actuator.kind).toBe(item.action);
+    const curves = effortLevels(net);
+    expect(curves.length === 2).toBe(readEffort(item.slug, '30') === 30);
+    expect(hasCleanPath(net)).toBe(item.slug === 'electric-guitar');
+    const linked = linkedGesture(net, new URLSearchParams('signal=clean&effort=30'));
+    expect(linked.effort).toBe(curves.length ? 0.3 : 0.75);
+    expect(linked.technique).toBe(hasCleanPath(net) ? 'clean' : 'main');
     const control = settings(defaults(net, '400'));
     if (!usesAir(net)) {
       expect(control.airRiseMs).toBeUndefined();
@@ -62,6 +77,38 @@ describe('released programs', () => {
     expect(voice.c.airRise).toBe(0.4);
     expect(voice.c.reservoir).toBe(item.action === 'bellows');
     expect(voice.c.velocity).toBe(0.75);
+  });
+
+  it('shares the played guitar path and effort even when the next gesture changes', async () => {
+    const model = program('electric-guitar');
+    const net = model.instrument;
+    const api = await getPlayer(new URL('player/', dir).href);
+    const selected = new URLSearchParams('signal=clean&effort=30');
+    const controls = linkedGesture(net, selected);
+    const origin = { port: 48, settings: liveSettings(settings(controls), 13) };
+    const sound = api.prepare(model, origin.port, origin.settings);
+    expect(effortLevels(net)).toEqual([0.3, 0.6]);
+    expect(sound.c.technique).toBe('clean');
+    controls.technique = 'main';
+    const direct = { port: 48, settings: liveSettings(settings(controls), 13) };
+    expect(sameGesture(origin, direct)).toBe(false);
+    const other = api.prepare(model, direct.port, direct.settings);
+    expect(other.f0).toBe(sound.f0);
+    const a = new api.Renderer(sound).read(4800);
+    const b = new api.Renderer(other).read(4800);
+    expect(a[0].some((v, i) => Math.abs(v - b[0][i]) > 1e-5)).toBe(true);
+    controls.effort = 0.6;
+    const params = new URLSearchParams('view=inspect');
+    shareResponse(params, sound);
+    expect(params.toString()).toBe('view=inspect&signal=clean&effort=30');
+    shareResponse(params, other);
+    expect(params.toString()).toBe('view=inspect&effort=30');
+    shareResponse(params);
+    expect(params.toString()).toBe('view=inspect');
+    for (const v of ['1', '60', '100']) expect(readEffort('electric-guitar', v)).toBe(Number(v));
+    for (const v of ['00', '0', '101', '02', '+5', '0.3', '30%', 'NaN', '']) {
+      expect(linkedGesture(net, new URLSearchParams({ effort: v })).effort).toBe(0.75);
+    }
   });
 
   it('keeps the two release pins explicit and accepts only stepped air settings', () => {

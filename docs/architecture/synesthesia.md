@@ -13,6 +13,10 @@ and compare it with the same string open.
   row follows the visible positions. On other instruments the controls
   follow keys, holes, strokes or pressure points. Drag, use multiple
   touches, or play from the keyboard. Pen pressure changes the drive.
+- In **Motion**, the part selector names the surface that the model
+  projects onto the assembly. For example, the classical guitar has a
+  soundboard, the electric guitar has a solid body and the banjo has a
+  head. Switch to a string to see the same gesture along its playing length.
 - **Colour** follows the sounding gesture. Switch to **Inspect** for
   motion, a pressure wave and pitch colour together. Enlarge a view to
   see more detail. If reduced motion is enabled the live image stays at
@@ -29,6 +33,27 @@ and compare it with the same string open.
   frequency analysis or [Yantra4D](https://app.yantra4d.com/projects?instrument=classical-guitar&port=62)
   for the assembly, dimensions and editable source.
 
+## Compare the pickup and clean amp
+
+Open [electric guitar A3](https://nuit.one/practice/synesthesia?instrument=electric-guitar&port=48&signal=clean&effort=30&view=inspect).
+Under **Shape**, use **Pluck and signal** to compare **Direct pickup**
+with **Clean amp**. Play again after each change. The clean response
+uses the natural pluck. The other plucking techniques use the pickup.
+At zero calibration the two natural plucks share the same response.
+The pickup blend still follows the geometry of the magnetic pickups.
+
+Try **30%** and **60%** at the same fret. The buttons recall the two
+relative effort levels used to fit the response. The slider still covers
+the whole range. Bassoon, harmonica and saxophone offer their own pairs.
+A pen can override that setting with pressure when playing a key.
+
+Freeze a gesture, open **Measurements & sources** and follow **Vibes Lab**.
+The link uses the captured note's signal path and effort to the nearest
+percentage point. Editing the next note's controls leaves that gesture
+intact. The [effort comparison](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/transfer/effort)
+documents where this fit helps and where it misses. Both guitar paths use
+the same string geometry. No audio file is required for performance.
+
 ## Shape a breath
 
 Try the [pan flute](https://nuit.one/practice/synesthesia?instrument=pan-flute&port=0&air=400&view=inspect)
@@ -42,10 +67,12 @@ to Vibes follow that specific gesture, even after changing the controls.
 The link carries a model slug and zero-based port. The optional `air`
 (milliseconds), `view=inspect` and `lang=es` selections also survive a
 successful sign-in. Air applies only to supported gestures. The return path
-is fixed to practice. A plain sign-in still goes to the dashboard. Audio,
-recent gestures, tuning, effort and other controls stay on the device.
+is fixed to practice. A plain sign-in still goes to the dashboard.
+`effort` accepts integer percentages from 1 to 100 on the four paired
+models. `signal=clean` applies only to the electric guitar. Audio,
+gesture history, tuning and other controls stay on the device.
 
-The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/observations)
+The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/observations)
 compares notes on different instruments. Its two example rise times are
 playing choices. Neither guarantees a match to a particular performer.
 
@@ -58,7 +85,7 @@ noise. The motion lines represent only solved modes of the bar.
 
 On calibrated xylophone, glockenspiel, vibraphone and marimba, the
 player scales back the extra low-band noise as contact ends. The
-[decay study](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/mallets)
+[decay study](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/mallets)
 explains the 29 pitch omissions and their limits. The playing
 positions, tuning and motion equations stay the same. Use the
 [Vibes lab](https://vibes-lab.madfam.io/?port=26#xylophone) to change
@@ -74,7 +101,7 @@ motion and sample clock keep the same equations. The pressure trace
 includes the revised noise. Freezing and stepping through the same
 gesture still shows the same string motion or bore displacement.
 
-The [comparison by pitch](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/transfer/residual) reports
+The [comparison by pitch](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/transfer/residual) reports
 583 smaller spectral errors in 600 development cases. In the separate
 reserved replay, four cases got worse and median level error rose by
 0.001 dB. Use [Vibes at guitar E3](https://vibes-lab.madfam.io/?port=62#classical-guitar)
@@ -103,7 +130,7 @@ device starts gives the player a chance to try the note again.
 
 This trace cannot measure acoustic pressure in the room. Colour follows
 a repeatable mapping of nominal pitch class, repeating each octave. It
-is a visual convention. See the [method and reserved-set replay](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments)
+is a visual convention. See the [method and reserved-set replay](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments)
 for comparison coverage and known limits.
 
 ## Rendering and capture

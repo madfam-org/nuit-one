@@ -26,8 +26,8 @@ WEB = Path(__file__).resolve().parents[1] / "apps/web"
 BUNDLE = WEB / "static/instruments"
 INDEX = BUNDLE / "catalogue.json"
 # Keep the graph and credit revision aligned with the Yantra4D packs.
-SOUNDS = "a1231129f0fd4460326e57551295d2ba4cad3a0b"
-PLAYER_REVISION = "9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd"
+SOUNDS = "92bd6e3c8fde603daa2d3503355d00079f51c599"
+PLAYER_REVISION = "92bd6e3c8fde603daa2d3503355d00079f51c599"
 SPEC = "e13c4e7f87bc246eda9b32d32227d8ffb1f41d58"
 UPSTREAM = "https://github.com/madfam-org/sound-hyperobjects"
 PLAYER = [

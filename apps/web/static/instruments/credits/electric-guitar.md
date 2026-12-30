@@ -1,8 +1,8 @@
 # Electric guitar · Guitarra eléctrica
 
-Select **A3 · 3 · fret 2** (port 48, counting from zero). Compare pickup positions. Each blade averages the moving string across its own width. A node above a pickup weakens that harmonic. The frequency probe starts at 220.3132 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Select **A3 · 3 · fret 2** (port 48, counting from zero). Compare pickup positions. Each blade averages the moving string across its own width. A node above a pickup weakens that harmonic. The frequency probe starts at 220.3132 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
-Elige **la3 · 3 · traste 2** (posición 48, desde cero). Compara posiciones de pastilla. Cada pieza polar promedia el movimiento de la cuerda sobre su propio ancho. Un nodo sobre la pastilla atenúa ese armónico. La sonda de frecuencia empieza en 220.3132 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Elige **la3 · 3 · traste 2** (posición 48, desde cero). Compara posiciones de pastilla. Cada pieza polar promedia el movimiento de la cuerda sobre su propio ancho. Un nodo sobre la pastilla atenúa ese armónico. La sonda de frecuencia empieza en 220.3132 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of this instrument type. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,25 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de este tipo
 | Shared modes · Modos compartidos | 70 |
 | Calibration records · Fuentes de calibración | 196 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/fd5be58388d827a325a2c50e69042e18ff1328ec/assemblies/electric-guitar) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/electric-guitar/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/electric-guitar/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/fd5be58388d827a325a2c50e69042e18ff1328ec/assemblies/electric-guitar) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/electric-guitar/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/electric-guitar/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+
+## Playing strength · Intensidad
+
+Set `velocity` to `0.3` and then `0.6` at the same position. The graph interpolates between the two observed effort levels. Each estimate pools nearby pitches and efforts. The settings are relative.
+
+Prueba `velocity` en `0.3` y después en `0.6` en la misma posición. El grafo interpola entre dos intensidades relativas. Para estimar cada respuesta se combinan alturas e intensidades cercanas.
+
+Use `technique: "main"` for the direct pickup and `technique: "clean"` for the clean amplifier response. The graph estimates the effect on the sound from paired recordings. It does not simulate a specific circuit.
+
+Usa `technique: "main"` para la señal directa de la pastilla y `technique: "clean"` para la respuesta del amplificador en limpio. El grafo estima el efecto a partir de grabaciones emparejadas. No simula un circuito específico.
+
+[Omitted pitches and limitations · Pruebas y límites](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/transfer/effort/README.md)
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

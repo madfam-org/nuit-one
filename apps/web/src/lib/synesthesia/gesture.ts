@@ -1,4 +1,4 @@
-import type { Network, Settings } from './contract.js';
+import type { Network, Settings, Voice } from './contract.js';
 
 const airActions = new Set(['jet', 'lip', 'flue', 'single-reed', 'double-reed', 'breath', 'bellows']);
 export function usesAir(net: Network) {
@@ -32,8 +32,7 @@ export function readAir(air: string | null) {
 }
 
 export function defaults(net: Network, air: string | null = null): Gesture {
-  // Vibes sends the supply time only. Leave tuning, effort and technique
-  // under the player's control. Ignore malformed links or another action.
+  // A new instrument or a reset never inherits another instrument's controls.
   return {
     airRiseMs: usesAir(net) ? readAir(air) : 0,
     effort: 0.75,
@@ -56,6 +55,41 @@ export function defaults(net: Network, air: string | null = null): Gesture {
     pickup: 0.65,
   };
 }
+export function effortLevels(net: Network) {
+  const points = net.response.gestures?.find((g) => g.name === 'main')?.touch;
+  return points?.length === 2 ? points : [];
+}
+
+export function hasCleanPath(net: Network) {
+  return net.origin.slug === 'electric-guitar' && !!net.response.gestures?.some((g) => g.name === 'clean');
+}
+
+// Only carry reviewed, relative controls through sign-in. The client also
+// checks the actual graph before applying them to the selected position.
+export function readEffort(instrument: string, value: string | null) {
+  if (!['electric-guitar', 'bassoon', 'harmonica', 'saxophone'].includes(instrument)) return null;
+  return value && /^([1-9][0-9]?|100)$/.test(value) ? Number(value) : null;
+}
+
+export function linkedGesture(net: Network, params: URLSearchParams): Gesture {
+  const gesture = defaults(net, params.get('air'));
+  const effort = readEffort(net.origin.slug, params.get('effort'));
+  if (effort && effortLevels(net).length) gesture.effort = effort / 100;
+  if (hasCleanPath(net) && params.get('signal') === 'clean') gesture.technique = 'clean';
+  return gesture;
+}
+
+export function shareResponse(params: URLSearchParams, voice?: Voice) {
+  params.delete('signal');
+  params.delete('effort');
+  if (!voice) return;
+  if (hasCleanPath(voice.net) && voice.c.technique === 'clean') params.set('signal', 'clean');
+  if (effortLevels(voice.net).length) {
+    const value = String(Math.round(voice.c.velocity * 100));
+    if (readEffort(voice.net.origin.slug, value)) params.set('effort', value);
+  }
+}
+
 export function settings(g: Gesture, velocity = g.effort): Settings {
   return {
     velocity,

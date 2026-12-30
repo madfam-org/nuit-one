@@ -1,8 +1,8 @@
 # Concert zither · Cítara de concierto
 
-Select **C4 · 9 · open** (port 153, counting from zero). Follow the vibrating span to its supports. Move the contact towards the bridge and listen to the change in the high partials. The frequency probe starts at 261.6256 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Select **C4 · 9 · open** (port 153, counting from zero). Follow the vibrating span to its supports. Move the contact towards the bridge and listen to the change in the high partials. The frequency probe starts at 261.6256 Hz. Compare it with [Finger pluck](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
-Elige **do4 · 9 · al aire** (posición 153, desde cero). Sigue el tramo vibrante hasta sus apoyos. Acerca el punto de contacto al puente y escucha cómo cambian los parciales agudos. La sonda de frecuencia empieza en 261.6256 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/finger-pluck/docs/README.md).
+Elige **do4 · 9 · al aire** (posición 153, desde cero). Sigue el tramo vibrante hasta sus apoyos. Acerca el punto de contacto al puente y escucha cómo cambian los parciales agudos. La sonda de frecuencia empieza en 261.6256 Hz. Compara con [Pulsación con el dedo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/finger-pluck/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of this instrument type. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,13 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de este tipo
 | Shared modes · Modos compartidos | 144 |
 | Calibration records · Fuentes de calibración | 72 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/acf4db8852fdbbd6a30c8651a46597b7fa783ade/assemblies/zither) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/zither/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/zither/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/acf4db8852fdbbd6a30c8651a46597b7fa783ade/assemblies/zither) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/zither/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/zither/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

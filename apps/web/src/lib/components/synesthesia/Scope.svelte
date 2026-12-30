@@ -4,6 +4,7 @@
   import type {Field,Player,Trace} from '$lib/synesthesia/contract.js';
   import {colourField,motion,partials,pressure} from '$lib/synesthesia/ink.js';
   import {clamp,pretty} from '$lib/synesthesia/keys.js';
+  import {surfaceName} from '$lib/synesthesia/plate.js';
   import {measure} from '$lib/synesthesia/size.js';
   import Icon from './Icon.svelte';
 
@@ -66,7 +67,7 @@
         {#if field&&view}
           {#if field.board||field.span.length>1}
             <select aria-label={es?'Parte en movimiento':'Moving part'} value={part} onchange={e=>selected=Number(e.currentTarget.value)}>
-              {#if field.board}<option value={-1}>{es?'Tapa armónica':'Soundboard'}</option>{/if}
+              {#if field.board}<option value={-1}>{surfaceName(sample.voice.net.origin.slug,field.board.surface.node,lang)}</option>{/if}
               {#each field.span as span,i}
                 <option value={i}>{names[span.kind]}{field.span.length>1?' · '+pretty(span.part):''}</option>
               {/each}

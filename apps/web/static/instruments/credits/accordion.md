@@ -1,8 +1,8 @@
 # Accordion · Acordeón
 
-Select **C4** (port 12, counting from zero). Listen to the onset before the tongue settles into periodic motion. Compare the tip with the clamped end. The frequency probe starts at 261.2797 Hz. Compare it with [Struck tine](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/reed-tine/docs/README.md).
+Select **C4** (port 12, counting from zero). Listen to the onset before the tongue settles into periodic motion. Compare the tip with the clamped end. The frequency probe starts at 261.2797 Hz. Compare it with [Struck tine](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/reed-tine/docs/README.md).
 
-Elige **do4** (posición 12, desde cero). Escucha el ataque antes de que la lengüeta alcance el movimiento periódico. Compara la punta con el extremo fijo. La sonda de frecuencia empieza en 261.2797 Hz. Compara con [Lengüeta percutida](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/reed-tine/docs/README.md).
+Elige **do4** (posición 12, desde cero). Escucha el ataque antes de que la lengüeta alcance el movimiento periódico. Compara la punta con el extremo fijo. La sonda de frecuencia empieza en 261.2797 Hz. Compara con [Lengüeta percutida](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/reed-tine/docs/README.md).
 
 This is an unmeasured design. Calibration uses CC0 observations of this instrument type. The model predicts relative motion and sound. No recording is needed for playback.
 
@@ -17,13 +17,13 @@ Este diseño no se ha medido. La calibración usa observaciones CC0 de este tipo
 | Shared modes · Modos compartidos | 15 |
 | Calibration records · Fuentes de calibración | 14 |
 
-[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/b9de1066bbb9efb47a64efd757245656fbe75f76/assemblies/accordion) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/accordion/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/accordion/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/README.md)
+[Assembly · Ensamble](https://github.com/madfam-org/solid-hyperobjects/tree/b9de1066bbb9efb47a64efd757245656fbe75f76/assemblies/accordion) · [Graph · Grafo](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/accordion/sound.graph.json) · [Manifest · Ficha](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/accordion/project.json) · [Playback · Reproducción](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/README.md)
 
-[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
+[MIT](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/LICENSE) covers the graph. The assembly retains its licence. La licencia MIT cubre el grafo. El ensamble conserva su licencia (CERN-OHL-W-2.0).
 
 ## Sources · Fuentes
 
-Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/NOTICE.md).
+Each ID identifies the immutable revision, member and SHA-256 in the [source ledger](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/sources.jsonl.gz). Only relative level, band and harmonic statistics enter the fit. See [licence evidence](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/references/libraries.json), [CC0](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/licences/CC0-1.0.txt) and [dataset credits](https://github.com/madfam-org/sound-hyperobjects/blob/92bd6e3c8fde603daa2d3503355d00079f51c599/NOTICE.md).
 
 Cada ID identifica la revisión, el archivo y su SHA-256 en el registro. La calibración conserva estadísticas de nivel relativo, bandas y armónicos. Las grabaciones permanecen fuera de este proyecto.
 

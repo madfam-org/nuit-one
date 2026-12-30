@@ -90,6 +90,23 @@ describe('/auth/login load (production)', () => {
     expect(afterLogin('air=400')).toBe('/practice/synesthesia');
   });
 
+  it('preserves a reviewed guitar signal and effort and drops incompatible controls', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const original = '/practice/synesthesia?instrument=electric-guitar&port=48&signal=clean&effort=30&view=inspect';
+    const dest = loginFor(new URL(original + '&technique=nail', 'https://nuit.example.test'));
+    const ev = event(new URL(dest, 'https://nuit.example.test').search);
+    await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
+    const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
+    expect(afterLogin(state.practice)).toBe(original);
+    expect(afterLogin('instrument=flute&signal=clean&effort=30')).toBe('/practice/synesthesia?instrument=flute');
+    expect(afterLogin('instrument=saxophone&signal=clean&air=300&effort=54')).toBe(
+      '/practice/synesthesia?instrument=saxophone&air=300&effort=54',
+    );
+    expect(afterLogin('instrument=electric-guitar&signal=other&effort=101')).toBe(
+      '/practice/synesthesia?instrument=electric-guitar',
+    );
+  });
+
   it('keeps a shared position and inspection mode with this login', async () => {
     Object.assign(mockEnv, FULL_CONFIG);
     const original = '/practice/synesthesia?instrument=classical-guitar&port=62&view=inspect&lang=es';

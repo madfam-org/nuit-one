@@ -2,7 +2,7 @@
 
   import {gain,limit,type Take} from '$lib/synesthesia/capture.js';
 import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contract.js';
-  import {usesAir} from '$lib/synesthesia/gesture.js';
+  import {hasCleanPath,shareResponse,usesAir} from '$lib/synesthesia/gesture.js';
   import {formatTime} from '$lib/synesthesia/inspection.js';
   import {playableName,pretty} from '$lib/synesthesia/keys.js';
   import {sourceLink} from '$lib/synesthesia/load.js';
@@ -18,6 +18,12 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
   const v=$derived(sample.voice);
   const origin=$derived(v.net.origin);
   const air=$derived(Math.round((v.c.airRise??0)*1000));
+  const lab=$derived.by(()=>{
+    const query=new URLSearchParams({port:String(sample.port)});
+    if(air)query.set('air',String(air));
+    shareResponse(query,v);
+    return 'https://vibes-lab.madfam.io/?'+query+'#'+item.slug;
+  });
   const t=$derived(frame/v.c.rate);
   const assembly=$derived('https://github.com/madfam-org/solid-hyperobjects/tree/'+origin.commit+'/assemblies/'+item.slug);
   const relation=$derived((es?{
@@ -70,6 +76,10 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         <div><dt>{es?'Periodo nominal':'Nominal period'}</dt><dd>{(1000/v.f0).toFixed(4)} ms</dd></div>
         <div><dt>{es?'Parciales activos en el modelo':'Model partials in use'}</dt><dd>{v.waves.length} / {v.available}</dd></div>
         <div><dt>{es?'Fuerza':'Effort'}</dt><dd>{Math.round(v.c.velocity*100)}%</dd></div>
+        {#if hasCleanPath(v.net)}
+          <div><dt>{es?'Señal':'Signal path'}</dt><dd>{v.c.technique==='clean'
+            ? (es?'Amplificador limpio':'Clean amp') : (es?'Pastilla directa':'Direct pickup')}</dd></div>
+        {/if}
         {#if usesAir(v.net)}
           <div><dt>{es?'Entrada de aire':'Air rise'}</dt><dd>{air} ms</dd></div>
         {/if}
@@ -111,7 +121,7 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         <a href={sourceLink(data,v.net)} target="_blank" rel="noreferrer">{es?'Grafo y créditos':'Graph & credits'} · MIT <Icon name="linked" size={14}/></a>
         <a href={'https://app.yantra4d.com/projects?instrument='+item.slug+'&port='+sample.port} target="_blank" rel="noreferrer">{es?'Ver piezas en Yantra4D':'Inspect parts in Yantra4D'} <Icon name="linked" size={14}/></a>
         <a href={assembly} target="_blank" rel="noreferrer">{es?'Geometría':'Geometry'} · {origin.licences.join(', ')} <Icon name="linked" size={14}/></a>
-        <a href={'https://vibes-lab.madfam.io/?port='+sample.port+(air?'&air='+air:'')+'#'+item.slug} target="_blank" rel="noreferrer">Vibes Lab <Icon name="linked" size={14}/></a>
+        <a href={lab} target="_blank" rel="noreferrer">Vibes Lab <Icon name="linked" size={14}/></a>
       </div>
     </div>
   {/if}
