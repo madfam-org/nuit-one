@@ -2,7 +2,7 @@
 // A streaming offline renderer with no Web Audio dependency. Absolute
 // oscillator time and per-band excitation state survive every buffer boundary.
 import { clamp, locate, mix, randomSequence, TAU } from "./math.mjs";
-import { gate, phase, pulse, radiation } from "./perform.mjs";
+import { EXCITATION_RATE, gate, phase, pulse, radiation } from "./perform.mjs";
 import { intensity } from "./phrasing.mjs";
 
 export function levelAt(voice, m, t) {
@@ -106,6 +106,159 @@ function filter(state, left, right, lo, hi, offset, count) {
 	state.y = y;
 }
 
+// Preserve one continuous realisation of the diffuse field above 48 kHz.
+// The oscillator bank, dynamics and pressure remain at the requested rate.
+// A 160-tap Blackman-Harris lowpass rolls off above the modelled band.
+const INTERMEDIATE_RATE = 2 * EXCITATION_RATE;
+const HALF = 80;
+
+const SHORT = 10;
+const STEPS = 1024;
+const kernels = [];
+
+function kernel(half, fraction, cutoff) {
+	const values = new Float64Array(2 * half);
+	let sum = 0;
+	for (let j = 0; j < values.length; j++) {
+		const x = j - half + 1 - fraction;
+		const a = (Math.PI * x) / half;
+		const w =
+			0.35875 +
+			0.48829 * Math.cos(a) +
+			0.14128 * Math.cos(2 * a) +
+			0.01168 * Math.cos(3 * a);
+		const sinc =
+			x === 0 ? cutoff : Math.sin(Math.PI * cutoff * x) / (Math.PI * x);
+		values[j] = w * sinc;
+		sum += values[j];
+	}
+	for (let j = 0; j < values.length; j++) values[j] /= sum;
+	return values;
+}
+const even = kernel(HALF, 0, 0.95);
+const odd = kernel(HALF, 0.5, 0.95);
+
+// An initial twofold interpolation leaves the second stage a wide guard
+// band. The two symmetric kernels share inputs on either side of the centre.
+function interpolateTwice(src, dst, count) {
+	for (let i = 0; i < count; i++) {
+		const mid = src[i + HALF - 1];
+		let a = mid * even[HALF - 1],
+			b = (mid + src[i + HALF]) * odd[HALF - 1];
+		for (let k = 0; k < HALF - 1; k++) {
+			const v = src[i + k],
+				q = i + 2 * HALF - 1 - k;
+			a += (v + src[q - 1]) * even[k];
+			b += (v + src[q]) * odd[k];
+		}
+		dst[2 * i] = a;
+		dst[2 * i + 1] = b;
+	}
+}
+function coefficients(bin) {
+	return (kernels[bin] ??= kernel(SHORT, bin / STEPS, 1));
+}
+
+// Each block reads at most QUANTUM source samples plus one filter
+// margin on each side. Carry that margin across blocks, including the
+// deterministic lookahead, so every filter state advances only once.
+class Diffuse {
+	constructor(filters) {
+		this.filters = filters;
+		this.left = new Float64Array(QUANTUM + 2 * HALF + SHORT + 4);
+		this.right = new Float64Array(QUANTUM + 2 * HALF + SHORT + 4);
+		this.l2 = new Float64Array(2 * (QUANTUM + SHORT + 4));
+		this.r2 = new Float64Array(this.l2.length);
+		this.first = 1 - HALF - SHORT;
+		this.next = 0;
+		this.interval = 0;
+	}
+	mixInto({ c, times }, left, right, first, last) {
+		if (last <= first) return;
+		const { rate } = c;
+		const edge = rate === INTERMEDIATE_RATE ? 0 : SHORT;
+		const begin = Math.floor(
+			(Math.floor((first * INTERMEDIATE_RATE) / rate) - edge) / 2,
+		);
+		const finish =
+			Math.floor(
+				(Math.floor(((last - 1) * INTERMEDIATE_RATE) / rate) + edge) / 2,
+			) + 1;
+		const lo = begin + 1 - HALF,
+			hi = finish + HALF;
+		const moved = lo - this.first;
+		const l = this.left,
+			r = this.right;
+		l.copyWithin(0, moved);
+		r.copyWithin(0, moved);
+		l.fill(0, l.length - moved);
+		r.fill(0, r.length - moved);
+		this.first = lo;
+		// The finite kernel needs a short lookahead from the deterministic source.
+		// Negative time and the samples past the physical release are zero.
+		const stop = Math.min(
+			hi,
+			Math.ceil(Math.min(c.seconds, c.end + 2.3 * c.release) * EXCITATION_RATE),
+		);
+		let i = this.interval;
+		while (this.next < stop) {
+			const start = this.next;
+			while (i < times.length - 2 && start >= times[i + 1] * EXCITATION_RATE)
+				i++;
+			const from = times[i] * EXCITATION_RATE;
+			const to = times[i + 1] * EXCITATION_RATE;
+			const end = i === times.length - 2 ? stop : Math.min(stop, Math.ceil(to));
+			const x = (start - from) / (to - from),
+				y = (end - from) / (to - from);
+			for (const f of this.filters) {
+				const a = f.band.levels[i],
+					b = f.band.levels[i + 1];
+				filter(f, l, r, mix(a, b, x), mix(a, b, y), start - lo, end - start);
+			}
+			this.next = end;
+		}
+		this.interval = i;
+		const { l2, r2 } = this;
+		interpolateTwice(l, l2, finish - begin);
+		interpolateTwice(r, r2, finish - begin);
+		for (let j = first; j < last; j++) {
+			// Integer time makes chunked and complete renders agree, including
+			// rates that are not an integer multiple of the reference clock.
+			const pos = j * INTERMEDIATE_RATE;
+			const centre = Math.floor(pos / rate);
+			const at = centre - 2 * begin;
+			const rem = pos - centre * rate;
+			if (!rem) {
+				left[j - first] += l2[at];
+				right[j - first] += r2[at];
+				continue;
+			}
+			const start = at + 1 - SHORT;
+			const step = (rem * STEPS) / rate;
+			const index = Math.floor(step),
+				frac = step - index;
+			const a = coefficients(index);
+			let x = 0,
+				y = 0;
+			if (frac === 0) {
+				for (let k = 0; k < a.length; k++) {
+					x += l2[start + k] * a[k];
+					y += r2[start + k] * a[k];
+				}
+			} else {
+				const b = coefficients(index + 1);
+				for (let k = 0; k < a.length; k++) {
+					const coeff = a[k] + (b[k] - a[k]) * frac;
+					x += l2[start + k] * coeff;
+					y += r2[start + k] * coeff;
+				}
+			}
+			left[j - first] += x;
+			right[j - first] += y;
+		}
+	}
+}
+
 export class Renderer {
 	constructor(voice) {
 		this.voice = voice;
@@ -124,6 +277,11 @@ export class Renderer {
 			);
 			return { band, pl, pr, r: band.seed, u: 0, v: 0, x: 0, y: 0 };
 		});
+		this.diffuse = null;
+		if (voice.c.rate > EXCITATION_RATE && this.noise.length) {
+			this.diffuse = new Diffuse(this.noise);
+			this.noise = [];
+		}
 	}
 	get remaining() {
 		return this.voice.c.frames - this.cursor;
@@ -179,6 +337,7 @@ export class Renderer {
 			start = end;
 		}
 		this.interval = i;
+		this.diffuse?.mixInto(this.voice, left, right, first, lastSample);
 		for (let k = 0; k < last - first; k++) {
 			const t = (first + k) / rate;
 			const gain = pulse(t, c) * gate(t, c) * radiation(t, c);

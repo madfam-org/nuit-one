@@ -2,7 +2,7 @@
 
   import {gain,limit,type Take} from '$lib/synesthesia/capture.js';
 import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contract.js';
-  import {hasCleanPath,shareResponse,usesAir} from '$lib/synesthesia/gesture.js';
+  import {hasCleanPath,hasLowReeds,shareResponse,usesAir} from '$lib/synesthesia/gesture.js';
   import {formatTime} from '$lib/synesthesia/inspection.js';
   import {playableName,pretty} from '$lib/synesthesia/keys.js';
   import {sourceLink} from '$lib/synesthesia/load.js';
@@ -76,6 +76,17 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         <div><dt>{es?'Periodo nominal':'Nominal period'}</dt><dd>{(1000/v.f0).toFixed(4)} ms</dd></div>
         <div><dt>{es?'Parciales activos en el modelo':'Model partials in use'}</dt><dd>{v.waves.length} / {v.available}</dd></div>
         <div><dt>{es?'Fuerza':'Effort'}</dt><dd>{Math.round(v.c.velocity*100)}%</dd></div>
+        {#if origin.slug==='synthesizer'}
+          {@const pulse=Math.round((v.c.oscillatorMix??.5)*100)}
+          <div><dt>{es?'Mezcla de osciladores':'Oscillator mix'}</dt>
+            <dd>{100-pulse}% {es?'sierra':'saw'} · {pulse}% {es?'pulso':'pulse'}</dd></div>
+        {/if}
+        {#if hasLowReeds(v.net)}
+          <div><dt>{es?'Registro de lengüetas':'Reed register'}</dt><dd>{v.c.register===false
+            ? (es?'Solo principal':'Main only') : (es?'Principal y grave':'Main and low')}</dd></div>
+          <div><dt>{es?'Frecuencias nominales':'Nominal reed frequencies'}</dt>
+            <dd>{v.ids.map(id=>v.net.systems[id]!.hz.toFixed(2)+' Hz').join(' · ')}</dd></div>
+        {/if}
         {#if hasCleanPath(v.net)}
           <div><dt>{es?'Señal':'Signal path'}</dt><dd>{v.c.technique==='clean'
             ? (es?'Amplificador limpio':'Clean amp') : (es?'Pastilla directa':'Direct pickup')}</dd></div>

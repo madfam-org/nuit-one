@@ -1,4 +1,4 @@
-import { readAir, readEffort } from '../synesthesia/gesture.js';
+import { readAir, readEffort, readMix } from '../synesthesia/gesture.js';
 
 // Carry only the public instrument selection through sign-in. The destination
 // is fixed here and the query is rebuilt from known controls on both sides.
@@ -16,6 +16,9 @@ function selection(input: URLSearchParams) {
     if (instrument === 'electric-guitar' && input.get('signal') === 'clean') fields.set('signal', 'clean');
     const effort = readEffort(instrument, input.get('effort'));
     if (effort) fields.set('effort', String(effort));
+    const mix = readMix(instrument, input.get('mix'));
+    if (mix !== null) fields.set('mix', String(mix));
+    if (instrument === 'reed-organ' && input.get('register') === 'main') fields.set('register', 'main');
   }
   if (input.get('view') === 'inspect') fields.set('view', 'inspect');
   if (input.get('lang') === 'es') fields.set('lang', 'es');
