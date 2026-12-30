@@ -25,6 +25,10 @@ import {
 	voiceKind,
 } from "./sources.mjs";
 
+// The fitted diffuse source has one reference timebase. Oversampled
+// exports evaluate its bandlimited field between these reference samples.
+export const EXCITATION_RATE = 48000;
+
 const steps = [
 	0, 0.000125, 0.00025, 0.0005, 0.00075, 0.001, 0.0015, 0.002, 0.003, 0.004,
 	0.006, 0.008, 0.011, 0.014, 0.018, 0.022, 0.028, 0.035, 0.043, 0.052, 0.063,
@@ -312,7 +316,7 @@ function contour(net, waves, c, shape, solver) {
 		for (let k = 0; k < times.length; k++) w.levels[k] /= peak;
 	const texture = noiseBands(
 		frequencies,
-		c.rate,
+		Math.min(c.rate, EXCITATION_RATE),
 		c.limit,
 		times.length,
 		c.seed,

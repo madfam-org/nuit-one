@@ -67,14 +67,32 @@ export function hasCleanPath(net: Network) {
 // Only carry reviewed, relative controls through sign-in. The client also
 // checks the actual graph before applying them to the selected position.
 export function readEffort(instrument: string, value: string | null) {
-  if (!['electric-guitar', 'bassoon', 'harmonica', 'saxophone'].includes(instrument)) return null;
+  if (!['electric-guitar', 'bassoon', 'harmonica', 'saxophone', 'synthesizer', 'reed-organ'].includes(instrument))
+    return null;
   return value && /^([1-9][0-9]?|100)$/.test(value) ? Number(value) : null;
+}
+
+// Pulse share in whole percent. Zero means an isolated saw, not an absent setting.
+export function readMix(instrument: string, value: string | null) {
+  if (instrument !== 'synthesizer' || !value || !/^(0|[1-9][0-9]?|100)$/.test(value)) return null;
+  return Number(value);
+}
+
+export function hasLowReeds(net: Network) {
+  return net.origin.slug === 'reed-organ' && net.systems.some((s) => s.colour === 'low' && s.law === 'free-reed');
+}
+
+function carriesEffort(net: Network) {
+  return !!effortLevels(net).length || net.origin.slug === 'synthesizer' || hasLowReeds(net);
 }
 
 export function linkedGesture(net: Network, params: URLSearchParams): Gesture {
   const gesture = defaults(net, params.get('air'));
   const effort = readEffort(net.origin.slug, params.get('effort'));
-  if (effort && effortLevels(net).length) gesture.effort = effort / 100;
+  if (effort && carriesEffort(net)) gesture.effort = effort / 100;
+  if (hasLowReeds(net) && params.get('register') === 'main') gesture.register = false;
+  const mix = readMix(net.origin.slug, params.get('mix'));
+  if (mix !== null) gesture.oscillatorMix = mix / 100;
   if (hasCleanPath(net) && params.get('signal') === 'clean') gesture.technique = 'clean';
   return gesture;
 }
@@ -82,12 +100,18 @@ export function linkedGesture(net: Network, params: URLSearchParams): Gesture {
 export function shareResponse(params: URLSearchParams, voice?: Voice) {
   params.delete('signal');
   params.delete('effort');
+  params.delete('mix');
+  params.delete('register');
   if (!voice) return;
   if (hasCleanPath(voice.net) && voice.c.technique === 'clean') params.set('signal', 'clean');
-  if (effortLevels(voice.net).length) {
+  if (carriesEffort(voice.net)) {
     const value = String(Math.round(voice.c.velocity * 100));
     if (readEffort(voice.net.origin.slug, value)) params.set('effort', value);
   }
+  if (voice.net.origin.slug === 'synthesizer') {
+    params.set('mix', String(Math.round((voice.c.oscillatorMix ?? 0.5) * 100)));
+  }
+  if (hasLowReeds(voice.net) && voice.c.register === false) params.set('register', 'main');
 }
 
 export function settings(g: Gesture, velocity = g.effort): Settings {

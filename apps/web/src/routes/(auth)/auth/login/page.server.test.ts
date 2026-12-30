@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { afterLogin, loginFor } from '$lib/server/practice-link.js';
+import { afterLogin, loginFor, practiceSelection } from '$lib/server/practice-link.js';
 
 const mockEnv: Record<string, string | undefined> = {};
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
@@ -80,8 +80,8 @@ describe('/auth/login load (production)', () => {
 
   it('retains a valid air gesture through the sign-in return path', async () => {
     Object.assign(mockEnv, FULL_CONFIG);
-    const original = '/practice/synesthesia?instrument=reed-organ&port=12&air=1400&view=inspect&lang=es';
-    const dest = loginFor(new URL(original + '&effort=65', 'https://nuit.example.test'));
+    const original = '/practice/synesthesia?instrument=reed-organ&port=12&air=1400&effort=65&view=inspect&lang=es';
+    const dest = loginFor(new URL(original + '&mix=20', 'https://nuit.example.test'));
     const ev = event(new URL(dest, 'https://nuit.example.test').search);
     await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
     const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
@@ -105,6 +105,26 @@ describe('/auth/login load (production)', () => {
     expect(afterLogin('instrument=electric-guitar&signal=other&effort=101')).toBe(
       '/practice/synesthesia?instrument=electric-guitar',
     );
+  });
+
+  it('retains only the reed organ main register with the air envelope', () => {
+    const original = '/practice/synesthesia?instrument=reed-organ&port=12&air=1400&effort=68&register=main';
+    const login = loginFor(new URL(original, 'https://nuit.example.test'));
+    const query = new URL(login, 'https://nuit.example.test').searchParams;
+    expect(afterLogin(practiceSelection(query))).toEqual(original);
+    expect(afterLogin('instrument=reed-organ&register=invalid')).toBe('/practice/synesthesia?instrument=reed-organ');
+    expect(afterLogin('instrument=drum-kit&register=main')).toBe('/practice/synesthesia?instrument=drum-kit');
+  });
+
+  it('preserves oscillator balance through login only for the synthesizer', () => {
+    for (const mix of [0, 37, 50, 100]) {
+      const original = `/practice/synesthesia?instrument=synthesizer&port=24&effort=68&mix=${mix}&view=inspect`;
+      const login = loginFor(new URL(original + '&extra=y', 'https://nuit.example.test'));
+      const query = new URL(login, 'https://nuit.example.test').searchParams;
+      expect(afterLogin(practiceSelection(query))).toEqual(original);
+    }
+    expect(afterLogin('instrument=flute&mix=70')).toBe('/practice/synesthesia?instrument=flute');
+    expect(afterLogin('instrument=synthesizer&mix=110')).toBe('/practice/synesthesia?instrument=synthesizer');
   });
 
   it('keeps a shared position and inspection mode with this login', async () => {

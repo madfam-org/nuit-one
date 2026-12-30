@@ -383,6 +383,28 @@
   .primary:enabled:active{background:#00d4dd;}
   .volume{margin-left:auto;gap:.6rem;color:var(--color-text-secondary);font-size:.79rem;}
   .volume input{width:clamp(64px,7vw,116px);height:44px;accent-color:var(--accent);cursor:pointer;}
+  /* Native dark tracks disappear on the practice surface in mobile WebKit.
+     Keep the 44px touch area and leave the separate freeze scrubber alone. */
+  @media (forced-colors:none) {
+    .session :global(:is(.sliders,.volume) input[type=range]){
+      appearance:none;background:transparent;--handle:var(--color-text-primary);
+    }
+    .session :global(:is(.sliders,.volume) input[type=range]:is(:hover,:focus-visible,:active)){
+      --handle:var(--accent);
+    }
+    .session :global(:is(.sliders,.volume) input[type=range]::-webkit-slider-runnable-track){
+      background:var(--color-text-muted);height:4px;border-radius:2px;
+    }
+    .session :global(:is(.sliders,.volume) input[type=range]::-moz-range-track){
+      background:var(--color-text-muted);height:4px;border-radius:2px;
+    }
+    .session :global(:is(.sliders,.volume) input[type=range]::-webkit-slider-thumb){
+      appearance:none;margin-top:-6px;width:16px;height:16px;background:var(--handle);border-radius:50%;
+    }
+    .session :global(:is(.sliders,.volume) input[type=range]::-moz-range-thumb){
+      width:16px;height:16px;background:var(--handle);border-radius:50%;border:none;
+    }
+  }
   .switch{padding:3px;background:var(--color-nuit-base);border-radius:8px;}
   .switch button{color:var(--color-text-secondary);min-height:44px;font-size:.85rem;}
   .switch button[aria-pressed=true]{background:color-mix(in srgb,var(--color-nuit-elevated),var(--color-text-primary) 9%);color:white;}

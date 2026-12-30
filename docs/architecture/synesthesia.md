@@ -69,12 +69,29 @@ The link carries a model slug and zero-based port. The optional `air`
 successful sign-in. Air applies only to supported gestures. The return path
 is fixed to practice. A plain sign-in still goes to the dashboard.
 `effort` accepts integer percentages from 1 to 100 on the four paired
-models. `signal=clean` applies only to the electric guitar. Audio,
-gesture history, tuning and other controls stay on the device.
+models, the reed organ and the synthesizer. `signal=clean` applies only
+to the electric guitar. Audio, gesture history and tuning stay on the device.
 
 The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/observations)
 compares notes on different instruments. Its two example rise times are
 playing choices. Neither guarantees a match to a particular performer.
+
+## Hear one reed register or one oscillator
+
+On the reed organ,
+[`register=main`](https://nuit.one/practice/synesthesia?instrument=reed-organ&port=12&effort=68&register=main&view=inspect)
+selects only the main reeds. Switch on **Low register** and play the same
+key to add a second rank an octave below it. Measurements list the nominal
+frequencies of the reeds in the inspected gesture.
+
+On the synthesizer, `mix` is the pulse share
+in integer percent from 0 (saw alone) through 50 (both) to 100 (pulse
+alone). The [C5 study](https://github.com/madfam-org/sound-hyperobjects/tree/816d12ee3a386fe73da7c501c1a325f87c3e358a/docs/instruments/bench/notes)
+uses 68% effort. Try the [three balances](https://nuit.one/practice/synesthesia?instrument=synthesizer&port=24&effort=68&mix=0&view=inspect)
+on the same key. As with the air envelope, changing the slider applies
+to the next attack. Freeze a note, change the balance, play it again
+and freeze the second one. Switch between the two recent gestures.
+Each keeps its own sound, measurements and link to Vibes.
 
 ## Hearing the impact and the ring
 

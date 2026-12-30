@@ -1,6 +1,6 @@
 <script lang="ts">
   import type {Network} from '$lib/synesthesia/contract.js';
-  import {defaults,effortLevels,type Gesture,hasCleanPath,usesAir} from '$lib/synesthesia/gesture.js';
+  import {defaults,effortLevels,type Gesture,hasCleanPath,hasLowReeds,usesAir} from '$lib/synesthesia/gesture.js';
 
   let {net,lang,g=$bindable(),volume,setVolume}: {net:Network;lang:'en'|'es';g:Gesture;volume:number;setVolume:(v:number)=>void}=$props();
   const es=$derived(lang==='es');
@@ -11,6 +11,8 @@
   const levels=$derived(effortLevels(net));
   const parts=$derived(new Set(net.systems.map(s=>s.colour)));
   const percent=(v:number)=>Math.round(v*100)+'%';
+  const mix=$derived(g.oscillatorMix??.5);
+  const pulse=$derived(percent(mix)+(es?' pulso':' pulse'));
 </script>
 <div class="settings">
   <div class="tip"><span>{es?'Los ajustes se aplican al siguiente gesto.':'Changes apply to the next gesture.'}</span>
@@ -19,7 +21,7 @@
   <div class="sliders">
     <label class="gain">{es?'Volumen':'Volume'} <span class="value" aria-hidden="true">{percent(volume)}</span>
       <input type="range" min="0" max="1" step=".01" value={volume} oninput={e=>setVolume(e.currentTarget.valueAsNumber)}/></label>
-    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
+    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length||name==='synthesizer'||hasLowReeds(net) ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
     {#if usesAir(net)}
       <label>{es?'Entrada de aire':'Air rise'} <span class="value" aria-hidden="true">{g.airRiseMs} ms</span>
         <input type="range" min="0" max="2000" step="10" bind:value={g.airRiseMs}
@@ -58,8 +60,10 @@
         <input type="range" min="0" max="12" step=".1" bind:value={g.rotor}/></label>
     {/if}
     {#if name==='synthesizer'}
-      <label>{es?'Mezcla A/B':'Oscillator mix'} <span class="value" aria-hidden="true">{g.oscillatorMix===null?(es?'Natural':'Default'):percent(g.oscillatorMix)}</span>
-        <input type="range" min="0" max="1" step=".01" value={g.oscillatorMix??.5} oninput={e=>g.oscillatorMix=e.currentTarget.valueAsNumber}/></label>
+      <label>{es?'Mezcla de osciladores':'Oscillator mix'} <span class="value" aria-hidden="true">{pulse}</span>
+        <input type="range" min="0" max="1" step=".01" value={mix}
+          aria-valuetext={pulse+', '+percent(1-mix)+(es?' diente de sierra':' saw')}
+          oninput={e=>g.oscillatorMix=e.currentTarget.valueAsNumber}/></label>
     {/if}
     <label>{es?'Brillo':'Brightness'} <span class="value" aria-hidden="true">{Math.round(g.brightness*100)}</span>
       <input type="range" min="-1" max="1" step=".01" bind:value={g.brightness}/></label>
@@ -90,6 +94,16 @@
         {/if}
       </select>
     </label>
+    {#if name==='synthesizer'}
+      <div class="levels" role="group" aria-label={es?'Mezclas de osciladores':'Oscillator presets'}>
+        <span>{es?'Osciladores':'Oscillators'}</span>
+        {#each [0,.5,1] as ratio,i}
+          <button type="button" aria-pressed={mix===ratio} onclick={()=>g.oscillatorMix=ratio}>
+            {(es?['Sierra','Ambos','Pulso']:['Saw','Both','Pulse'])[i]}
+          </button>
+        {/each}
+      </div>
+    {/if}
     {#if levels.length}
       <div class="levels" role="group" aria-label={es?'Intensidades de referencia':'Reference efforts'}>
         <span>{es?'Fuerza de referencia':'Reference effort'}</span>
@@ -102,7 +116,7 @@
     {#if parts.has('pull')}
       <label><input type="checkbox" bind:checked={g.pull}/>{es?'Abrir fuelle':'Pull bellows'}</label>
     {/if}
-    {#if net.systems.some(s=>s.colour==='low'&&s.law==='free-reed')}
+    {#if hasLowReeds(net)}
       <label><input type="checkbox" bind:checked={g.register}/>{es?'Registro bajo':'Low register'}</label>
     {/if}
     {#if parts.has('drone')}

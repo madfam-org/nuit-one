@@ -87,6 +87,8 @@ export interface Controls {
   seconds: number;
   velocity: number;
   technique?: string;
+  oscillatorMix?: number | null;
+  register?: boolean;
   release: number;
   sustain: boolean;
   end: number;

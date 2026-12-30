@@ -10,8 +10,10 @@ import {
   defaults,
   effortLevels,
   hasCleanPath,
+  hasLowReeds,
   linkedGesture,
   readEffort,
+  readMix,
   settings,
   shareResponse,
   usesAir,
@@ -56,10 +58,13 @@ describe('released programs', () => {
     expect(familyName(net.family, 'es')).not.toContain('-');
     expect(net.actuator.kind).toBe(item.action);
     const curves = effortLevels(net);
-    expect(curves.length === 2).toBe(readEffort(item.slug, '30') === 30);
+    expect(hasLowReeds(net)).toBe(item.slug === 'reed-organ');
+    const linkedEffort = curves.length === 2 || item.slug === 'synthesizer' || item.slug === 'reed-organ';
+    expect(linkedEffort).toBe(readEffort(item.slug, '30') === 30);
+    expect(readMix(item.slug, '0')).toBe(item.slug === 'synthesizer' ? 0 : null);
     expect(hasCleanPath(net)).toBe(item.slug === 'electric-guitar');
     const linked = linkedGesture(net, new URLSearchParams('signal=clean&effort=30'));
-    expect(linked.effort).toBe(curves.length ? 0.3 : 0.75);
+    expect(linked.effort).toBe(linkedEffort ? 0.3 : 0.75);
     expect(linked.technique).toBe(hasCleanPath(net) ? 'clean' : 'main');
     const control = settings(defaults(net, '400'));
     if (!usesAir(net)) {
@@ -77,6 +82,57 @@ describe('released programs', () => {
     expect(voice.c.airRise).toBe(0.4);
     expect(voice.c.reservoir).toBe(item.action === 'bellows');
     expect(voice.c.velocity).toBe(0.75);
+  });
+
+  it('keeps low reeds optional for every organ key and shares the inspected register', async () => {
+    const organ = program('reed-organ');
+    const engine = await getPlayer(new URL('player/', dir).href);
+    const query = new URLSearchParams('register=main&air=1400&effort=68');
+    const primary = linkedGesture(organ.instrument, query);
+    expect(primary.register).toBe(false);
+    expect(primary.airRiseMs).toBe(1400);
+    expect(primary.effort).toBe(0.68);
+    expect(linkedGesture(program('drum-kit').instrument, query).register).toBe(true);
+    const both = linkedGesture(organ.instrument, new URLSearchParams('effort=68&air=1400'));
+    expect(both.register).toBe(true);
+    for (const [i, port] of organ.instrument.ports.entries()) {
+      const a = engine.prepare(organ, i, settings(primary));
+      const b = engine.prepare(organ, i, settings(both));
+      expect(a.f0).toBe(b.f0);
+      expect(a.c.register).toBe(false);
+      expect(b.c.register).toBe(true);
+      expect(a.ids).toEqual([port.sources[0]]);
+      expect(b.ids).toEqual(port.sources);
+      shareResponse(query, a);
+      expect(query.get('register')).toBe('main');
+      shareResponse(query, b);
+      expect(query.has('register')).toBe(false);
+    }
+  });
+
+  it('retains the played oscillator choice and effort without leaking them to another instrument', async () => {
+    const synth = program('synthesizer');
+    const api = await getPlayer(new URL('player/', dir).href);
+    const params = new URLSearchParams('view=inspect&signal=clean');
+    const notes = new Set<string>();
+    for (const mix of [0, 1, 37, 50, 99, 100]) {
+      const source = new URLSearchParams(`mix=${mix}&effort=68`);
+      const gesture = linkedGesture(synth.instrument, source);
+      const made = api.prepare(synth, 24, liveSettings(settings(gesture), 13));
+      expect(made.c.oscillatorMix).toBe(mix / 100);
+      expect(made.c.velocity).toBe(0.68);
+      notes.add(JSON.stringify(made.waves));
+      gesture.oscillatorMix = 0.5;
+      shareResponse(params, made);
+      expect(params.toString()).toBe(`view=inspect&effort=68&mix=${mix}`);
+      expect(linkedGesture(guitar.instrument, params).oscillatorMix).toBeNull();
+    }
+    expect(notes.size).toBe(6);
+    shareResponse(params);
+    expect(params.toString()).toBe('view=inspect');
+    for (const v of ['', '-1', '0.5', '00', '70 ', '101', '1e2', 'NaN']) {
+      expect(readMix('synthesizer', v)).toBeNull();
+    }
   });
 
   it('shares the played guitar path and effort even when the next gesture changes', async () => {
