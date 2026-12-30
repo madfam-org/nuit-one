@@ -10,9 +10,8 @@ import { build, files, version } from '$service-worker';
 const CACHE_APP = `nuit-app-${version}`;
 const CACHE_AUDIO = 'nuit-audio-v1';
 
-// Instrument programs are large. Practice verifies and caches the selected
-// program on demand. Keep the catalogue and player in the application shell.
-const APP_ASSETS = [...build, ...files.filter((path) => !path.startsWith('/instruments/programs/'))];
+// The build excludes the per-instrument programs from the static manifest.
+const APP_ASSETS = [...build, ...files];
 
 // Install: precache app shell
 self.addEventListener('install', (event) => {
