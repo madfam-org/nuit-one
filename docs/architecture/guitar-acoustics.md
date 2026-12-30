@@ -33,6 +33,22 @@ Choose **Dos luces** in **Performance** and press Play. The [new study](../../ap
 6. Tap the top, bridge and back. Open **Dimensions and tap response** to see the build dimensions or the brace schedule, and to compare the three simulated taps. The worker applies equal strength (0.72) for each, renders 420 ms in stereo at 48 kHz and evaluates the mono sum every 2 Hz from 50 to 650 Hz. Levels share the loudest bin, so differences in level survive. The strongest bins can coincide, for instance 184 Hz on the top and bridge at the reference setting.
 7. Change A4, depth, plate thickness, hole diameter, fan height or bridge mass under **Guitar setup and sources**. Replay the same gestures to compare. Save with the new setup before switching performances to keep a variation.
 
+## Preview a Vibes bank locally
+
+For an isolated pluck from [Vibes Lab](https://vibes-lab.madfam.io/), choose **Export for Nuit.one** on a compatible guitar study. This produces an `instrument.sound.v1` file for the [650 mm fretted neck](../../apps/web/static/twins/fretted-neck-assembly/classical-650/NOTICE.md).
+
+With the local development server and demo switch enabled as above, expand **Preview a local sound bank** under the guitar demo. Choose **Open a Vibes bank**. The file stays in the browser. The reader checks the twin, the source and model identifiers, every string and stop, and the mode limits before playing. Use the fretboard or arrow keys to move between positions. **Same note** keeps unisons on different strings distinct. Switch plucking positions to hear the change in spectrum. **Save WAV** exports the isolated note as 48 kHz, 16-bit mono PCM. The full instrument in the studio has a separate stereo performance renderer.
+
+To make a standalone preview with no server or account, run these commands from `apps/web` after installing dependencies.
+
+```sh
+out=$(mktemp -d)
+curl -fsS 'https://vibes-lab.madfam.io/api/v1/bank?reference_hz=440' -o "$out/bank.json"
+node tools/sound-preview.mjs "$out/bank.json" "$out/preview.html"
+```
+
+Open the resulting HTML file directly. Use `reference_hz=432` and a fresh output path to try the other reference tuning. Each published bank contains two plucks with 120 positions apiece. The standalone page embeds the selected bank, neck data and provenance. Keep it local. The preview control is excluded from production builds, and the normal demo switch stays off by default.
+
 ## Render a score without the browser
 
 From `apps/web`, the local [command-line renderer](../../apps/web/tools/guitar-render.mjs) uses the same checked neck, input checks, tuning, solver and WAV writer. It accepts 44,100, 48,000 (default) or 96,000 Hz. A render prints a JSON summary and refuses to overwrite a file. These commands use a new output directory and require no running server.

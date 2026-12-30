@@ -80,6 +80,9 @@ The [stage](./docs/architecture/twin-stage.md) stays off in production.
 Only the exact value `true` for `TWIN_STAGE_ENABLED` enables the studio on
 the demo route. The guide includes a standalone preview for local review.
 
+To hear a fixed pluck at 432 or 440 Hz, use the [local Vibes bank preview](./docs/architecture/guitar-acoustics.md#preview-a-vibes-bank-locally).
+It accepts a bank exported by Vibes Lab and can run offline.
+
 Both the neck and the complete guitar have [twin packs](./docs/architecture/twin-packs.md)
 under `apps/web/static/twins/`. Each carries its geometry source, licence
 and [provenance](./NOTICES.md). Both designs are unmeasured.

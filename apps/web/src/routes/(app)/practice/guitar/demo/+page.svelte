@@ -1,6 +1,7 @@
 <script lang="ts">
   import { colors } from '@nuit-one/ui';
   import { onDestroy, onMount } from 'svelte';
+  import { dev } from '$app/environment';
   import { getAudioContext } from '$lib/audio/audio-context.js';
   import GuitarScore from '$lib/components/guitar/GuitarScore.svelte';
   import GuitarTransport from '$lib/components/guitar/GuitarTransport.svelte';
@@ -45,6 +46,7 @@
     return abort;
   }
 
+  let audition = $state(false);
   onMount(() => {
     if (!data.twinStage) return;
     const load = loadStudio();
@@ -161,6 +163,18 @@
         onScrub={(seconds) => (scrubTime = seconds)}
         onSpeed={changeSpeed}
       />
+    {/if}
+    {#if dev && data.twinStage}
+      <details bind:open={audition}>
+        <summary>Preview a local sound bank</summary>
+        {#if audition}
+          {#await import('$lib/components/guitar/SoundPreview.svelte') then { default: SoundPreview }}
+            <SoundPreview />
+          {:catch}
+            <p role="alert">Could not open the sound preview. Reload the demo to try again.</p>
+          {/await}
+        {/if}
+      </details>
     {/if}
   {:else}
     <p class="blurb">The demo piece could not be read.</p>

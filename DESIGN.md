@@ -255,6 +255,19 @@ all the way round.
 - The 3D neck is drawn from a pack built in the hyperobjects commons. Nothing
   three-dimensional is modelled in this repository.
 
+### Inspecting an instrument
+
+- In the guitar studio, start on **Play guitar**. Keep **Instrument** and
+  **Inside** one action away, with dimensions and tap comparisons available
+  when requested. Use the projected drawing when motion is reduced or the
+  3D view is unavailable. Start plate motion only on request.
+- In Synesthesia, let the player hear and see a gesture first. Keep freeze and
+  slow replay available during inspection. Pair pitch colour with note names,
+  time and the pressure trace. Keep detailed measurements on demand.
+- In the local bank preview, retain the string and fret when the plucking
+  position changes. Give the selected stop a visible focus indicator and
+  a spoken label. Keep the unmeasured status beside the instrument name.
+
 ## Do's and Don'ts
 
 ### Do:
