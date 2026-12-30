@@ -65,12 +65,18 @@
     if(inspect)dest.searchParams.set('view','inspect');else dest.searchParams.delete('view');
     if(port===undefined)dest.searchParams.delete('port');
     else dest.searchParams.set('port',String(port));
+    publish(dest);
+  }
+  function publish(dest:URL){
     if(es)dest.searchParams.set('lang','es');else dest.searchParams.delete('lang');
     replaceState(dest,page.state);
   }
   function language(){
     lang=es?'en':'es';
-    if(selected)url(selected.slug,sample?.port);
+    // A failed or pending download has no preview yet. Keep the requested
+    // position and drive intact for the next attempt.
+    if(selected&&sample)url(selected.slug,sample.port);
+    else publish(new URL(location.href));
   }
   function disconnect(){
     job?.abort();
@@ -281,7 +287,7 @@
         {fault==='sound'?(es?'Activa el audio en tu navegador y toca de nuevo.':'Allow sound in your browser and play again.'):
           fault==='fetch'?(es?'No se pudo verificar el instrumento.':'Couldn’t verify this instrument.'):
           (es?'Se interrumpió la síntesis.':'Sound synthesis stopped.')}
-        <button onclick={()=>void load(selected)}>{es?'Reintentar':'Retry'}</button>
+        <button onclick={()=>void load()}>{es?'Reintentar':'Retry'}</button>
       </div>
     {/if}
     {#if sample&&api&&player&&selected&&net&&gesture&&collection&&pitch}

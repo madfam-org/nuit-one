@@ -319,7 +319,7 @@ function contour(net, waves, c, shape, solver) {
 	);
 	for (let k = 0; k < times.length; k++) {
 		const info = calibrate(waves, k, fit, times[k], toneScale, frequencies);
-		populate(texture, times[k], k, info, solver);
+		populate(texture, times[k], k, info, solver, waves[0].attack);
 	}
 	// Apply the gesture after calibration. A measured steady response must
 	// not normalise the new pressure curve back to its original attack.

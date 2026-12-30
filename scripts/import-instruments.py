@@ -27,7 +27,7 @@ BUNDLE = WEB / "static/instruments"
 INDEX = BUNDLE / "catalogue.json"
 # Keep the graph and credit revision aligned with the Yantra4D packs.
 SOUNDS = "a1231129f0fd4460326e57551295d2ba4cad3a0b"
-PLAYER_REVISION = "7da66de750e0444b64b50a3b1108647abb55ac7f"
+PLAYER_REVISION = "ce2be81b60acb97ae90bb04c00e8508532a0cf8a"
 SPEC = "e13c4e7f87bc246eda9b32d32227d8ffb1f41d58"
 UPSTREAM = "https://github.com/madfam-org/sound-hyperobjects"
 PLAYER = [

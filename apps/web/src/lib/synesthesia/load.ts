@@ -38,11 +38,49 @@ export async function getCatalogue(signal?: AbortSignal): Promise<Catalogue> {
   return data;
 }
 
+// Cache only a selected, verified public program. A stable key holds at
+// most one revision per instrument. Never store a position or performance.
+const programs = 'nuit-instruments-v1';
+
 export async function getProgram(row: Instrument, signal?: AbortSignal): Promise<Program> {
-  const url = `${base}/programs/${row.slug}.json.gz?v=${row.sha256}`;
-  const response = await fetch(url, { ...init, signal });
+  const path = `${base}/programs/${row.slug}.json.gz`;
+  const url = `${path}?v=${row.sha256}`;
+  signal?.throwIfAborted();
+  let store: Cache | undefined;
+  try {
+    store = await globalThis.caches?.open(programs);
+    const entry = await store?.match(path);
+    if (entry?.headers.get('X-Program-SHA256') === row.sha256) {
+      const program = await verifyProgram(row, await entry.arrayBuffer());
+      signal?.throwIfAborted();
+      return program;
+    }
+  } catch {
+    // Storage may be unavailable. A damaged entry gets a fresh download.
+  }
+  signal?.throwIfAborted();
+  const response = await fetch(url, { ...init, signal, cache: 'no-cache' });
   if (!response.ok) throw new Error('instrument program');
-  let data = await response.arrayBuffer();
+  const encoded = await response.arrayBuffer();
+  const program = await verifyProgram(row, encoded);
+  signal?.throwIfAborted();
+  if (store) {
+    // Keep the received representation. Storage errors must not prevent play.
+    void remember(store, path, row.sha256, encoded);
+  }
+  return program;
+}
+
+async function remember(store: Cache, path: string, hash: string, encoded: ArrayBuffer) {
+  try {
+    await store.put(path, new Response(encoded, { headers: { 'X-Program-SHA256': hash } }));
+  } catch {
+    // Private sessions or an exhausted quota can prevent writes.
+  }
+}
+
+async function verifyProgram(row: Instrument, encoded: ArrayBuffer): Promise<Program> {
+  let data = encoded;
   const magic = new Uint8Array(data, 0, 2);
   // Some static servers already expand .gz using Content-Encoding.
   if (magic[0] === 31 && magic[1] === 139) {

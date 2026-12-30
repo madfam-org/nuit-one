@@ -105,10 +105,14 @@ function texture(design, hz, t) {
 	return energy * 0.34 * fall;
 }
 
-export function populate(bands, t, frame, info, voice) {
+export function populate(bands, t, frame, info, voice, attack) {
 	if (!info.level || !bands.length) return;
 	const { fit, kind, system, c } = voice;
 	const pitch = system.hz * c.ratio;
+	// On a tuned bar the fitted bands pool neighbouring pitches. Their
+	// spread around the first mode is mostly periodic energy. Keep the
+	// broadband strike, then let the solved bar and air column ring.
+	const hit = kind === "bar" ? Math.exp(-t / (9 * attack)) : 1;
 	const early = Math.exp(-t / 0.023);
 	// Limit the incoherent part of a narrow harmonic signal. Leakage from
 	// the edges of a time window is not another independent noise source.
@@ -151,7 +155,13 @@ export function populate(bands, t, frame, info, voice) {
 					c.texture;
 				const floor = clamp(ceiling / (native + EPS), 0.025, 1);
 				const limited = native * floor ** fit.amount;
-				value = Math.hypot(limited, gap * fit.amount * share * c.texture);
+				// Give the upper modes their full diffuse field. Only the
+				// empirical noise residual changes, never the contact or modes.
+				const weight =
+					kind === "bar"
+						? mix(0.1 + 0.9 * ramp(Math.log2(f / pitch) - 0.5), 1, hit)
+						: 1;
+				value = Math.hypot(limited, gap * fit.amount * share * c.texture * weight);
 			}
 		}
 		value *= highPass * ramp((voice.c.limit - f) / (voice.c.limit * 0.16));

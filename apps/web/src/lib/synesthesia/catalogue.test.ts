@@ -79,6 +79,35 @@ describe('released programs', () => {
     expect(settings(defaults(net, '2000')).airRiseMs).toBe(2000);
   });
 
+  it.each([
+    'xylophone',
+    'marimba',
+    'glockenspiel',
+    'vibraphone',
+  ])('keeps the G5 motion independent of the mallet noise on %s', async (slug) => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    const model = program(slug);
+    const net = model.instrument;
+    const port = net.ports.findIndex((p) => p.note === 79);
+    expect(port).toBeGreaterThanOrEqual(0);
+    const args = { ...liveSettings(settings(defaults(net)), 19), seconds: 0.32 };
+    const voice = api.prepare(model, port, args);
+    const dry = api.prepare(model, port, { ...args, texture: 0 });
+    expect(voice.texture.length).toBeGreaterThan(0);
+    expect(dry.texture).toHaveLength(0);
+    expect(voice.f0).toBeCloseTo(783.991, 2);
+    const heard = api.render(voice);
+    const quiet = api.render(dry);
+    expect(heard[0].some((v, i) => Math.abs(v - quiet[0][i]) > 1e-6)).toBe(true);
+    const captured = take(19, voice, api);
+    const reference = api.observer(dry);
+    for (const stamp of [0.002, 0.1, 0.037, 0.1]) {
+      const view = captured.at(stamp);
+      expect(view.span.length).toBeGreaterThan(0);
+      expect(view).toEqual(reference(stamp));
+    }
+  });
+
   it('observes the same note as the streamed attack and an independent full render', async () => {
     const api = await getPlayer(new URL('player/', dir).href);
     const net = guitar.instrument;
