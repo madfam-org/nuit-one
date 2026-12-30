@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { airHold, held } from './air.js';
 import { append, finish, gain, limit, position, release, take } from './capture.js';
 import type { Player, Voice } from './contract.js';
 import { audible, ended, frameAt, inspectAt, rateLabel, rates, sounding, waveWindow } from './inspection.js';
@@ -64,6 +65,39 @@ describe('captured audio and model share a sample clock', () => {
         expect(centre + span / 2).toBeLessThanOrEqual(rate - 1);
       }
     }
+  });
+
+  it.each([true, false])('ends a rising supply in the recorded and pending blocks, bellows %s', (reservoir) => {
+    const a = fixture();
+    const b = fixture();
+    for (const sample of [a, b]) {
+      Object.assign(sample.voice.c, { airRise: 0.4, reservoir, end: 1, sustain: true });
+    }
+    const cut = 10081;
+    const duration = 0.12;
+    append(a, 0, block(rate));
+    append(b, 0, block(cut - 50));
+    release(a, cut, duration);
+    release(b, cut, duration);
+    append(b, cut - 50, block(rate - cut + 50));
+    expect(a.mid).toEqual(b.mid);
+    expect(a.channels).toEqual(b.channels);
+    const rise = (t: number) =>
+      reservoir ? -Math.expm1((-4 * Math.min(t, 0.4)) / 0.4) : 1 - Math.cos((Math.PI * Math.min(t, 0.4)) / 0.4);
+    const hold = a.hold;
+    if (!hold) throw new Error('Missing release curve');
+    expect(hold.points[0]).toBe(1);
+    expect(hold.points.every((x, i, arr) => x >= 0 && x <= (i ? arr[i - 1] : 1))).toBe(true);
+    for (const frame of [cut, cut + 1, cut + 541, cut + 4800, rate / 2, rate - 1]) {
+      const expected = rise(cut / rate) / rise(frame / rate);
+      const seconds = (frame - cut) / rate;
+      expect(held(hold, seconds)).toBeCloseTo(expected, 5);
+      const fraction = Math.exp((-Math.log(1000) * seconds) / duration);
+      expect(gain(a, frame)).toBeCloseTo(fraction * expected, 5);
+      expect(a.channels[1][frame]).toBeCloseTo(0.25 * expected * fraction, 5);
+    }
+    expect(airHold(a.voice.c, 0.4)).toBeUndefined();
+    expect(airHold(a.voice.c, 0.9)).toBeUndefined();
   });
 
   it('seeks the same samples in real time and slow motion', () => {

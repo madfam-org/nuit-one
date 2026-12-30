@@ -65,7 +65,9 @@ Design: [docs/architecture/guitar-intake.md](./docs/architecture/guitar-intake.m
 `/practice/synesthesia`. Each of the 62 instruments uses a native, geometry-linked
 sound graph. See motion, the digital waveform and pitch colour, freeze a gesture
 and slow it down, or export a stereo WAV. The instrument links carry the selected
-position to Vibes Lab and Yantra4D. This practice view works with the stage off.
+position to Vibes Lab and Yantra4D. Use [Air rise](./docs/architecture/synesthesia.md#shape-a-breath)
+to shape a sustained wind or reed note and inspect the release. This practice
+view works with the stage off.
 
 ### Twin packs and the 3D stage (2026-12, off)
 

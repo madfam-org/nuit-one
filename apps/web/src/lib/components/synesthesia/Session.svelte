@@ -57,6 +57,11 @@
   function url(slug:string,port?:number) {
     const dest=new URL(location.href);
     dest.searchParams.set('instrument',slug);
+    // A frozen or historical strike keeps its own drive. The controls
+    // may already describe the player's next strike.
+    const air=sample?Math.round((sample.voice.c.airRise??0)*1000):gesture?.airRiseMs;
+    if(air)dest.searchParams.set('air',String(air));
+    else dest.searchParams.delete('air');
     if(inspect)dest.searchParams.set('view','inspect');else dest.searchParams.delete('view');
     if(port===undefined)dest.searchParams.delete('port');
     else dest.searchParams.set('port',String(port));
@@ -95,7 +100,7 @@
       if(signal.aborted)return;
       api=runtime;
       const model=program.instrument;
-      gesture=defaults(model);
+      gesture=defaults(model,row||absent?null:query.get('air'));
       const key=query.get('port');
       const port=!row&&!absent&&key&&/^\d+$/.test(key)&&Number(key)<model.ports.length?Number(key):initial(model);
       const engine=new Performance(program,runtime,{
@@ -322,12 +327,14 @@
           <Transport {sample} {history} {lang} {frame} {speed} {running} {pick} {go} {setSpeed} {seek}/>
         {/if}
       </div>
-      {#if reduced&&!frozen}
-        <p class="caption">{es?'Movimiento reducido. Pausa el gesto para recorrerlo.':'Reduced motion is on. Freeze a gesture to step through it.'}</p>
-      {/if}
+      {#snippet guidance()}
+        <p class="caption guidance">{es?'Movimiento reducido. Pausa para ver cada muestra.':'Reduced motion. Freeze to step through samples.'}</p>
+      {/snippet}
+      {#if reduced&&!frozen&&!inspect}{@render guidance()}{/if}
       {#key net.origin.slug}
         <Keys {net} {lang} current={sample.port} disabled={!!fault} {play} lift={key=>player?.lift(key)} strength={gesture.effort}/>
       {/key}
+      {#if reduced&&!frozen&&inspect}{@render guidance()}{/if}
       <Measurements program={player.program} data={collection} item={selected} {sample} {api} {frame} {lang} available={!active&&!empty}/>
     {:else if !fault}
       <div class="waiting" role="status">{es?'Preparando el instrumento…':'Preparing the instrument…'}</div>
@@ -425,7 +432,8 @@
     }
   }
   @container room (max-width:560px) {
-    .visual.inspect{min-height:424px;}
+    .visual.inspect{min-height:clamp(320px,calc(100svh - 418px),424px);}
+    .guidance{font-size:.8125rem;line-height:1.4;padding:.36rem 0;}
     .switch :global(svg){display:none;}
     .switch button{font-size:.815rem;padding-inline:.53rem;}
   }

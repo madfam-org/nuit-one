@@ -1,3 +1,4 @@
+import { airHold, held } from './air.js';
 import type { Program, Settings } from './contract.js';
 import { getPlayer } from './load.js';
 
@@ -23,13 +24,15 @@ self.onmessage = async ({ data }: MessageEvent<Print>) => {
     const n = Math.min(voice.c.frames, Math.round((data.frames * rate) / sourceRate));
     const channels = [new Float32Array(n), new Float32Array(n)] as const;
     const release = (data.released * rate) / sourceRate;
+    const hold = airHold(voice.c, data.released / sourceRate);
     const tau = (data.fall * rate) / sourceRate / Math.log(1000);
     for (let offset = 0; offset < n; ) {
       const [a, b] = renderer.read(Math.min(12288, n - offset));
       if (!a.length) throw new RangeError('Empty block');
       for (let j = 0; j < a.length; j++) {
         const i = offset + j;
-        const factor = i <= release ? 1 : tau > 0 ? Math.exp((release - i) / tau) : 0;
+        const fade = i <= release ? 1 : tau > 0 ? Math.exp((release - i) / tau) : 0;
+        const factor = hold ? fade * held(hold, (i - release) / rate) : fade;
         channels[0][i] = a[j] * factor;
         channels[1][i] = b[j] * factor;
       }

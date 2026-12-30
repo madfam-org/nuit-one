@@ -21,6 +21,7 @@ export interface Instrument {
 }
 export interface Catalogue {
   revision: string;
+  player_revision: string;
   upstream: string;
   compiler: string;
   instruments: Instrument[];
@@ -88,6 +89,8 @@ export interface Controls {
   release: number;
   sustain: boolean;
   end: number;
+  airRise?: number;
+  reservoir?: boolean;
   tremolo: number;
   rotor: number;
   phrase: unknown;

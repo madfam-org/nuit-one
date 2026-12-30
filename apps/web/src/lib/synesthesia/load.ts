@@ -15,6 +15,7 @@ export async function getCatalogue(signal?: AbortSignal): Promise<Catalogue> {
     data.instruments.length > 512 ||
     data.upstream !== 'https://github.com/madfam-org/sound-hyperobjects' ||
     !hex.test(data.revision) ||
+    !hex.test(data.player_revision) ||
     !hex.test(data.compiler)
   )
     throw new Error('instrument release');

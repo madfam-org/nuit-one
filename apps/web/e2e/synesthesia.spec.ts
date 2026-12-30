@@ -112,6 +112,41 @@ test('a keyboard gesture can be seen, frozen, stepped, replayed and rendered wit
   expect(errors).toEqual([]);
 });
 
+test('a Vibes air setting follows the played note through freeze, history and the return link', async ({ page }) => {
+  const ui = room(page);
+  const button = (name: string) => ui.getByRole('button', { name, exact: true });
+  await page.goto(url + '?instrument=reed-organ&port=12&air=1400&view=inspect');
+  await expect(ui.locator('.stage .primary')).toBeVisible({ timeout: 15000 });
+  await button('Shape sound').click();
+  const control = ui.getByRole('slider', { name: 'Air rise' });
+  await expect(control).toHaveValue('1400');
+  await button('Shape sound').click();
+  await ui.locator('.stage .primary').click();
+  await freeze(page);
+  await button('Shape sound').click();
+  await control.press('Home');
+  await expect(control).toHaveValue('0');
+  await button('Shape sound').click();
+  await ui.locator('summary').click();
+  const measured = ui.locator('dt').filter({ hasText: 'Air rise' }).locator('+dd');
+  const lab = ui.getByRole('link', { name: 'Vibes Lab' });
+  const raised = 'https://vibes-lab.madfam.io/?port=12&air=1400#reed-organ';
+  await expect(measured).toHaveText('1400 ms');
+  await expect(lab).toHaveAttribute('href', raised);
+  await button('Go live').click();
+  await ui.locator('.again').click();
+  await freeze(page);
+  await expect(measured).toHaveText('0 ms');
+  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=12#reed-organ');
+  await ui.getByLabel('Recent gestures').selectOption('1');
+  await expect(measured).toHaveText('1400 ms');
+  await expect(lab).toHaveAttribute('href', raised);
+  await expect.poll(() => new URL(page.url()).searchParams.get('air')).toBe('1400');
+  await button('Switch to Spanish').click();
+  await button('Ajustar sonido').click();
+  await expect(ui.getByRole('slider', { name: 'Entrada de aire' })).toHaveValue('0');
+});
+
 test('a silent preview schedules its exact opening during the first matching gesture', async ({ page }) => {
   await page.addInitScript(() => {
     let gesture = false;
@@ -216,6 +251,36 @@ test('freezing before the device advances cannot expose a future pressure wave a
 
 test.describe('mobile instrument', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, contextOptions: { reducedMotion: 'reduce' } });
+
+  test('leaves every opening note available above the phone navigation in Inspect', async ({ page }) => {
+    await page.goto(`${url}?instrument=pan-flute&port=0&air=400&view=inspect`);
+    const keyboard = room(page).locator('.keyboard');
+    const keys = keyboard.locator('button');
+    await expect(keys).toHaveCount(6);
+    for (const [width, height] of [
+      [390, 844],
+      [375, 812],
+      [360, 740],
+      [320, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          keys.evaluateAll(
+            (buttons) =>
+              buttons.length >= 5 &&
+              buttons.every((key) => {
+                const r = key.getBoundingClientRect();
+                const x = r.left + r.width / 2;
+                return r.width >= 44 && r.height >= 44 && key.contains(document.elementFromPoint(x, r.bottom - 5));
+              }),
+          ),
+        )
+        .toBe(true);
+    }
+    await keys.nth(1).tap();
+    await expect(keys.nth(1)).toHaveClass(/chosen/);
+  });
 
   test('marks each axis of a tuned bar with a different stroke', async ({ page }) => {
     await page.goto(`${url}?instrument=xylophone&view=inspect`);

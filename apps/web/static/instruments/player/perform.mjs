@@ -71,6 +71,9 @@ function options(net, port, index, o) {
 	);
 	const limit = Math.min(21800, rate * 0.489);
 	const sustain = net.actuator.sustain && technique !== "pizzicato";
+	const airRiseMs = value("airRiseMs", 0, 0, 2000);
+	if (airRiseMs && !(kind === "wind" || primary.law === "free-reed"))
+		throw new RangeError("Air rise needs a wind or free-reed gesture");
 	const release = value(
 		"release",
 		props.release_ms * 0.001 ||
@@ -87,6 +90,12 @@ function options(net, port, index, o) {
 	return {
 		rate,
 		velocity,
+		...(airRiseMs
+			? {
+					airRise: airRiseMs * 0.001,
+					reservoir: net.actuator.kind === "bellows",
+				}
+			: {}),
 		technique,
 		vibrato,
 		tune,
@@ -123,7 +132,20 @@ function options(net, port, index, o) {
 	};
 }
 
+// Normalised air supply. Use a half cosine at the mouth and a one-pole
+// fill over four time constants for bellows. Releasing early stops the rise.
+function air(t, c) {
+	const u = clamp(Math.min(t, c.end) / c.airRise);
+	return c.reservoir ? Math.expm1(-4 * u) / Math.expm1(-4) : ramp(u);
+}
+
+// Mechanical motion and sound share the same applied drive.
 export function envelope(m, t, voice) {
+	const level = natural(m, t, voice);
+	return voice.c.airRise ? level * air(t, voice.c) : level;
+}
+
+function natural(m, t, voice) {
 	const u = t - m.delay;
 	if (u <= 0) return 0;
 	const rise = ramp(u / m.attack);
@@ -279,7 +301,7 @@ function contour(net, waves, c, shape, solver) {
 		w.levels = new Float64Array(times.length);
 		const amp = w.amp * highCut(w.hz, c.limit);
 		for (let k = 0; k < times.length; k++) {
-			const v = amp * envelope(w, times[k], solver);
+			const v = amp * natural(w, times[k], solver);
 			w.levels[k] = v;
 			norm[k] += 0.5 * v * v;
 		}
@@ -299,6 +321,9 @@ function contour(net, waves, c, shape, solver) {
 		const info = calibrate(waves, k, fit, times[k], toneScale, frequencies);
 		populate(texture, times[k], k, info, solver);
 	}
+	// Apply the gesture after calibration. A measured steady response must
+	// not normalise the new pressure curve back to its original attack.
+	const pressure = c.airRise ? times.map((t) => air(t, c)) : null;
 	const level = 0.056 * c.gain * c.velocity ** 1.25;
 	for (const w of waves) {
 		const colour =
@@ -306,13 +331,25 @@ function contour(net, waves, c, shape, solver) {
 		let max = 0;
 		for (let k = 0; k < times.length; k++) {
 			w.levels[k] *= level * colour;
+			if (pressure) w.levels[k] *= pressure[k];
 			max = Math.max(max, w.levels[k]);
 		}
 		w.peak = max;
 	}
 	for (const b of texture) {
-		for (let k = 0; k < times.length; k++) b.levels[k] *= level;
-		b.peak *= level;
+		if (!pressure) {
+			for (let k = 0; k < times.length; k++) b.levels[k] *= level;
+			b.peak *= level;
+			continue;
+		}
+		b.peak = 0;
+		for (let k = 0; k < times.length; k++) {
+			// Breath noise precedes the stable jet. The exponent is a
+			// performance parameter, independent of the bore model.
+			const p = pressure[k];
+			b.levels[k] *= level * (solver.system.law === "jet" ? p ** 0.75 : p);
+			b.peak = Math.max(b.peak, b.levels[k]);
+		}
 	}
 	return texture;
 }
@@ -347,6 +384,13 @@ export function prepare(program, index, settings = {}) {
 				c.limit,
 	);
 	const interval = new Set(steps.filter((t) => t < c.seconds));
+	if (c.airRise) {
+		const end = Math.min(c.end, c.airRise, c.seconds);
+		for (let j = 1; j <= 24; j++) {
+			const t = (j * end) / 24;
+			if (t < c.seconds) interval.add(t);
+		}
+	}
 	interval.add(c.seconds);
 	const times = [...interval].sort((a, b) => a - b);
 	const frequencies = fit?.frequencies ?? bands;

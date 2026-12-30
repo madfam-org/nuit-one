@@ -1,3 +1,5 @@
+import { readAir } from '../synesthesia/gesture.js';
+
 // Carry only the public instrument selection through sign-in. The destination
 // is fixed here and the query is rebuilt from known controls on both sides.
 const path = '/practice/synesthesia';
@@ -8,7 +10,9 @@ function selection(input: URLSearchParams) {
   const port = input.get('port');
   if (instrument && /^[a-z][a-z0-9-]{1,55}$/.test(instrument)) {
     fields.set('instrument', instrument);
+    const air = readAir(input.get('air'));
     if (port && /^\d{1,4}$/.test(port)) fields.set('port', String(Number(port)));
+    if (air) fields.set('air', String(air));
   }
   if (input.get('view') === 'inspect') fields.set('view', 'inspect');
   if (input.get('lang') === 'es') fields.set('lang', 'es');

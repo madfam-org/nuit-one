@@ -10,7 +10,7 @@ not replace them.
 [player](apps/web/static/instruments/player) and compiled performance graphs
 from [sound-hyperobjects](https://github.com/madfam-org/sound-hyperobjects).
 The [catalogue](apps/web/static/instruments/catalogue.json) identifies the
-exact source, compiler and geometry revisions and program digests. See the
+exact graph, player, compiler and geometry revisions and program digests. See the
 [MIT licence](apps/web/static/instruments/LICENSE.txt), [source notice](apps/web/static/instruments/NOTICE.md)
 and [per-instrument credits](apps/web/static/instruments/credits).
 Calibration uses aggregate measurements from the credited

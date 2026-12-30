@@ -1,3 +1,4 @@
+import { type AirHold, airHold, held } from './air.js';
 import type { Channels, Field, Player, Settings, Voice } from './contract.js';
 import { clamp } from './keys.js';
 
@@ -11,6 +12,7 @@ export interface Take {
   filled: number;
   start: number;
   released: number;
+  hold?: AirHold;
   fall: number;
   peak: number;
   crest: number;
@@ -50,11 +52,11 @@ export function take(id: number, voice: Voice, api: Player, preview = false): Ta
 }
 
 export function gain(sample: Take, frame: number) {
-  return frame <= sample.released
-    ? 1
-    : sample.fall > 0
-      ? Math.exp((-Math.log(1000) * (frame - sample.released)) / sample.fall)
-      : 0;
+  const elapsed = frame - sample.released;
+  if (elapsed <= 0) return 1;
+  if (sample.fall <= 0) return 0;
+  const fade = Math.exp((-Math.log(1000) * elapsed) / sample.fall);
+  return sample.hold ? fade * held(sample.hold, elapsed / sample.voice.c.rate) : fade;
 }
 
 export function position(sample: Take, now: number) {
@@ -69,6 +71,7 @@ export function release(sample: Take, frame: number, seconds: number) {
   const when = clamp(Math.round(frame), 0, sample.voice.c.frames);
   if (when >= sample.released) return;
   sample.released = when;
+  sample.hold = airHold(sample.voice.c, when / sample.voice.c.rate);
   sample.fall = Math.max(1, Math.round(seconds * sample.voice.c.rate));
   // Samples already scheduled in Web Audio fade on their gain node. The
   // same exponential goes into the take so later inspection agrees.
