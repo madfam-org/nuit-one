@@ -45,9 +45,24 @@ successful sign-in. Air applies only to supported gestures. The return path
 is fixed to practice. A plain sign-in still goes to the dashboard. Audio,
 recent gestures, tuning, effort and other controls stay on the device.
 
-The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/bench/observations)
+The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments/bench/observations)
 compares notes on different instruments. Its two example rise times are
 playing choices. Neither guarantees a match to a particular performer.
+
+## Hearing the impact and the ring
+
+Open [xylophone G5](https://nuit.one/practice/synesthesia?instrument=xylophone&port=26&view=inspect).
+Strike the bar and freeze the sound. Compare the first milliseconds
+with the same bar 100 ms later. The pressure trace includes the mallet
+noise. The motion lines represent only solved modes of the bar.
+
+On calibrated xylophone, glockenspiel, vibraphone and marimba, the
+player scales back the extra low-band noise as contact ends. The
+[decay study](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments/bench/mallets)
+explains the 29 pitch omissions and their limits. The playing
+positions, tuning and motion equations stay the same. Use the
+[Vibes lab](https://vibes-lab.madfam.io/?port=26#xylophone) to change
+the strength of calibration and inspect the source evidence.
 
 ## What moves and what the wave means
 
