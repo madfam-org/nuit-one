@@ -45,7 +45,7 @@ successful sign-in. Air applies only to supported gestures. The return path
 is fixed to practice. A plain sign-in still goes to the dashboard. Audio,
 recent gestures, tuning, effort and other controls stay on the device.
 
-The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments/bench/observations)
+The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/observations)
 compares notes on different instruments. Its two example rise times are
 playing choices. Neither guarantees a match to a particular performer.
 
@@ -58,11 +58,28 @@ noise. The motion lines represent only solved modes of the bar.
 
 On calibrated xylophone, glockenspiel, vibraphone and marimba, the
 player scales back the extra low-band noise as contact ends. The
-[decay study](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments/bench/mallets)
+[decay study](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/mallets)
 explains the 29 pitch omissions and their limits. The playing
 positions, tuning and motion equations stay the same. Use the
 [Vibes lab](https://vibes-lab.madfam.io/?port=26#xylophone) to change
 the strength of calibration and inspect the source evidence.
+
+## A clearer sustained note
+
+On classical guitar, electric guitar, flute, tenor saxophone, bassoon,
+horn, trombone, tuba and recorder, the player reduces extra fitted noise
+as the contact settles. The harmonic share of the response determines
+the amount. The original attack, native texture, pitched components,
+motion and sample clock keep the same equations. The pressure trace
+includes the revised noise. Freezing and stepping through the same
+gesture still shows the same string motion or bore displacement.
+
+The [comparison by pitch](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments/bench/transfer/residual) reports
+583 smaller spectral errors in 600 development cases. In the separate
+reserved replay, four cases got worse and median level error rose by
+0.001 dB. Use [Vibes at guitar E3](https://vibes-lab.madfam.io/?port=62#classical-guitar)
+to inspect the recording evidence for that position. The instrument
+programs reference the same solid assemblies and remain unmeasured.
 
 ## What moves and what the wave means
 
@@ -86,7 +103,7 @@ device starts gives the player a chance to try the note again.
 
 This trace cannot measure acoustic pressure in the room. Colour follows
 a repeatable mapping of nominal pitch class, repeating each octave. It
-is a visual convention. See the [method and reserved-set replay](https://github.com/madfam-org/sound-hyperobjects/tree/ce2be81b60acb97ae90bb04c00e8508532a0cf8a/docs/instruments)
+is a visual convention. See the [method and reserved-set replay](https://github.com/madfam-org/sound-hyperobjects/tree/9caa4603f9c54b9b26a21ffc6d746a04cd26e9cd/docs/instruments)
 for comparison coverage and known limits.
 
 ## Rendering and capture
