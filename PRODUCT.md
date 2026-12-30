@@ -49,7 +49,13 @@ The controller is the instrument the person already owns.
   for one to four players, setlists, stats and a leaderboard, projects.
 - Guitar karaoke draws a fretboard from a transcription of the uploaded
   recording. It was built for a guitar alone.
-- A 3D neck exists behind `TWIN_STAGE_ENABLED`, which is off unless set.
+- As of 2026-12-30, [Synesthesia](docs/architecture/synesthesia.md) lets a signed-in
+  player perform on 62 modeled instruments, freeze a gesture and slow it down
+  to inspect motion, pressure and pitch-linked colour.
+- The [classical guitar studio](docs/architecture/guitar-acoustics.md) includes
+  the whole guitar, bracing, soundboard motion and tap comparisons behind
+  `TWIN_STAGE_ENABLED`. It stays off in production. The separate Vibes bank
+  preview is local to development and standalone exports.
 - MIDI editing, effect chains, cloud sync and real-time collaboration are later
   phases in docs/ROADMAP.md.
 - English everywhere. The sign-in help is in English and Spanish.
