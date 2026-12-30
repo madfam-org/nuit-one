@@ -113,13 +113,115 @@ export function phrasing(net, c) {
 	return { phase, rate, gain, edge, upper };
 }
 
+// These knots come from the solved pitch antenna, including the derivative
+// of beat frequency with respect to hand clearance. Ports run far to near.
+function fieldValue(rows, x) {
+	let a = 0,
+		b = rows.length - 1;
+	while (b - a > 1) {
+		const j = (a + b) >> 1;
+		if (x <= rows[j].attributes.distance_mm) a = j;
+		else b = j;
+	}
+	const lo = rows[a],
+		hi = rows[b];
+	const span = hi.attributes.distance_mm - lo.attributes.distance_mm;
+	const u = clamp((x - lo.attributes.distance_mm) / span);
+	const v = 1 - u;
+	// Cubic Hermite interpolation preserves the local pitch sensitivity.
+	const hz =
+		mix(lo.hz, hi.hz, u * u * (3 - 2 * u)) +
+		span *
+			u *
+			v *
+			(v * lo.attributes.gradient_hz_mm - u * hi.attributes.gradient_hz_mm);
+	return { lo, hi, u, hz };
+}
+
+export function pitchSweep(net, index, c, sweep) {
+	const { to, ms } = sweep;
+	if (net.origin.slug !== "theremin" || !c.sustain)
+		throw new RangeError("A hand sweep needs a sustained theremin voice");
+	if (!Number.isInteger(to) || !net.ports[to] || to === index)
+		throw new RangeError("Choose a different end position for the sweep");
+	if (!Number.isInteger(ms) || ms < 100 || ms > 2400)
+		throw new RangeError("Expected a sweep from 100 to 2400 ms");
+	const rows = net.ports.map((p) => net.systems[p.sources[0]]);
+	const start = rows[index];
+	if (
+		!rows.every(
+			(row, i) =>
+				row?.law === "heterodyne" &&
+				row.attributes?.distance_mm > 0 &&
+				Number.isFinite(row.attributes.gradient_hz_mm) &&
+				row.attributes.gradient_hz_mm < 0 &&
+				row.hz > 0 &&
+				(!i ||
+					(row.hz > rows[i - 1].hz &&
+						row.attributes.distance_mm < rows[i - 1].attributes.distance_mm)) &&
+				row.modes.length === start.modes.length &&
+				row.modes.every(
+					(mode, j) =>
+						mode[3] === j + 1 && mode[2] > 0 && Number.isFinite(mode[6]),
+				),
+		)
+	)
+		throw new RangeError(
+			"Expected ordered pitch distances, sensitivities and mixer harmonics",
+		);
+	const fromMm = start.attributes.distance_mm;
+	const toMm = rows[to].attributes.distance_mm;
+	// Sample at least 2,400 intervals even on the fastest five-octave pass.
+	const perMs = Math.max(4, Math.ceil(2400 / ms));
+	const controlHz = perMs * 1000;
+	const size = ms * perMs + 1;
+	const phase = new Float64Array(size),
+		rate = new Float64Array(size);
+	const paths = start.modes.map(() => ({
+		amplitude: new Float64Array(size),
+		offset: new Float64Array(size),
+	}));
+	let upper = 0;
+	for (let i = 0; i < size; i++) {
+		const mm = mix(fromMm, toMm, ramp(i / (size - 1)));
+		const { lo, hi, u, hz } = fieldValue(rows, mm);
+		rate[i] = hz / start.hz - 1;
+		if (i) phase[i] = phase[i - 1] + (rate[i] + rate[i - 1]) / (2 * controlHz);
+		upper = Math.max(upper, rate[i]);
+		// The heterodyne mixer supplies six ordered harmonics. Follow its
+		// gain and unwrapped filter phase as the hand moves past each knot.
+		for (let j = 0; j < paths.length; j++) {
+			const base = start.modes[j],
+				a = lo.modes[j],
+				b = hi.modes[j];
+			paths[j].amplitude[i] = mix(a[2], b[2], u) / base[2];
+			paths[j].offset[i] = mix(a[6], b[6], u) - base[6];
+		}
+	}
+	return {
+		phase,
+		rate,
+		upper,
+		field: { fromMm, toMm, ms, to, paths, controlHz },
+	};
+}
+
+export function fieldSample(p, values, t) {
+	const at = clamp(t * p.field.controlHz, 0, values.length - 1);
+	const j = Math.min(Math.floor(at), values.length - 2);
+	return mix(values[j], values[j + 1], at - j);
+}
+
 // Exact integral of the piecewise linear control, in seconds.
 export function excursion(p, t) {
-	const at = clamp(t * HZ, 0, p.rate.length - 1.000001),
-		j = Math.floor(at);
+	const hz = p.field?.controlHz ?? HZ;
+	if (p.field && t >= p.field.ms / 1000)
+		return p.phase.at(-1) + (t - p.field.ms / 1000) * p.rate.at(-1);
+	const at = clamp(t * hz, 0, p.rate.length - (p.field ? 1 : 1.000001)),
+		j = Math.min(Math.floor(at), p.rate.length - 2);
 	const x = at - j;
 	return (
-		p.phase[j] + (x / HZ) * (p.rate[j] + 0.5 * x * (p.rate[j + 1] - p.rate[j]))
+		p.phase[j] + (x / hz) * (p.rate[j] + 0.5 * x * (p.rate[j + 1] - p.rate[j]))
 	);
 }
 
@@ -128,6 +230,7 @@ export function frequency(w, seconds, c) {
 	const p = c.phrase;
 	let f = 1;
 	if (w.glide) f += w.glide * Math.exp(-u / w.relax);
+	if (p?.field && w.vibrato) return w.hz * (1 + fieldSample(p, p.rate, u));
 	if (p && w.vibrato) {
 		const at = clamp(u * HZ, 0, p.rate.length - 1.000001),
 			j = Math.floor(at);
@@ -138,6 +241,12 @@ export function frequency(w, seconds, c) {
 
 export function intensity(w, t, c) {
 	if (!c.phrase || !w.vibrato) return 1;
+	if (c.phrase.field)
+		return fieldSample(
+			c.phrase,
+			c.phrase.field.paths[w.path].amplitude,
+			t - w.delay,
+		);
 	const { gain, edge } = c.phrase;
 	const at = clamp((t - w.delay) * HZ, 0, gain.length - 1.000001),
 		j = Math.floor(at),

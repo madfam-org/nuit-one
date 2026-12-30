@@ -33,7 +33,7 @@
   let large=$state<'motion'|'wave'|null>(null);
   const part=$derived(selected??(field?.board?-1:0));
   const view=$derived(field?.span[part]??field?.span[0]);
-  const pitch=$derived(api.pitchColour(sample.voice.f0));
+  const pitch=$derived(api.pitchColour(field?.sweep?.hz??sample.voice.f0));
   const bands=$derived(field?partials(field,5):[]);
   const windowMs=$derived(cycles*pitch.periodMs);
 

@@ -25,6 +25,7 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
     return 'https://vibes-lab.madfam.io/?'+query+'#'+item.slug;
   });
   const t=$derived(frame/v.c.rate);
+  const hand=$derived(v.c.phrase?.field?api.sweepAt(v,t):null);
   const assembly=$derived('https://github.com/madfam-org/solid-hyperobjects/tree/'+origin.commit+'/assemblies/'+item.slug);
   const relation=$derived((es?{
     direct:'del mismo tipo',components:'de sus componentes',related:'de un instrumento afín',model:'Sólo modelo'
@@ -73,7 +74,15 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         <div><dt>{es?'Muestra':'Sample'}</dt><dd>{frame} · {formatTime(sample,frame)}</dd></div>
         <div><dt>{es?'Frecuencia de muestreo':'Sample rate'}</dt><dd>{v.c.rate/1000} kHz</dd></div>
         <div><dt>{es?'Señal central':'Mid signal'}</dt><dd>{sample.mid[frame].toFixed(5)} FS</dd></div>
-        <div><dt>{es?'Periodo nominal':'Nominal period'}</dt><dd>{(1000/v.f0).toFixed(4)} ms</dd></div>
+        {#if hand}
+          <div><dt>{es?'Recorrido de la mano':'Hand sweep'}</dt><dd>{v.port.label[lang]} {es?'a':'to'} {v.net.ports[hand.to].label[lang]} · {hand.ms} ms</dd></div>
+          <div><dt>{es?'Distancia a la antena':'Antenna gap'}</dt><dd>{hand.distanceMm.toFixed(3)} mm</dd></div>
+          <div><dt>{es?'Frecuencia actual':'Current frequency'}</dt><dd>{hand.hz.toFixed(3)} Hz</dd></div>
+          <div><dt>{es?'Periodo actual':'Current period'}</dt><dd>{(1000/hand.hz).toFixed(4)} ms</dd></div>
+          <div><dt>{es?'Trayecto':'Distance covered'}</dt><dd>{(100*hand.progress).toFixed(2)}%</dd></div>
+        {:else}
+          <div><dt>{es?'Periodo nominal':'Nominal period'}</dt><dd>{(1000/v.f0).toFixed(4)} ms</dd></div>
+        {/if}
         <div><dt>{es?'Parciales activos en el modelo':'Model partials in use'}</dt><dd>{v.waves.length} / {v.available}</dd></div>
         <div><dt>{es?'Fuerza':'Effort'}</dt><dd>{Math.round(v.c.velocity*100)}%</dd></div>
         {#if origin.slug==='synthesizer'}
@@ -131,6 +140,9 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
       <div class="links">
         <a href={sourceLink(data,v.net)} target="_blank" rel="noreferrer">{es?'Grafo y créditos':'Graph & credits'} · MIT <Icon name="linked" size={14}/></a>
         <a href={'https://app.yantra4d.com/projects?instrument='+item.slug+'&port='+sample.port} target="_blank" rel="noreferrer">{es?'Ver piezas en Yantra4D':'Inspect parts in Yantra4D'} <Icon name="linked" size={14}/></a>
+        {#if hand}
+          <a href={'https://app.yantra4d.com/projects?instrument=theremin&port='+hand.to} target="_blank" rel="noreferrer">{es?'Posición final en Yantra4D':'End position in Yantra4D'} <Icon name="linked" size={14}/></a>
+        {/if}
         <a href={assembly} target="_blank" rel="noreferrer">{es?'Geometría':'Geometry'} · {origin.licences.join(', ')} <Icon name="linked" size={14}/></a>
         <a href={lab} target="_blank" rel="noreferrer">Vibes Lab <Icon name="linked" size={14}/></a>
       </div>

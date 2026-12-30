@@ -66,7 +66,9 @@ Design: [docs/architecture/guitar-intake.md](./docs/architecture/guitar-intake.m
 sound graph. See motion, the digital waveform and pitch colour, freeze a gesture
 and slow it down, or export a stereo WAV. The instrument links carry the selected
 position to Vibes Lab and Yantra4D. Use [Air rise](./docs/architecture/synesthesia.md#shape-a-breath)
-to shape a sustained wind or reed note and inspect the release. This practice
+to shape a sustained wind or reed note and inspect the release. On the
+[theremin](./docs/architecture/synesthesia.md#play-a-theremin-sweep) you can
+play a timed hand sweep and freeze the pitch at any point. This practice
 view works with the stage off.
 
 ### Twin packs and the 3D stage (2026-12, off)

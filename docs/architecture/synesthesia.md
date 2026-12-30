@@ -76,6 +76,29 @@ The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/92
 compares notes on different instruments. Its two example rise times are
 playing choices. Neither guarantees a match to a particular performer.
 
+## Play a theremin sweep
+
+[Try a one-second rise from A4 to A5](https://nuit.one/practice/synesthesia?instrument=theremin&port=33&effort=68&to=45&sweep=1000).
+Sign in if prompted. In **Hand sweep**, choose a start and end pitch, then
+set the duration between 100 and 2,400 ms with the slider or type it in. **Play sweep** follows the hand
+toward or away from the pitch antenna. The pitch holds at the destination
+until release. Choose **Fixed pitch** to play a single position.
+
+Use **Freeze** after the first second and scrub back to 500 ms. At standard
+tuning the gap reads 104.32 mm and the beat frequency is 605.46 Hz. The
+hand starts and stops gently. Half the distance covers less than half the
+change in frequency. **Inspect** follows the instantaneous pitch, including
+when you slow the display down or step backwards. **Measurements & sources**
+gives the period and distance covered. Replay uses the captured audio.
+Selecting a recent gesture restores its own path and tuning.
+
+Open **Vibes Lab** to study the same drive or follow the two positions to
+Yantra4D. The link carries start, end, duration, effort and any shift in
+cents. It recreates the gesture without sending a recording. The player
+integrates the changing beat frequency from the modeled antenna and follows
+the phase and gain of six harmonics. The [numerical checks and source study](https://github.com/madfam-org/sound-hyperobjects/tree/1a475eced99221064198cec009243dee27c36592/docs/instruments/bench/aerial)
+describe an unmeasured design. The distance is a model output.
+
 ## Hear one reed register or one oscillator
 
 On the reed organ,

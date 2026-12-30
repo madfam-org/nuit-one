@@ -4,11 +4,12 @@
   import {page} from '$app/state';
   import {limit,type Take} from '$lib/synesthesia/capture.js';
   import type {Catalogue,Instrument,Player} from '$lib/synesthesia/contract.js';
-  import {defaults,type Gesture,linkedGesture,settings,shareResponse} from '$lib/synesthesia/gesture.js';
+  import {defaults,type Gesture,isAerial,linkedGesture,settings,shareResponse} from '$lib/synesthesia/gesture.js';
   import {audible,ended,frameAt, inspectAt,resting,sounding} from '$lib/synesthesia/inspection.js';
   import {actionFor, clamp,initial,note,playableName} from '$lib/synesthesia/keys.js';
   import {getCatalogue,getPlayer, getProgram} from '$lib/synesthesia/load.js';
   import {Performance} from '$lib/synesthesia/performance.js';
+  import HandPath from './HandPath.svelte';
   import Icon from './Icon.svelte';
   import Keys from './Keys.svelte';
   import Library from './Library.svelte';
@@ -28,6 +29,7 @@
   let history=$state.raw<Take[]>([]);
   let companions=$state.raw<ReturnType<typeof sounding>>([]);
   let gesture=$state<Gesture>();
+  let from=$state(0);
   let fault=$state<''|'fetch'|'worker'|'render'|'sound'>('');
   let absent=$state(false);
   let inspect=$state(false);
@@ -45,11 +47,16 @@
   let initialFrame=0,started=0;
   const es=$derived(lang==='es');
   const net=$derived(player?.program.instrument);
-  const pitch=$derived(sample&&api?api.pitchColour(sample.voice.f0):null);
+  const aerial=$derived(!!net&&isAerial(net));
+  const hand=$derived(aerial&&sample&&api?api.sweepAt(sample.voice,frame/sample.voice.c.rate):null);
+  const pitch=$derived(sample&&api?api.pitchColour(hand?.hz??sample.voice.f0):null);
   const label=$derived(sample?playableName(sample.voice.port,lang):'');
   const empty=$derived(!!sample&&!sample.preview&&limit(sample)===0);
   const action=$derived(net?actionFor(net):'play');
   const caption=$derived((es?{strike:'Golpear',pluck:'Pulsar',bow:'Tocar',play:'Tocar'}:{strike:'Strike',pluck:'Pluck',bow:'Bow',play:'Play'})[action]);
+  const playLabel=$derived(aerial&&net&&gesture
+    ? gesture.target===null?caption+' '+net.ports[from].label[lang]:(es?'Tocar barrido':'Play sweep')
+    : caption+' '+(pitch?note(pitch.note):''));
   const title=$derived(es?'Sinestesia':'Synesthesia');
   const transportState=$derived(empty?(es?'Sin audio':'No audio'):frozen?running?(es?'Reproducción':'Replay'):(es?'En pausa':'Frozen'):
     active?(es?'En vivo':'Live'):sample?.preview?(es?'Vista previa':'Preview'):(es?'Último gesto':'Last gesture'));
@@ -110,6 +117,7 @@
       gesture=row||absent?defaults(model):linkedGesture(model,query);
       const key=query.get('port');
       const port=!row&&!absent&&key&&/^\d+$/.test(key)&&Number(key)<model.ports.length?Number(key):initial(model);
+      from=port;
       const engine=new Performance(program,runtime,{
         ready(take){
           if(signal.aborted)return;
@@ -125,7 +133,7 @@
         },
         updated(take){if(reduced&&sample===take&&!frozen)frame=resting(take)},
         error(kind){if(!signal.aborted)fault=kind}
-      },{port,settings:settings(gesture)});
+      },{port,settings:settings(gesture,gesture.effort,port)});
       engine.setVolume(volume);
       player=engine;
     }catch{
@@ -169,11 +177,15 @@
     if(!player||!gesture||!sample||fault==='worker')return;
     if(frozen)live();
     fault='';
-    player.strike(port,key,settings(gesture,velocity));
+    if(aerial){
+      from=port;
+      if(gesture.target===from)gesture.target=null;
+    }
+    player.strike(port,key,settings(gesture,velocity,port));
   }
   function one(){
     if(!sample||!gesture)return;
-    play(sample.port,'listen',gesture.effort);
+    play(aerial?from:sample.port,'listen',gesture.effort);
   }
   function freeze(){
     if(!sample||!player)return;
@@ -313,11 +325,11 @@
             {:else if !sample.preview&&!empty}
               <Icon name="pause"/>{es?'Pausar':'Freeze'}
             {:else}
-              <Icon name="play" size={16}/>{caption} {note(pitch.note)}
+              <Icon name="play" size={16}/>{playLabel}
             {/if}
           </button>
           {#if !frozen&&!active&&!sample.preview}
-            <button class="again" aria-label={caption+' '+note(pitch.note)} onclick={one}><Icon name="play"/><span>{caption} {note(pitch.note)}</span></button>
+            <button class="again" aria-label={playLabel} onclick={one}><Icon name="play"/><span>{playLabel}</span></button>
           {/if}
           <span class="description">{label}</span>
           <label class="volume">{es?'Volumen':'Volume'}
@@ -328,16 +340,22 @@
             <button aria-pressed={inspect} onclick={()=>inspect=true}><Icon name="wave"/>{es?'Inspección':'Inspect'}</button>
           </div>
         </div>
+        {#if aerial&&hand}
+          <HandPath {net} {lang} bind:g={gesture} bind:from {hand}/>
+        {/if}
         {#if empty}
           <p class="caption" role="status">{es?'El audio aún no había empezado. Toca otra vez y espera a oír la nota antes de pausar.':'Audio hadn’t started yet. Play again and wait for the sound before freezing.'}</p>
         {:else if frozen}
-          <Transport {sample} {history} {lang} {frame} {speed} {running} {pick} {go} {setSpeed} {seek}/>
+          <Transport hz={pitch.hz} {sample} {history} {lang} {frame} {speed} {running} {pick} {go} {setSpeed} {seek}/>
         {/if}
       </div>
       {#snippet guidance()}
         <p class="caption guidance">{es?'Movimiento reducido. Pausa para ver cada muestra.':'Reduced motion. Freeze to step through samples.'}</p>
       {/snippet}
       {#if reduced&&!frozen&&!inspect}{@render guidance()}{/if}
+      {#if aerial&&!frozen}
+        <HandPath {net} {lang} bind:g={gesture} bind:from hand={null}/>
+      {/if}
       {#key net.origin.slug}
         <Keys {net} {lang} current={sample.port} disabled={!!fault} {play} lift={key=>player?.lift(key)} strength={gesture.effort}/>
       {/key}

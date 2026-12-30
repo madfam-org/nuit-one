@@ -81,11 +81,24 @@ export interface Wave {
   sustained: boolean;
   displacement: number;
 }
+export interface Sweep {
+  to: number;
+  ms: number;
+}
+export interface Hand extends Sweep {
+  from: number;
+  fromMm: number;
+  toMm: number;
+  progress: number;
+  distanceMm: number;
+  hz: number;
+}
 export interface Controls {
   rate: number;
   frames: number;
   seconds: number;
   velocity: number;
+  tune: number;
   technique?: string;
   oscillatorMix?: number | null;
   register?: boolean;
@@ -96,7 +109,7 @@ export interface Controls {
   reservoir?: boolean;
   tremolo: number;
   rotor: number;
-  phrase: unknown;
+  phrase: { field?: Sweep } | null;
   seed: number;
   limit: number;
   expression: number;
@@ -167,6 +180,7 @@ export interface Pitch {
   periodMs: number;
 }
 export interface Field {
+  sweep?: Hand;
   frame: number;
   time: number;
   span: Span[];
@@ -209,10 +223,11 @@ export interface NativeReader extends Reader {
 }
 export type Block = Float32Array<ArrayBuffer>;
 export type Channels = [Block, Block];
-export type Settings = Record<string, number | string | boolean>;
+export type Settings = Record<string, number | string | boolean | Sweep> & { sweep?: Sweep };
 export interface Player {
   prepare(program: Program, port: number, settings: Settings): Voice;
   noiseBands(frequencies: number[], rate: number, limit: number, count: number, seed: number): Band[];
+  sweepAt(v: Voice, seconds: number): Hand | null;
   observer(v: Voice): (seconds: number) => Field;
   pitchColour(hz: number, origin?: number): Pitch;
   radial(view: Span, x: number, angle: number): number;
