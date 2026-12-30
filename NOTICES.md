@@ -4,6 +4,20 @@ Nuit One is licensed under the GNU Affero General Public License, version 3 only
 The files named below are carried in this repository under licences of their own, and the AGPL does
 not replace them.
 
+## Synesthesia
+
+[The practice bundle](apps/web/static/instruments) includes the original MIT
+[player](apps/web/static/instruments/player) and compiled performance graphs
+from [sound-hyperobjects](https://github.com/madfam-org/sound-hyperobjects).
+The [catalogue](apps/web/static/instruments/catalogue.json) identifies the
+exact source, compiler and geometry revisions and program digests. See the
+[MIT licence](apps/web/static/instruments/LICENSE.txt), [source notice](apps/web/static/instruments/NOTICE.md)
+and [per-instrument credits](apps/web/static/instruments/credits).
+Calibration uses aggregate measurements from the credited
+[CC0 sources](apps/web/static/instruments/CC0-1.0.txt). These programs
+contain model coefficients. Audio is generated locally at play time.
+Hardware sources linked from individual credits retain their own licences.
+
 ## Twin packs
 
 A twin pack is an instrument as the pages draw it: a model whose parts have names, and a data file

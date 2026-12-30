@@ -59,6 +59,14 @@ from the stored audio alone. It reads the whole recording and was built for a
 guitar alone, so a voice over the guitar is transcribed along with it.
 Design: [docs/architecture/guitar-intake.md](./docs/architecture/guitar-intake.md).
 
+### Synesthesia practice
+
+[Play and inspect a gesture](./docs/architecture/synesthesia.md) at
+`/practice/synesthesia`. Each of the 62 instruments uses a native, geometry-linked
+sound graph. See motion, the digital waveform and pitch colour, freeze a gesture
+and slow it down, or export a stereo WAV. The instrument links carry the selected
+position to Vibes Lab and Yantra4D. This practice view works with the stage off.
+
 ### Twin packs and the 3D stage (2026-12, off)
 
 The guitar demo can draw the neck in three dimensions from a twin pack: a model

@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { generateAuthUrl, generateCodeVerifier, generateRandomState, missingAuthConfig } from '$lib/server/auth.js';
+import { practiceSelection } from '$lib/server/practice-link.js';
 import type { PageServerLoad } from './$types';
 
 function loginLanguage(acceptLanguage: string | null): 'en' | 'es' {
@@ -45,13 +46,17 @@ export const load: PageServerLoad = async ({ cookies, request, setHeaders, url }
   const codeVerifier = generateCodeVerifier();
 
   // Store state + verifier in a short-lived httpOnly cookie
-  cookies.set('nuit_oauth_state', JSON.stringify({ state, codeVerifier }), {
-    path: '/',
-    httpOnly: true,
-    secure: true,
-    sameSite: 'lax',
-    maxAge: 600, // 10 minutes
-  });
+  cookies.set(
+    'nuit_oauth_state',
+    JSON.stringify({ state, codeVerifier, practice: practiceSelection(url.searchParams) }),
+    {
+      path: '/',
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      maxAge: 600, // 10 minutes
+    },
+  );
 
   const authorizeUrl = await generateAuthUrl(state, codeVerifier);
   return redirect(302, authorizeUrl);

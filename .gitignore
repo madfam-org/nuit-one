@@ -55,5 +55,8 @@ apps/web/test-results/
 # Local agent settings
 .claude/settings.local.json
 
+# Local Impeccable viewport and interaction captures
+apps/web/.impeccable/review/
+
 # Playwright MCP browser session
 .playwright-mcp/

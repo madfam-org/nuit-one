@@ -2,6 +2,8 @@ import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { refreshAccessToken, verifyToken } from '$lib/server/auth.js';
 
+import { loginFor } from '$lib/server/practice-link.js';
+
 const PUBLIC_PATH_PREFIXES = ['/auth/login', '/auth/callback', '/auth/logout'];
 
 const securityHeaders: Handle = async ({ event, resolve }) => {
@@ -76,7 +78,7 @@ const auth: Handle = async ({ event, resolve }) => {
     }
     return new Response(null, {
       status: 302,
-      headers: { Location: '/auth/login' },
+      headers: { Location: loginFor(event.url) },
     });
   }
 
@@ -125,7 +127,7 @@ const auth: Handle = async ({ event, resolve }) => {
     clearAuthCookies(event.cookies);
     return new Response(null, {
       status: 302,
-      headers: { Location: '/auth/login' },
+      headers: { Location: loginFor(event.url) },
     });
   }
 };

@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { exchangeCodeForTokens, verifyToken } from '$lib/server/auth.js';
+import { afterLogin } from '$lib/server/practice-link.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -25,8 +26,10 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
   let savedState: string;
   let codeVerifier: string;
+  let practice: unknown;
   try {
-    const parsed = JSON.parse(oauthStateCookie) as { state: string; codeVerifier: string };
+    const parsed = JSON.parse(oauthStateCookie) as { state: string; codeVerifier: string; practice?: unknown };
+    practice = parsed.practice;
     savedState = parsed.state;
     codeVerifier = parsed.codeVerifier;
   } catch {
@@ -70,5 +73,5 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
     });
   }
 
-  return redirect(302, '/dashboard');
+  return redirect(302, afterLogin(practice));
 };
