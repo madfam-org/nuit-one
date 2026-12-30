@@ -62,29 +62,53 @@ for comparison coverage and known limits.
 ## Rendering and capture
 
 The web app fetches its own catalogue and the selected compressed program,
-checks its byte count and SHA-256, then starts a local synthesis worker.
-The visible practice room initialises the shared audio context while the
-worker prepares the first voice. Only a playing gesture connects the
-output or asks a suspended context to resume. Browsers that require a
-gesture for construction can wait until that gesture. The worker prepares
-a full 4.8 s voice and sends the first 420 ms for the silent view. Exactly matching inputs, including velocity, contact
-and random seed, can consume this attack once. The page schedules the
-transferred block during the gesture without waiting on the worker.
-The worker checks the gesture and frame count, then continues from frame
-20,160 with the same resonator, noise and delay state. A different gesture
-starts a new voice. Audio runs at 48 kHz before device resampling.
-The worker prioritises attacks and then the voice with the least audio
-in reserve. The live path limits partials for interactive playback.
+checks its byte count and SHA-256 and starts up to six workers. The visible
+practice room can initialise the shared audio context. Only a playing
+gesture connects the output or asks a suspended context to resume. A browser
+that requires a gesture to initialise audio can wait until that gesture.
 
-At most 12 voices and 20 recent gestures are kept in memory. Changing
-instruments or leaving the page discards that history. A late block
-leaves a gap in its original time slot and the inspector reports the
-missed duration. The saved 24-bit stereo gesture includes those gaps and
-the release envelope. A separate worker can recompute the same input,
-seed and release with the full offline model at 48, 96 or 192 kHz. That
-export can differ from the live signal. The higher rate does not add
-evidence about the real instrument. Both exports contain a single
-gesture. There is no microphone input or recording download.
+Workers share up to six silent openings, including the selected position,
+open courses, pads or keys. They compute the first 750 ms of a 4.8 s
+gesture. Only the selection appears in the preview. A matching gesture
+schedules the prepared stereo samples immediately. The same worker checks
+the controls, seed and cursor, then continues from frame 36,000 with the
+same oscillator, filter and delay state. Each repeated strike gets a new
+deterministic seed. When enough audio is queued, a worker can prepare
+400 ms for a repeat. Every prediction is single use. A different touch,
+contact point or timbre starts a new render. Onsets stay in playing order
+when workers finish in a different order.
+
+The pinned player uses random input for texture, sustained phrasing and
+some impact sources. An unchanged gesture on unsustained wires with no
+phrase can reuse the previous modal solution. Every source must be a wire.
+The worker regenerates the noise seeds with the same `noiseBands` function
+as a fresh solve and creates a new renderer. A velocity, contact or other
+control change invalidates the solution.
+
+[The buffer](../../apps/web/src/lib/synesthesia/resonance.ts) holds at
+most 1.5 seconds of double-precision modal pressure per wire solution.
+Each strike adds the new, independently seeded filter response in the
+original summation order. The buffer ends before release and skips
+modulated signals. If pressure reaches the nonlinear limit, the worker
+recomputes that block and its successors with the original renderer.
+Tests compare both stereo channels across frame boundaries, the cache
+limit and a forced overload. Check these assumptions whenever updating
+the player.
+
+Live synthesis and offline rendering use the same model with up to
+2,048 partials. The colour view uses those exact levels. Inspect adds
+the spatial calculation at the same sample time. Live audio runs at
+48 kHz before device resampling. A dense chord or an unprepared gesture
+can take longer on a slow device. Loading another instrument discards
+the workers and up to 20 recent gestures. At most 12 voices can play at once.
+
+A late block leaves a gap in its original time slot and the inspector
+reports the missed duration. The saved 24-bit stereo gesture includes
+any gaps and the key release, before master volume and output limiting.
+A separate worker can recompute that input, seed and release at 48, 96
+or 192 kHz. This can recover late samples. Higher rates do not add
+evidence about the real instrument. Both exports contain one gesture.
+There is no microphone input or recording download.
 
 ## Refresh the source
 

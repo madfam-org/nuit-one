@@ -16,6 +16,8 @@ and [per-instrument credits](apps/web/static/instruments/credits).
 Calibration uses aggregate measurements from the credited
 [CC0 sources](apps/web/static/instruments/CC0-1.0.txt). These programs
 contain model coefficients. Audio is generated locally at play time.
+The [live string buffer](apps/web/src/lib/synesthesia/resonance.ts) adapts
+the MIT player's noise filter and uses the same licence.
 Hardware sources linked from individual credits retain their own licences.
 
 ## Twin packs

@@ -13,13 +13,13 @@ async function freeze(page: Page) {
   const ui = room(page);
   const button = ui.getByRole('button', { name: 'Freeze', exact: true });
   await expect(button).toBeVisible();
-  // Pass even the 420ms prepared attack boundary. A detached buffer used to make
+  // Pass even the 750ms prepared attack boundary. A detached buffer used to make
   // the second chunk appear at frame zero and abort the gesture.
-  await page.waitForTimeout(590);
+  await page.waitForTimeout(945);
   await button.click();
   await expect(ui.getByRole('alert')).toHaveCount(0);
   const track = ui.getByRole('slider', { name: 'Gesture position' });
-  expect(Number(await track.getAttribute('max'))).toBeGreaterThan(20160);
+  expect(Number(await track.getAttribute('max'))).toBeGreaterThan(36000);
   return track;
 }
 
@@ -149,11 +149,41 @@ test('a silent preview schedules its exact opening during the first matching ges
   const blocks = () => page.evaluate(() => Reflect.get(window, 'blocks') as number[][]);
   expect(await blocks()).toEqual([]);
   await ui.locator('[data-port="62"]').click();
-  expect((await blocks())[0]).toEqual([20160, 0, 1]);
+  expect((await blocks())[0]).toEqual([36000, 0, 1]);
   await expect.poll(async () => (await blocks()).length).toBeGreaterThan(1);
-  expect((await blocks())[1][0]).toBeLessThan(20160);
+  expect((await blocks())[1][0]).toBeLessThan(36000);
   await freeze(page);
   await expect(ui.getByRole('alert')).toHaveCount(0);
+});
+
+test('a chord preserves strike order, full-resolution stereo and each individual take', async ({ page }) => {
+  await visit(page);
+  const ui = room(page);
+  for (const key of ['1', '2', '3']) await page.keyboard.down(key);
+  await expect(ui.locator('[data-port="40"]')).toHaveClass(/chosen/);
+  const position = await freeze(page);
+  for (const key of ['1', '2', '3']) await page.keyboard.up(key);
+  const history = ui.getByLabel('Recent gestures');
+  await expect(history).toHaveValue('3');
+  await expect(history.locator('option')).toHaveCount(3);
+  await history.selectOption('2');
+  await ui.locator('summary').click();
+  await expect(ui.locator('dt').filter({ hasText: 'Graph port' }).locator('+dd')).toHaveText('20');
+  const download = async (element: ReturnType<typeof room>) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), element.click()]);
+    return readFile(await file.path());
+  };
+  const pcm = await download(ui.getByRole('button', { name: /Save gesture/ }));
+  expect(pcm.length).toEqual(44 + (Number(await position.getAttribute('max')) + 1) * 6);
+  await ui.getByLabel('Render sample rate').selectOption({ label: '48 kHz' });
+  await ui.getByRole('button', { name: 'Render at 24-bit' }).click();
+  const wav = ui.getByRole('link', { name: /Save WAV/ });
+  await expect(wav).toBeVisible({ timeout: 15000 });
+  const partials = Number((await wav.innerText()).match(/\d+/)?.[0]);
+  expect(partials).toBeGreaterThan(144);
+  expect(pcm.equals(await download(wav))).toBe(true);
+  await history.selectOption('1');
+  await expect.poll(() => new URL(page.url()).searchParams.get('port')).toBe('0');
 });
 
 test('freezing before the device advances cannot expose a future pressure wave as a take', async ({ page }) => {

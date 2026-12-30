@@ -60,6 +60,7 @@ export interface Network {
   systems: Element[];
   response: { ids?: string[]; gestures?: { name: string }[]; relation?: string };
   radiation: number[][];
+  structure?: unknown;
   properties: Numeric;
 }
 export interface Program {
@@ -69,6 +70,7 @@ export interface Program {
 export interface Wave {
   source: number;
   hz: number;
+  levels: Float64Array;
   delay: number;
   role: string;
   harmonic: number;
@@ -85,9 +87,22 @@ export interface Controls {
   velocity: number;
   release: number;
   sustain: boolean;
+  end: number;
+  tremolo: number;
+  rotor: number;
+  phrase: unknown;
   seed: number;
+  limit: number;
   expression: number;
   calibration: number;
+}
+export interface Band {
+  normal: number;
+  b: number;
+  c: number;
+  levels: Float64Array;
+  seed: number;
+  index: number;
 }
 export interface Voice {
   net: Network;
@@ -102,7 +117,9 @@ export interface Voice {
   waves: Wave[];
   available: number;
   fit?: unknown;
-  texture: unknown[];
+  times: number[];
+  frequencies: number[];
+  texture: Band[];
 }
 export type Projection = Omit<Voice, 'net' | 'system' | 'port' | 'fit' | 'texture'>;
 export interface Span {
@@ -165,16 +182,37 @@ export interface Reader {
   read(n: number): Channels;
   readonly remaining: number;
 }
+export interface Filter {
+  band: Band;
+  pl: number;
+  pr: number;
+  r: number;
+  u: number;
+  v: number;
+  x: number;
+  y: number;
+}
+export interface NativeReader extends Reader {
+  voice: Voice;
+  generated: number;
+  interval: number;
+  left: Float64Array;
+  right: Float64Array;
+  noise: Filter[];
+  block(): void;
+}
 export type Block = Float32Array<ArrayBuffer>;
 export type Channels = [Block, Block];
 export type Settings = Record<string, number | string | boolean>;
 export interface Player {
   prepare(program: Program, port: number, settings: Settings): Voice;
+  noiseBands(frequencies: number[], rate: number, limit: number, count: number, seed: number): Band[];
   observer(v: Voice): (seconds: number) => Field;
   pitchColour(hz: number, origin?: number): Pitch;
   radial(view: Span, x: number, angle: number): number;
   trace(samples: Float32Array, centre: number, width: number, pixels: number): Trace;
-  Renderer: new (voice: Voice) => Reader;
+  Renderer: new (voice: Voice) => NativeReader;
+  safety(level: number): number;
   render(voice: Voice): Channels;
   wav(channels: Channels, rate: number): Uint8Array<ArrayBuffer>;
   phase(w: Wave, t: number, c: Controls): number;
@@ -182,17 +220,26 @@ export interface Player {
 }
 export interface RequestNote {
   id: number;
+  slot: number;
+  next: Settings;
+  busy: boolean;
   port: number;
   settings: Settings;
   /** A matching preview is already scheduled on the audio context. */
   primedFrames?: number;
 }
 export type AudioRequest =
-  | { type: 'load'; program: Program; root: string; preview: { port: number; settings: Settings } }
+  | {
+      type: 'load';
+      program: Program;
+      root: string;
+      preview: Pick<RequestNote, 'port' | 'settings'>;
+      more: Pick<RequestNote, 'port' | 'settings'>[];
+    }
   | ({ type: 'play' } & RequestNote)
   | { type: 'cancel'; id: number }
   | { type: 'stop' };
 export type AudioResult =
-  | { type: 'ready'; header: Projection; channels: Channels }
+  | { type: 'ready'; slot: number; after: number; header: Projection; channels: Channels }
   | { type: 'fault'; message: string; id: number }
   | { type: 'chunk'; id: number; start: number; channels: Channels; header?: Projection };

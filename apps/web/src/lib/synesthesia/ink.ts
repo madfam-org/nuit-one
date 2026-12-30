@@ -87,7 +87,7 @@ export function colourField(
     return { hz, hue: frame.colours[j].hue, energy: energy * fades * fades };
   });
   for (const c of companions) {
-    const f = c.take.at(c.time);
+    const f = c.take.at(c.time, false);
     const loud = partials(f, 1)[0];
     if (!loud) continue;
     effort = Math.hypot(effort, f.energy * gain(c.take, f.frame));

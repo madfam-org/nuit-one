@@ -39,7 +39,7 @@
   $effect(()=>{
     if(!width||!height)return;
     const t=clamp(frame,0,Math.max(0,sample.filled-1))/sample.voice.c.rate;
-    const f=sample.at(t);
+    const f=sample.at(t,inspect);
     if(last!==sample.id){last=sample.id;selected=null;}
     field=f;
     if(inspect){

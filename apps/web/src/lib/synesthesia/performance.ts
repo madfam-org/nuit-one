@@ -1,9 +1,10 @@
 import { getAudioContext } from '../audio/audio-context.js';
-import { type Gesture, liveSettings, RATE, sameGesture } from './attack.js';
+import { type Gesture, RATE } from './attack.js';
 import { append, finish, limit, release, type Take, take } from './capture.js';
-import type { AudioRequest, AudioResult, Channels, Player, Program, Settings, Voice } from './contract.js';
+import type { AudioResult, Channels, Player, Program, Settings, Voice } from './contract.js';
 import { chokeGroup } from './keys.js';
 import { playerPath } from './load.js';
+import { openings, SynthesisPool } from './pool.js';
 import SynthesisWorker from './synth.worker.ts?worker&inline';
 
 interface Part {
@@ -13,6 +14,7 @@ interface Part {
   launched: number;
   group: string;
   gate: number;
+  choked?: boolean;
   sample?: Take;
   output?: GainNode;
   nodes: Set<AudioBufferSourceNode>;
@@ -29,12 +31,11 @@ interface Listener {
 
 const HISTORY = 20;
 
-/** One worker per loaded instrument. The audio context lasts across routes. */
+/** Each instrument owns a bounded pool. The audio context lasts across routes. */
 export class Performance {
   readonly history: Take[] = [];
   private jobs = new Map<number, Part>();
-  private synth: Worker;
-  private readonly first: Gesture;
+  private synth: SynthesisPool;
   private primed?: { block: Extract<AudioResult, { type: 'ready' }>; sample: Take };
   private audio?: AudioContext;
   private output?: GainNode;
@@ -55,18 +56,15 @@ export class Performance {
   ) {
     // The bundled worker inherits the page's cross-origin isolation policy.
     // Static worker files on adapter-node do not pass through the header hook.
-    this.synth = new SynthesisWorker();
-    this.synth.onmessage = ({ data }: MessageEvent<AudioResult>) => this.result(data);
-    this.synth.onerror = () => {
-      if (!this.stopped) this.listener.error('worker');
-    };
-    this.first = { port: preview.port, settings: liveSettings(preview.settings, 1) };
-    this.send({
-      type: 'load',
+    this.synth = new SynthesisPool(
       program,
-      root: playerPath(),
-      preview: this.first,
-    });
+      playerPath(),
+      preview,
+      openings(program.instrument, preview.port, window.innerWidth),
+      () => new SynthesisWorker(),
+      (event) => this.result(event),
+      navigator.hardwareConcurrency,
+    );
     // While the worker prepares its preview, allow a visible practice room
     // to initialise Web Audio. No output, resume or playback until a gesture.
     if (document.visibilityState === 'visible') {
@@ -76,9 +74,6 @@ export class Performance {
         // A browser can require a gesture even for construction. open() retries.
       }
     }
-  }
-  private send(message: AudioRequest) {
-    if (!this.stopped) this.synth.postMessage(message);
   }
   setVolume(value: number) {
     this.volume = value;
@@ -131,7 +126,7 @@ export class Performance {
     for (const job of this.jobs.values()) {
       if (job.group === group || job.key === key) {
         if (!job.sample) {
-          job.gate = 0.072;
+          job.choked = true;
           continue;
         }
         this.end(job, 0.043);
@@ -155,16 +150,7 @@ export class Performance {
       settings,
     };
     this.jobs.set(id, task);
-    const note = { port, settings: liveSettings(settings, id) };
-    const first = this.primed && sameGesture(this.first, note) ? this.primed : undefined;
-    this.primed = undefined;
-    // Schedule the exact first block in this gesture. Only the continuation
-    // crosses the worker boundary, starting at the next unwritten frame.
-    this.send({ type: 'play', id, ...note, primedFrames: first?.sample.filled });
-    if (first) {
-      const { header, channels } = first.block;
-      this.result({ type: 'chunk', id, start: 0, header, channels }, first.sample);
-    }
+    this.synth.play(id, port, settings);
   }
 
   lift(key: string) {
@@ -191,11 +177,11 @@ export class Performance {
     release(s, (at - s.start) * RATE, seconds);
     const tau = s.fall / (RATE * Math.log(1000));
     job.output.gain.setTargetAtTime(0, at, tau);
-    if (s.filled >= s.released + 1.8 * s.fall) this.send({ type: 'cancel', id: job.id });
+    if (s.filled >= s.released + 1.8 * s.fall) this.synth.cancel(job.id);
   }
 
   private remove(job: Part, trim = false) {
-    this.send({ type: 'cancel', id: job.id });
+    this.synth.cancel(job.id);
     this.jobs.delete(job.id);
     if (trim && job.sample) finish(job.sample, this.now);
     const t = this.audio?.currentTime ?? 0;
@@ -207,7 +193,7 @@ export class Performance {
     if (!job.nodes.size) job.output?.disconnect();
   }
 
-  private result(result: AudioResult, prepared?: Take) {
+  private result(result: AudioResult) {
     if (this.stopped) return;
     if (result.type === 'ready') {
       const { header, channels } = result;
@@ -235,6 +221,8 @@ export class Performance {
       ctx = this.audio;
     if (!job || !ctx || !this.output) return;
     const { channels, start, header } = result;
+    const prepared = this.primed?.block.channels === channels ? this.primed.sample : undefined;
+    if (header && this.primed?.sample.port === job.port) this.primed = undefined;
     try {
       if (header) {
         const net = this.program.instrument;
@@ -256,7 +244,8 @@ export class Performance {
       const node = this.source(ctx, channels, RATE);
       if (header) {
         s.start = ctx.currentTime + 0.012;
-        if (job.gate && s.voice.c.sustain) this.end(job, s.voice.c.release, job.gate);
+        if (job.choked) this.end(job, 0.043);
+        else if (job.gate && s.voice.c.sustain) this.end(job, s.voice.c.release, job.gate);
       }
       const due = s.start + start / RATE;
       const missed = Math.ceil(Math.max(0, ctx.currentTime + 0.002 - due) * RATE);
@@ -278,7 +267,7 @@ export class Performance {
       }
       if (!prepared) append(s, start, channels, missed);
       if (s.filled >= s.released + s.fall * 1.8) {
-        this.send({ type: 'cancel', id: job.id });
+        this.synth.cancel(job.id);
         if (!job.nodes.size) this.remove(job);
       }
       if (header) this.listener.onset(s);
@@ -300,9 +289,9 @@ export class Performance {
 
   freeze() {
     this.primed = undefined;
+    this.synth.stop();
     this.stopReplay();
     for (const job of this.jobs.values()) this.remove(job, true);
-    this.send({ type: 'stop' });
   }
 
   replay(s: Take, frame = 0, speed = 1) {
@@ -334,7 +323,7 @@ export class Performance {
   }
   close() {
     this.freeze();
-    this.synth.terminate();
+    this.synth.close();
     this.stopped = true;
     this.output?.disconnect();
     this.bus?.disconnect();

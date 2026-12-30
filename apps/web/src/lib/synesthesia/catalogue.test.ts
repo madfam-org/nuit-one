@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { Attacks, liveSettings, RATE, sameGesture } from './attack.js';
+import { take } from './capture.js';
 import { sampleDisc } from './circle.js';
-import type { Catalogue, Program, Span } from './contract.js';
+import type { Catalogue, Program, Settings, Span } from './contract.js';
 import { defaults, settings } from './gesture.js';
 import { chokeGroup, familyName, grid, initial, note, pageFor } from './keys.js';
 import { getPlayer } from './load.js';
+import { wireRenderer } from './resonance.js';
 
 const dir = new URL('../../../static/instruments/', import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, dir));
@@ -47,7 +49,7 @@ describe('released programs', () => {
   it('observes the same note as the streamed attack and an independent full render', async () => {
     const api = await getPlayer(new URL('player/', dir).href);
     const net = guitar.instrument;
-    const args = { ...settings(defaults(net)), live: true, rate: 48000, seconds: 0.32 };
+    const args = { ...liveSettings(settings(defaults(net)), 1), seconds: 0.32 };
     const voice = api.prepare(guitar, 0, args);
     expect(note(api.pitchColour(voice.f0).note)).toBe('E4');
     const reader = new api.Renderer(voice);
@@ -58,6 +60,14 @@ describe('released programs', () => {
     expect([...a[1], ...b[1]]).toEqual([...all[1]]);
     const observe = api.observer(voice);
     const first = observe(0.021);
+    const captured = take(1, voice, api);
+    const bands = captured.at(0.021, false);
+    expect(bands.span).toEqual([]);
+    expect(bands.board).toBeNull();
+    expect(bands.levels).toEqual(first.levels);
+    expect(bands.energy).toBe(first.energy);
+    expect(bands.colours).toEqual(first.colours);
+    expect(captured.at(0.021).board?.points).toEqual(first.board?.points);
     expect(first.frame).toEqual(1008);
     expect(first.span[0].kind).toBe('wire');
     const pts = first.board?.points.slice();
@@ -76,13 +86,16 @@ describe('released programs', () => {
     const note = { ...gesture, settings: Object.fromEntries(Object.entries(args).reverse()) };
     expect(sameGesture(note, gesture)).toBe(true);
     const part = pool.continue(note, shown.channels[0].length);
-    expect(part.cursor).toBe(0.42 * RATE);
+    expect(part.cursor).toBe(0.75 * RATE);
     expect(part.rate).toBe(RATE);
-    expect(shown.channels[0]).toHaveLength(0.42 * RATE);
+    expect(shown.channels[0]).toHaveLength(0.75 * RATE);
     expect(shown.header.c.frames).toBe(4.8 * RATE);
     const sent = shown.channels;
     const tail = part.source.read(part.source.remaining);
-    const full = api.render(api.prepare(guitar, 0, args));
+    const independent = api.prepare(guitar, 0, { ...args, live: false });
+    expect(shown.header.waves.length).toBeGreaterThan(144);
+    expect(shown.header.waves.length).toEqual(independent.waves.length);
+    const full = api.render(independent);
     for (const side of [0, 1]) {
       const n = sent[side].length;
       const pcm = (a: Float32Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
@@ -91,6 +104,84 @@ describe('released programs', () => {
     }
     expect(() => pool.continue(gesture, part.cursor)).toThrow('Stale instrument preview');
   });
+
+  it('uses the exact pending repeat when a gesture crosses its message in flight', async () => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    const pool = new Attacks(api, guitar);
+    const next = { port: 0, settings: liveSettings(settings(defaults(guitar.instrument)), 121) };
+    const predicted = pool.preview(next, true);
+    const inFlight = structuredClone(predicted);
+    const strike = pool.strike(next, true);
+    expect(strike.channels).toBe(predicted.channels);
+    expect(strike.channels[0]).toEqual(inFlight.channels[0]);
+    expect(strike.source.remaining + inFlight.channels[0].length).toBe(inFlight.header.c.frames);
+    expect(() => pool.continue(next, inFlight.channels[0].length)).toThrow();
+  });
+
+  it.each([
+    'classical-guitar',
+    'piano',
+    'qanun',
+    'violin',
+    'tambourine',
+  ])('a new excitation on %s matches a fresh solve through the next buffer', async (slug) => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    const model = program(slug);
+    const port = initial(model.instrument);
+    const attacks = new Attacks(api, model);
+    const knobs = settings(defaults(model.instrument), 0.63);
+    const played = attacks.strike({ port, settings: liveSettings(knobs, 1) });
+    const next = { port, settings: liveSettings(knobs, 1 + model.instrument.ports.length) };
+    const opening = attacks.preview(next, true);
+    expect(played.header.c.seed).not.toBe(opening.header.c.seed);
+    const wire = ['classical-guitar', 'piano', 'qanun'].includes(slug);
+    expect(played.header.waves === opening.header.waves).toBe(wire);
+    const actual = attacks.continue(next, opening.channels[0].length);
+    const reference = new api.Renderer(api.prepare(model, port, { ...next.settings, live: false }));
+    for (const block of [opening.channels, actual.source.read(2125)]) {
+      const expected = reference.read(block[0].length);
+      for (const side of [0, 1])
+        expect(Buffer.from(block[side].buffer).equals(Buffer.from(expected[side].buffer))).toBe(true);
+    }
+    const changed = attacks.strike({ port, settings: { ...next.settings, velocity: 0.23 } });
+    expect(changed.header.waves === opening.header.waves).toBe(false);
+    expect(changed.header.c.velocity).toBe(0.23);
+  }, 15000);
+
+  it('keeps the shared pressure exact across saturation, short gates and cache boundaries', async () => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    const Live = wireRenderer(api);
+    const controls: Settings[] = [
+      { gain: 2, brightness: 1, velocity: 1 },
+      { gate: 0.036 },
+      { rotorHz: 3 },
+      { tremolo: 0.45 },
+      {},
+    ];
+    for (const control of controls) {
+      const voice = api.prepare(guitar, 100, {
+        ...liveSettings(settings(defaults(guitar.instrument)), 81),
+        seconds: 1.61,
+        ...control,
+      });
+      // A deliberately oversized modal impulse exercises the limiter path.
+      if (control.gain)
+        for (const wave of voice.waves) for (const [i, x] of wave.levels.entries()) wave.levels[i] = x * 128;
+      const a = new Live(voice);
+      const b = new Live(voice);
+      const ref = api.render(voice);
+      const start = a.read(17777);
+      const entire = b.read(b.remaining);
+      const end = a.read(a.remaining);
+      for (const side of [0, 1]) {
+        const join = Buffer.concat([Buffer.from(start[side].buffer), Buffer.from(end[side].buffer)]);
+        const expected = Buffer.from(ref[side].buffer);
+        expect(join.equals(expected)).toBe(true);
+        expect(Buffer.from(entire[side].buffer).equals(expected)).toBe(true);
+      }
+      if (control.gain) expect(ref[0].some((x) => Math.abs(x) > 0.78)).toBe(true);
+    }
+  }, 30000);
 
   const args = liveSettings(settings(defaults(guitar.instrument)), 1);
   const first = { port: 0, settings: args };

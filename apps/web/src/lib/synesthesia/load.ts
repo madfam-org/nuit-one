@@ -71,7 +71,7 @@ export function playerPath() {
 
 export async function getPlayer(root = playerPath()): Promise<Player> {
   const modules = await Promise.all(
-    ['audio', 'motion', 'perform', 'phrasing'].map((name) => import(/* @vite-ignore */ `${root + name}.mjs`)),
+    ['audio', 'motion', 'perform', 'phrasing', 'noise'].map((name) => import(/* @vite-ignore */ `${root + name}.mjs`)),
   );
   return Object.assign({}, ...modules) as Player;
 }

@@ -5,7 +5,7 @@ export interface Take {
   id: number;
   port: number;
   voice: Voice;
-  at: (seconds: number) => Field;
+  at: (seconds: number, spatial?: boolean) => Field;
   channels: Channels;
   mid: Float32Array;
   filled: number;
@@ -21,11 +21,21 @@ export interface Take {
 
 export function take(id: number, voice: Voice, api: Player, preview = false): Take {
   const n = voice.c.frames;
+  let read: Take['at'] | undefined, spectrum: Take['at'] | undefined;
   return {
     id,
     voice,
     port: voice.index,
-    at: api.observer(voice),
+    at(seconds, spatial = true) {
+      // Colour needs the full spectrum but no displacements. Leave the
+      // per-point spatial projection to Inspect, using the same waves.
+      if (!spatial) {
+        spectrum ??= api.observer({ ...voice, ids: [], net: { ...voice.net, structure: undefined } });
+        return spectrum(seconds);
+      }
+      read ??= api.observer(voice);
+      return read(seconds);
+    },
     channels: [new Float32Array(n), new Float32Array(n)],
     mid: new Float32Array(n),
     start: 0,
