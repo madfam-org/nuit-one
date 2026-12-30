@@ -1,6 +1,6 @@
 # Twin packs
 
-> Last updated: 2026-12-20
+> Last updated: 2026-12-30
 
 A twin pack is an instrument as the pages draw it: a small 3D model whose parts have names, and a data
 file that says where every string and fret is, in millimetres. It is built from the same cartridges of
@@ -26,13 +26,17 @@ at `/twins/<slug>/<preset>/`. Each folder holds:
 
 | Pack | What it is |
 |---|---|
+| [`classical-guitar/classical-650`](../../apps/web/static/twins/classical-guitar/classical-650/NOTICE.md) | Strung neck and body including both plates, rim, braces, bridge and saddle. Used by the [studio](./guitar-acoustics.md) |
 | `fretted-neck-assembly/classical-650` | The neck of a guitar of classical size, strung: 650 mm scale, six strings, 19 frets |
 
 A pack is derived from cartridges under CERN-OHL-W-2.0 and is carried here under that licence, not under
 this repository's AGPL: see [NOTICES.md](../../NOTICES.md).
 
-Every pack here is `unmeasured`: a drawing at true size. No unit has been built, and nothing is claimed
-about how the instrument sounds or plays.
+Both packs have status `unmeasured`. The dimensions describe the design.
+The calculated responses still need comparison with a physical specimen.
+The 62 [Synesthesia](./synesthesia.md) instruments use a separate program
+catalogue under `apps/web/static/instruments/`. Their geometry packs are
+available from the instrument links in Yantra4D.
 
 ## The check
 
@@ -67,6 +71,28 @@ arrives with the provenance.
 
 A pack is never edited. To change one, build it again from a commit on the commons' `main` and commit
 all of its files together. Building needs the keystone's geometry extra, which brings a CAD kernel.
+
+For the **complete guitar**, use the [source and builder revisions](../../apps/web/static/twins/classical-guitar/classical-650/NOTICE.md)
+recorded with that pack. Run from the Nuit One root in a clean checkout with the
+matching `y4d-spec` executable available and the solid commons checked out
+beside it. Use the [acoustic checks](./guitar-acoustics.md#reproduce-the-checks)
+when updating the derived projection.
+
+```bash
+nuit=$PWD
+solid=../solid-hyperobjects
+test "$(git -C "$solid" rev-parse HEAD)" = 41bc390553eb1f33883d9ecff5ab15ac0e64b12d || exit 1
+out=$(mktemp -d)
+(cd "$solid" && y4d-spec twin build assemblies/classical-guitar/assembly.json --commons . \
+  --preset "$nuit/apps/web/static/twins/classical-guitar/classical-650/classical-650.preset.json" \
+  --tolerance 0.05 --angular-tolerance 0.16 --out "$out")
+```
+
+The two tolerances are recorded in `PROVENANCE.json` in millimetres and
+radians. Omitting them changes the mesh and its digest. Before replacing a
+pack, compare both output hashes and the tool versions to the stored record.
+
+For the **neck alone**, use its earlier source and builder.
 
 ```bash
 git clone https://github.com/madfam-org/solid-hyperobjects && cd solid-hyperobjects
