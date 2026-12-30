@@ -2,7 +2,7 @@
 
 Nuit One can perform an original score or a new take on the same six strings that the stage draws. A take contains gestures. The player calculates the sound again on every performance. Neither playback nor WAV export opens a recording, needs a microphone or calls a service.
 
-The `classical-guitar/classical-650` [twin pack](twin-packs.md) covers the body, bridge, bracing and strung neck. This is a local candidate. Check that its source revision is on the public commons' main branch before publication. Its status is **unmeasured**. The surfaces and contacts come from the drawing. Material properties, constraints, string construction and playing forces are assumptions. No instrument built from this drawing was available for identification.
+The `classical-guitar/classical-650` [twin pack](twin-packs.md) covers the body, bridge, bracing and strung neck. The [source assembly](https://github.com/madfam-org/solid-hyperobjects/tree/41bc390553eb1f33883d9ecff5ab15ac0e64b12d/assemblies/classical-guitar) has merged. Its [provenance](../../apps/web/static/twins/classical-guitar/classical-650/PROVENANCE.json) pins the parts, tools and outputs. The [demo switch](twin-stage.md#the-switch) remains off in production. Its status is **unmeasured**. The surfaces and contacts come from the drawing. Material properties, constraints, string construction and playing forces are assumptions. No instrument built from this drawing was available for identification.
 
 ## Play
 

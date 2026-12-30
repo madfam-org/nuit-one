@@ -1,10 +1,11 @@
 # The 3D stage
 
-> Last updated: 2026-12-20
+> Last updated: 2026-12-30
 
-The stage draws an instrument's twin pack in three dimensions and shows, on the song's own clock, the
-target that sounds now and the one that is next. Today it draws one thing: the fretted neck, on the
-guitar demo, behind a switch that is off.
+The [guitar studio](./guitar-acoustics.md) uses one classical-guitar
+[twin pack](./twin-packs.md) for the playable neck and the complete body.
+The score view marks the current and upcoming targets on the performance clock.
+[Synesthesia](./synesthesia.md) has its own route and runs independently of this switch.
 
 ## The switch
 
@@ -16,22 +17,27 @@ three.js nor the pack. Locally:
 TWIN_STAGE_ENABLED=true pnpm --filter @nuit-one/web dev
 ```
 
-and open `/practice/guitar/demo`. With the switch on, the page offers two views, «3D neck» and «Flat».
-The page must be served over HTTPS or from `localhost`: the pack's model is checked against its sha256
-with the browser's own digest, which exists only there.
+Open `/practice/guitar/demo` on localhost or HTTPS. The browser uses a secure
+context to check the model digest. For a standalone review without a server,
+follow the [local export steps](./guitar-acoustics.md#play).
 
-Even with the switch on, the flat fretboard is shown instead when:
+- **Play guitar** opens first. The fretboard controls the strings.
+- **Instrument** shows the whole guitar. Compare a tap on the top, bridge or back.
+- **Inside** opens the underside of the soundboard. Select **Bracing**, **Back**
+  or **Modes** to explore the structure and the modeled plate motion.
+- **Follow score** offers **3D neck** and **Flat** where 3D is supported.
 
-- the person's system asks for reduced motion;
-- the browser gives no WebGL 2 context;
-- the pack does not load, its model is not the one its data file names, or the browser takes the
-  drawing context away.
+If the studio cannot load, the page offers the basic demo and a retry.
+With reduced motion, missing WebGL 2 or a failed scene, the body uses a
+projected drawing and the score uses the flat view. The plate animation
+starts paused and respects reduced motion.
 
 ## What is drawn, and from what
 
-Everything with a shape comes out of the twin pack (see [twin-packs.md](./twin-packs.md)), which is built
-from cartridges of the hyperobjects commons. Nothing is modelled in this repository, and there is no
-scenery: no prop exists in the commons to draw, so the neck stands on the page's plain background.
+The pack contains the rim, soundboard, back, bridge, saddle and braces as well
+as the strung neck. The projected body drawing and the mode map use data
+derived from the assembly. The map illustrates a calculation. No sensor
+measurements are available. The following details describe the score view.
 
 | Drawn | From |
 |---|---|
@@ -80,6 +86,7 @@ or the size of the picture changed.
 |---|---|
 | `packages/stage` (`@nuit-one/stage`) | No dependency on Svelte or on three.js: reading a pack, placing events on it, the frame at a time, the camera, and whether the stage can be drawn at all |
 | `packages/stage` (`@nuit-one/stage/three`) | The scene, with three.js. A host gives it a time and draws it |
+| `apps/web/src/lib/components/guitar/` | `GuitarStudio` selects the view. `GuitarBody` hosts the model, drawing and mode map. `GuitarScore` selects the 3D or flat score |
 | `apps/web/src/lib/components/stage/` | The page's wrapper, with Threlte. Loaded only when the stage is shown |
 | `apps/web/src/lib/guitar/stage-events.ts` | From a `nuit.guitar-performance/1` document to the stage's events |
 

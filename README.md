@@ -73,14 +73,16 @@ view works with the stage off.
 
 ### Twin packs and the 3D stage (2026-12, off)
 
-The guitar demo can draw the neck in three dimensions from a twin pack: a model
-and a data file built from cartridges of the hyperobjects commons, committed
-under `apps/web/static/twins/` with their provenance and licence
-([NOTICES.md](./NOTICES.md)). Nothing three-dimensional is modelled in this
-repository. The stage is behind `TWIN_STAGE_ENABLED`, which is off unless it is
-exactly `true`; production does not set it. Design:
-[docs/architecture/twin-packs.md](./docs/architecture/twin-packs.md) and
-[docs/architecture/twin-stage.md](./docs/architecture/twin-stage.md).
+The [guitar studio](./docs/architecture/guitar-acoustics.md) opens on a
+playable fretboard. **Instrument** shows the whole classical guitar.
+**Inside** reveals the bracing, and **Follow score** shows upcoming notes.
+The [stage](./docs/architecture/twin-stage.md) stays off in production.
+Only the exact value `true` for `TWIN_STAGE_ENABLED` enables the studio on
+the demo route. The guide includes a standalone preview for local review.
+
+Both the neck and the complete guitar have [twin packs](./docs/architecture/twin-packs.md)
+under `apps/web/static/twins/`. Each carries its geometry source, licence
+and [provenance](./NOTICES.md). Both designs are unmeasured.
 
 ### CI
 
