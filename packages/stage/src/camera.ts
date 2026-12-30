@@ -90,3 +90,35 @@ export function frameNeck(span: NeckSpan, options: FramingOptions): Framing {
     far: distance * 6,
   };
 }
+
+export type StageView = 'neck' | 'guitar' | 'braces' | 'back';
+
+/** Frame the eight corners of the actual visible members, in the millimetre
+ * frame. The underside is a rotation around the neck axis, not a mirror. */
+export function frameAssembly(low: Vec3, high: Vec3, aspect: number, tilt: number, underside: boolean): Framing {
+  const angle = Math.min(78, Math.max(2, Number.isFinite(tilt) ? tilt : 24)) * RADIANS;
+  const s = Math.sin(angle),
+    c = Math.cos(angle) * (underside ? -1 : 1);
+  const fovDegrees = 20;
+  const tangent = Math.tan((fovDegrees * RADIANS) / 2);
+  const target: Vec3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2];
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  let distance = 1;
+  for (const y of [low[1] - target[1], high[1] - target[1]]) {
+    for (const z of [low[2] - target[2], high[2] - target[2]]) {
+      const toward = z * c - y * s;
+      const up = y * c + z * s;
+      const fit = Math.max(((high[0] - low[0]) * 0.5) / ratio, Math.abs(up));
+      distance = Math.max(distance, toward + fit / (0.935 * tangent));
+    }
+  }
+  // Keep depth precision on mobile GPUs: a brace is only a few mm behind the top.
+  const depth = (high[1] - low[1]) * 0.5 * s + (high[2] - low[2]) * 0.5 * Math.abs(c) + 8;
+  return {
+    target,
+    position: [target[0], target[1] - s * distance, target[2] + c * distance],
+    fovDegrees,
+    near: Math.max(1, distance - depth),
+    far: distance + depth,
+  };
+}

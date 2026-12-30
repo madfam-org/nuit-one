@@ -15,6 +15,7 @@ names what it was built from. How they are built and checked is in
 
 | Pack | Built from | At commit | Licence |
 | --- | --- | --- | --- |
+| `apps/web/static/twins/classical-guitar/classical-650` | [Classical guitar](apps/web/static/twins/classical-guitar/classical-650/NOTICE.md) and its nine cartridges from [solid-hyperobjects](https://github.com/madfam-org/solid-hyperobjects), by Innovaciones MADFAM | `41bc390553eb1f33883d9ecff5ab15ac0e64b12d` | CERN-OHL-W-2.0 |
 | `apps/web/static/twins/fretted-neck-assembly/classical-650` | The assembly `fretted-neck-assembly` of [solid-hyperobjects](https://github.com/madfam-org/solid-hyperobjects), with its cartridges `fretted-neck` 1.0.0, `fingerboard` 1.0.0 and `string-nut` 1.0.0, by Innovaciones MADFAM | `38ecea17d26bbb5804e3f6acf0470b8edab7d16b` | CERN-OHL-W-2.0 |
 
 - **Licence.** The cartridges and the assembly are licensed under the CERN Open Hardware Licence
@@ -32,3 +33,29 @@ names what it was built from. How they are built and checked is in
   hyperobjects-spec (Apache-2.0) builds from cited dimensions.
 - **Status.** Every pack here is `unmeasured`: no unit of the instrument has been built and measured,
   and nothing is claimed about how it sounds or plays.
+
+## Guitar acoustics
+
+The [classical guitar binding](apps/web/src/lib/guitar/acoustics/inputs.json)
+and its [physical model](docs/architecture/guitar-acoustics.md) use the following sources.
+
+- The projected dimensions, string gauges, cross-section calculations and
+  attachment locations derive from the **classical-650** sources above, under
+  CERN-OHL-W-2.0. See the [source and change notice](apps/web/static/twins/classical-guitar/classical-650/NOTICE.md).
+  The projection leaves the twin pack untouched.
+- The finger and bridge pluck parameters are projections of the two
+  [original sound graphs](https://github.com/madfam-org/sound-hyperobjects/tree/15957ea47402ed96f815e6eb84549ed273a3b9de).
+  Copyright © 2026 Innovaciones MADFAM S.A.S. de C.V. The complete MIT
+  notice is the `notice` field of the binding. The offline player includes it.
+- The fitted coefficients in [body.ts](apps/web/src/lib/guitar/acoustics/body.ts)
+  use [Robert Mores’ 2021 archive of bridge mobility measurements](https://doi.org/10.5281/zenodo.4604577),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We converted
+  hammer, accelerometer and microphone data to band levels, combined three
+  reference guitars and fit effective masses and radiation gains. The
+  archive contains other instruments used for comparison. No measured
+  waveform is distributed with the model. The fit and assumptions are ours.
+
+The [A minor demo](apps/web/src/lib/data/guitar-demo-performance.json)
+and [Dos luces](apps/web/src/lib/data/guitar-dos-luces.json) are original
+synthetic Nuit One scores under AGPL-3.0-only. The portable player includes
+the project licence and notices for the JavaScript it ships.

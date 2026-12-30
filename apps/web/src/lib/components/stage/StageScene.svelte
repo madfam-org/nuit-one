@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { StageFrame } from '@nuit-one/stage';
-  import type { Stage } from '@nuit-one/stage/three';
+  import type { Stage, StageView } from '@nuit-one/stage/three';
   import { T, useTask, useThrelte } from '@threlte/core';
 
   interface Props {
     stage: Stage;
+    view:StageView;
+    tilt:number;
     /** The song's time now, in seconds. */
     clock: (stamp: number) => number;
     /** Called when the picture changed. */
@@ -15,12 +17,13 @@
     shown?: boolean;
   }
 
-  const { stage, clock, onframe, onlost, shown = true }: Props = $props();
+  const { stage, view, tilt, clock, onframe, onlost, shown = true }: Props = $props();
   const { invalidate, size, canvas, renderer } = useThrelte();
 
   $effect(() => {
     const { width, height } = $size;
     if (width > 0 && height > 0) {
+      stage.setView(view,tilt);
       stage.setAspect(width / height);
       invalidate();
     }

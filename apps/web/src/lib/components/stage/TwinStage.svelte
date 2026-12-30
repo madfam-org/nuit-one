@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { describePlacement, loadTwinPack, type StageEvent, type StageFrame, type TwinData } from '@nuit-one/stage';
-  import { Stage, type StagePalette } from '@nuit-one/stage/three';
+  import { describePlacement, loadTwinPack, type PackLoaderOptions, type StageEvent, type StageFrame, type TwinData } from '@nuit-one/stage';
+  import { Stage, type StagePalette, type StageView } from '@nuit-one/stage/three';
   import { colors } from '@nuit-one/ui';
   import { Canvas } from '@threlte/core';
   import { onMount } from 'svelte';
@@ -11,6 +11,8 @@
   interface Props {
     /** The address of the twin pack's data file, on this origin. */
     twinUrl: string;
+    /** An offline player can resolve pack files from memory. Keep the normal digest check. */
+    loader?: PackLoaderOptions;
     /** The address of the pack's provenance file, linked under the picture. */
     provenanceUrl: string;
     /** What is played, in the event shape of `nuit.performance/1`. */
@@ -23,11 +25,13 @@
     speed?: number;
     /** False while the page shows another view and keeps this one for later. */
     shown?: boolean;
+    view?: StageView;
+    tilt?: number;
     /** Called when the stage cannot be drawn, so that the page shows the flat highway. */
     onfail: (why: string) => void;
   }
 
-  const { twinUrl, provenanceUrl, events, currentTime, playing, speed = 1, shown = true, onfail }: Props = $props();
+  const { twinUrl, loader, provenanceUrl, events, currentTime, playing, speed = 1, shown = true, view = "neck", tilt = 24, onfail }: Props = $props();
 
   /** The live-region text changes at most this often while playing (it is read aloud). */
   const LIVE_INTERVAL_MS = 1400;
@@ -63,7 +67,7 @@
   onMount(() => {
     let cancelled = false;
     let built: Stage | null = null;
-    loadTwinPack(twinUrl)
+    loadTwinPack(twinUrl, loader)
       .then((pack) => Stage.create(pack, events, { palette }).then((made) => ({ pack, made })))
       .then(({ pack, made }) => {
         if (cancelled) {
@@ -126,7 +130,8 @@
 
 <section
   class="twin-stage"
-  aria-label="Guitar neck in 3D"
+  class:assembly={view!=='neck'}
+  aria-label={view==='neck'?'Guitar neck in 3D':view==='guitar'?'Complete guitar in 3D':view==='braces'?'Soundboard bracing in 3D':'Back bracing in 3D'}
   style:--ts-base={colors.background.base}
   style:--ts-cyan={colors.neon.cyan}
   style:--ts-violet={colors.neon.violet}
@@ -135,17 +140,18 @@
 >
   <div class="surface" aria-hidden={stage ? 'true' : undefined}>
     {#if !stage}
-      <p class="wait" role="status">Loading the 3D neck…</p>
+      <p class="wait" role="status">Loading the {view==='neck'?'neck':'guitar'}…</p>
     {/if}
     {#if stage}
       <svelte:boundary onerror={(error) => onfail(error instanceof Error ? error.message : 'the stage stopped')}>
-        <Canvas toneMapping={NoToneMapping} shadows={false} dpr={[1, 2]}>
-          <StageScene {stage} {clock} {onframe} {shown} onlost={onfail} />
+        <Canvas toneMapping={NoToneMapping} shadows={view!=='neck'} dpr={[1, 2]}>
+          <StageScene {stage} {view} {tilt} {clock} {onframe} {shown} onlost={onfail} />
         </Canvas>
       </svelte:boundary>
     {/if}
   </div>
 
+  {#if view==='neck'}
   <div class="words" role="status" aria-live="polite" aria-atomic="true">
     <p><span class="label label--now">Now</span><span class="text">{nowText || '–'}</span></p>
     <p><span class="label label--next">Next</span><span class="text">{nextText || '–'}</span></p>
@@ -169,6 +175,7 @@
       {packLabel}
       <a href={provenanceUrl}>Built from the hyperobjects commons</a>
     </p>
+  {/if}
   {/if}
 </section>
 
@@ -196,6 +203,18 @@
       0 24px 60px rgba(0, 0, 0, 0.5),
       inset 0 0 0 1px rgba(255, 255, 255, 0.02);
   }
+
+  .assembly .surface {
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    aspect-ratio: auto;
+    height:100%;
+    min-height:0;
+    max-height:none;
+    background:transparent;
+  }
+  .assembly { height:100%; grid-template-rows:minmax(0,1fr); }
 
   .wait {
     position: absolute;

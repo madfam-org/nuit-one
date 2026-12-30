@@ -1,0 +1,1657 @@
+{
+  "schema": "nuit.guitar-performance/1",
+  "engine": {
+    "name": "nuit-one-guitar",
+    "version": "1"
+  },
+  "source": {
+    "kind": "synthetic",
+    "id": "nuit-dos-luces",
+    "title": "Dos luces · one G on two strings",
+    "durationSec": 22.446,
+    "license": "AGPL-3.0-only (original study)"
+  },
+  "instrument": {
+    "family": "guitar",
+    "variant": "classical",
+    "twinRef": "preset:classical-650",
+    "geometry": {
+      "scaleLengthMm": 650,
+      "fretCount": 19,
+      "fretsToBody": 12,
+      "nutWidthMm": 52,
+      "widthAtBodyJointMm": 62,
+      "fretPositionsMm": [
+        0, 36.4817, 70.9158, 103.4173, 134.0947, 163.0502, 190.3806, 216.177, 240.5257, 263.5077, 285.1998, 305.6745,
+        325, 343.2408, 360.4579, 376.7087, 392.0473, 406.5251, 420.1903, 433.0885
+      ],
+      "strings": [
+        {
+          "stringNumber": 6,
+          "openMidi": 40,
+          "nut": [0, -21.5],
+          "saddle": [650, -29]
+        },
+        {
+          "stringNumber": 5,
+          "openMidi": 45,
+          "nut": [0, -12.9],
+          "saddle": [650, -17.4]
+        },
+        {
+          "stringNumber": 4,
+          "openMidi": 50,
+          "nut": [0, -4.3],
+          "saddle": [650, -5.8]
+        },
+        {
+          "stringNumber": 3,
+          "openMidi": 55,
+          "nut": [0, 4.3],
+          "saddle": [650, 5.8]
+        },
+        {
+          "stringNumber": 2,
+          "openMidi": 59,
+          "nut": [0, 12.9],
+          "saddle": [650, 17.4]
+        },
+        {
+          "stringNumber": 1,
+          "openMidi": 64,
+          "nut": [0, 21.5],
+          "saddle": [650, 29]
+        }
+      ]
+    },
+    "tuning": {
+      "name": "standard",
+      "openMidi": [40, 45, 50, 55, 59, 64],
+      "referenceHz": 440,
+      "capo": 0
+    }
+  },
+  "timing": {
+    "source": "free time",
+    "beats": [],
+    "downbeats": [],
+    "beatsPerBar": 4,
+    "beatUnit": 4,
+    "tempoBpm": 60
+  },
+  "notes": [
+    {
+      "id": 0,
+      "onset": 0,
+      "offset": 1.392,
+      "midi": 55,
+      "velocity": 80,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 1,
+      "onset": 0.482,
+      "offset": 1.255,
+      "midi": 55,
+      "velocity": 81,
+      "string": 4,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "vibrato",
+          "rateHz": 4.45,
+          "extentCents": 10
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "onset": 0.953,
+      "offset": 3.2529999999999997,
+      "midi": 40,
+      "velocity": 86,
+      "string": 6,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 3,
+      "onset": 0.983,
+      "offset": 2.203,
+      "midi": 59,
+      "velocity": 64,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 4,
+      "onset": 1.303,
+      "offset": 1.536,
+      "midi": 64,
+      "velocity": 79,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 5,
+      "onset": 1.536,
+      "offset": 1.994,
+      "midi": 66,
+      "velocity": 83,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "hammer-on"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "onset": 1.794,
+      "offset": 3.5140000000000002,
+      "midi": 55,
+      "velocity": 69,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 7,
+      "onset": 1.994,
+      "offset": 3.1239999999999997,
+      "midi": 64,
+      "velocity": 79,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "onset": 2.311,
+      "offset": 2.582,
+      "midi": 62,
+      "velocity": 81,
+      "string": 2,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 9,
+      "onset": 2.582,
+      "offset": 3.44,
+      "midi": 64,
+      "velocity": 82,
+      "string": 2,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "slide"
+        },
+        {
+          "kind": "vibrato",
+          "rateHz": 5.1,
+          "extentCents": 14
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "onset": 2.98,
+      "offset": 3.39,
+      "midi": 55,
+      "velocity": 71,
+      "string": 4,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 11,
+      "onset": 3.563,
+      "offset": 5.573,
+      "midi": 48,
+      "velocity": 90,
+      "string": 5,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 12,
+      "onset": 3.588,
+      "offset": 4.385,
+      "midi": 64,
+      "velocity": 85,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 13,
+      "onset": 3.89,
+      "offset": 5.267,
+      "midi": 55,
+      "velocity": 60,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 14,
+      "onset": 4.157,
+      "offset": 4.385,
+      "midi": 59,
+      "velocity": 72,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 15,
+      "onset": 4.385,
+      "offset": 4.69,
+      "midi": 60,
+      "velocity": 83,
+      "string": 2,
+      "fret": 1,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "hammer-on"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "onset": 4.676,
+      "offset": 5.313000000000001,
+      "midi": 52,
+      "velocity": 74,
+      "string": 4,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 17,
+      "onset": 4.69,
+      "offset": 5.421,
+      "midi": 59,
+      "velocity": 87,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "onset": 4.963,
+      "offset": 5.631,
+      "midi": 67,
+      "velocity": 95,
+      "string": 1,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "vibrato",
+          "rateHz": 4.8,
+          "extentCents": 15
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "onset": 5.267,
+      "offset": 5.562,
+      "midi": 55,
+      "velocity": 65,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 20,
+      "onset": 5.651,
+      "offset": 7.491,
+      "midi": 45,
+      "velocity": 86,
+      "string": 5,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 21,
+      "onset": 5.686,
+      "offset": 5.992,
+      "midi": 66,
+      "velocity": 88,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 22,
+      "onset": 5.89,
+      "offset": 6.417999999999999,
+      "midi": 52,
+      "velocity": 79,
+      "string": 4,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 23,
+      "onset": 5.992,
+      "offset": 6.592,
+      "midi": 64,
+      "velocity": 85,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "onset": 6.276,
+      "offset": 6.842,
+      "midi": 60,
+      "velocity": 84,
+      "string": 2,
+      "fret": 1,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 25,
+      "onset": 6.506,
+      "offset": 7.277,
+      "midi": 57,
+      "velocity": 80,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 26,
+      "onset": 6.856,
+      "offset": 7.442,
+      "midi": 59,
+      "velocity": 78,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 27,
+      "onset": 7.118,
+      "offset": 7.321000000000001,
+      "midi": 52,
+      "velocity": 70,
+      "string": 4,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 28,
+      "onset": 7.544,
+      "offset": 8.014999999999999,
+      "midi": 50,
+      "velocity": 82,
+      "string": 4,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "onset": 7.558,
+      "offset": 8.015,
+      "midi": 57,
+      "velocity": 79,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "onset": 7.572,
+      "offset": 8.015,
+      "midi": 62,
+      "velocity": 82,
+      "string": 2,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "onset": 7.586,
+      "offset": 8.015,
+      "midi": 66,
+      "velocity": 83,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "onset": 8.16,
+      "offset": 8.327,
+      "midi": 66,
+      "velocity": 70,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "onset": 8.171,
+      "offset": 8.327,
+      "midi": 62,
+      "velocity": 67,
+      "string": 2,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "onset": 8.182,
+      "offset": 8.327,
+      "midi": 57,
+      "velocity": 70,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "onset": 8.403,
+      "offset": 9.190000000000001,
+      "midi": 50,
+      "velocity": 85,
+      "string": 4,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 36,
+      "onset": 8.419,
+      "offset": 8.8,
+      "midi": 62,
+      "velocity": 86,
+      "string": 2,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 37,
+      "onset": 8.8,
+      "offset": 9.057,
+      "midi": 61,
+      "velocity": 77,
+      "string": 2,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "slide"
+        },
+        {
+          "kind": "vibrato",
+          "rateHz": 5.1,
+          "extentCents": 9
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "onset": 9.085,
+      "offset": 9.407,
+      "midi": 60,
+      "velocity": 87,
+      "string": 2,
+      "fret": 1,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 39,
+      "onset": 9.225,
+      "offset": 9.446,
+      "midi": 57,
+      "velocity": 68,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 40,
+      "onset": 9.407,
+      "offset": 10.716,
+      "midi": 59,
+      "velocity": 78,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "onset": 9.528,
+      "offset": 10.857000000000001,
+      "midi": 43,
+      "velocity": 85,
+      "string": 6,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 42,
+      "onset": 9.684,
+      "offset": 10.664,
+      "midi": 50,
+      "velocity": 78,
+      "string": 4,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 43,
+      "onset": 9.827,
+      "offset": 10.411,
+      "midi": 67,
+      "velocity": 91,
+      "string": 1,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "vibrato",
+          "rateHz": 5.1,
+          "extentCents": 12
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "onset": 10.111,
+      "offset": 10.679,
+      "midi": 55,
+      "velocity": 72,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 45,
+      "onset": 10.411,
+      "offset": 10.834999999999999,
+      "midi": 66,
+      "velocity": 78,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "onset": 10.94,
+      "offset": 11.485999999999999,
+      "midi": 47,
+      "velocity": 84,
+      "string": 5,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "onset": 10.955,
+      "offset": 11.486,
+      "midi": 51,
+      "velocity": 81,
+      "string": 4,
+      "fret": 1,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "onset": 10.97,
+      "offset": 11.486,
+      "midi": 57,
+      "velocity": 84,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "onset": 10.985,
+      "offset": 11.485999999999999,
+      "midi": 59,
+      "velocity": 85,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "onset": 11,
+      "offset": 11.486,
+      "midi": 66,
+      "velocity": 86,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "down"
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "onset": 11.61,
+      "offset": 11.828999999999999,
+      "midi": 66,
+      "velocity": 73,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "onset": 11.619,
+      "offset": 11.829,
+      "midi": 59,
+      "velocity": 70,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "onset": 11.628,
+      "offset": 11.829,
+      "midi": 57,
+      "velocity": 73,
+      "string": 3,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "strum",
+          "direction": "up"
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "onset": 11.896,
+      "offset": 12.734,
+      "midi": 47,
+      "velocity": 82,
+      "string": 5,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 55,
+      "onset": 11.917,
+      "offset": 12.145,
+      "midi": 66,
+      "velocity": 90,
+      "string": 1,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 56,
+      "onset": 12.145,
+      "offset": 12.682,
+      "midi": 69,
+      "velocity": 86,
+      "string": 1,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 4,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "slide"
+        },
+        {
+          "kind": "vibrato",
+          "rateHz": 5.1,
+          "extentCents": 16
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "onset": 12.441,
+      "offset": 13.141,
+      "midi": 59,
+      "velocity": 67,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 58,
+      "onset": 12.715,
+      "offset": 13.36,
+      "midi": 67,
+      "velocity": 82,
+      "string": 1,
+      "fret": 3,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "vibrato",
+          "rateHz": 4.9,
+          "extentCents": 14
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "onset": 12.734,
+      "offset": 15.678,
+      "midi": 40,
+      "velocity": 84,
+      "string": 6,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 60,
+      "onset": 13.035,
+      "offset": 14.12,
+      "midi": 55,
+      "velocity": 66,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 61,
+      "onset": 13.36,
+      "offset": 14.43,
+      "midi": 64,
+      "velocity": 87,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "onset": 13.668,
+      "offset": 14.552,
+      "midi": 55,
+      "velocity": 78,
+      "string": 4,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "vibrato",
+          "rateHz": 4.45,
+          "extentCents": 10
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "onset": 14.12,
+      "offset": 15.806,
+      "midi": 55,
+      "velocity": 74,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 64,
+      "onset": 14.474,
+      "offset": 15.963000000000001,
+      "midi": 59,
+      "velocity": 58,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 65,
+      "onset": 14.774,
+      "offset": 16.236,
+      "midi": 64,
+      "velocity": 63,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 66,
+      "onset": 15.101,
+      "offset": 15.552,
+      "midi": 55,
+      "velocity": 73,
+      "string": 4,
+      "fret": 5,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 67,
+      "onset": 15.552,
+      "offset": 16.266,
+      "midi": 57,
+      "velocity": 83,
+      "string": 4,
+      "fret": 7,
+      "confidence": 1,
+      "lhFinger": 3,
+      "rhFinger": "p",
+      "techniques": [
+        {
+          "kind": "slide"
+        },
+        {
+          "kind": "vibrato",
+          "rateHz": 5.1,
+          "extentCents": 9
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "onset": 15.821,
+      "offset": 17.622,
+      "midi": 45,
+      "velocity": 79,
+      "string": 5,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 69,
+      "onset": 16.126,
+      "offset": 17.717000000000002,
+      "midi": 55,
+      "velocity": 69,
+      "string": 3,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": []
+    },
+    {
+      "id": 70,
+      "onset": 16.472,
+      "offset": 16.724,
+      "midi": 59,
+      "velocity": 75,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": []
+    },
+    {
+      "id": 71,
+      "onset": 16.724,
+      "offset": 17.217,
+      "midi": 60,
+      "velocity": 83,
+      "string": 2,
+      "fret": 1,
+      "confidence": 1,
+      "lhFinger": 1,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "hammer-on"
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "onset": 16.991,
+      "offset": 17.729,
+      "midi": 52,
+      "velocity": 72,
+      "string": 4,
+      "fret": 2,
+      "confidence": 1,
+      "lhFinger": 2,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 73,
+      "onset": 17.217,
+      "offset": 18.285,
+      "midi": 59,
+      "velocity": 83,
+      "string": 2,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "pull-off"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "onset": 17.515,
+      "offset": 18.474,
+      "midi": 64,
+      "velocity": 72,
+      "string": 1,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": []
+    },
+    {
+      "id": 75,
+      "onset": 18.327,
+      "offset": 22.397000000000002,
+      "midi": 40,
+      "velocity": 73,
+      "string": 6,
+      "fret": 0,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "p",
+      "techniques": []
+    },
+    {
+      "id": 76,
+      "onset": 18.842,
+      "offset": 22.171999999999997,
+      "midi": 67,
+      "velocity": 92,
+      "string": 3,
+      "fret": 12,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "i",
+      "techniques": [
+        {
+          "kind": "harmonic",
+          "harmonicFret": 12
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "onset": 19.371,
+      "offset": 22.395999999999997,
+      "midi": 71,
+      "velocity": 92,
+      "string": 2,
+      "fret": 12,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "m",
+      "techniques": [
+        {
+          "kind": "harmonic",
+          "harmonicFret": 12
+        }
+      ]
+    },
+    {
+      "id": 78,
+      "onset": 20.036,
+      "offset": 22.446,
+      "midi": 76,
+      "velocity": 91,
+      "string": 1,
+      "fret": 12,
+      "confidence": 1,
+      "lhFinger": 0,
+      "rhFinger": "a",
+      "techniques": [
+        {
+          "kind": "harmonic",
+          "harmonicFret": 12
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "kind": "golpe",
+      "time": 7.43,
+      "strength": 0.68
+    },
+    {
+      "kind": "golpe",
+      "time": 10.826,
+      "strength": 0.56
+    }
+  ],
+  "style": {
+    "acoustic": {
+      "version": 1,
+      "setup": {
+        "referenceHz": 440,
+        "depthMm": 99,
+        "plateMm": 2.7,
+        "holeMm": 87,
+        "fanPercent": 100,
+        "bridgePercent": 100
+      },
+      "twin": "18edd3b71eff64d5c5f7ad443329ecddc6863770f7d2d17870432821c4ee370e",
+      "commons": "15957ea47402ed96f815e6eb84549ed273a3b9de",
+      "hand": {
+        "0": {
+          "pickMm": 133,
+          "palm": 0
+        },
+        "1": {
+          "pickMm": 130,
+          "palm": 0
+        },
+        "2": {
+          "pickMm": 119,
+          "palm": 0
+        },
+        "3": {
+          "pickMm": 124,
+          "palm": 0
+        },
+        "4": {
+          "pickMm": 118,
+          "palm": 0
+        },
+        "5": {
+          "pickMm": 115,
+          "palm": 0
+        },
+        "6": {
+          "pickMm": 128,
+          "palm": 0
+        },
+        "7": {
+          "pickMm": 127,
+          "palm": 0
+        },
+        "8": {
+          "pickMm": 101,
+          "palm": 0
+        },
+        "9": {
+          "pickMm": 106,
+          "palm": 0
+        },
+        "10": {
+          "pickMm": 108,
+          "palm": 0
+        },
+        "11": {
+          "pickMm": 122,
+          "palm": 0
+        },
+        "12": {
+          "pickMm": 120,
+          "palm": 0
+        },
+        "13": {
+          "pickMm": 127,
+          "palm": 0
+        },
+        "14": {
+          "pickMm": 125,
+          "palm": 0
+        },
+        "15": {
+          "pickMm": 124,
+          "palm": 0
+        },
+        "16": {
+          "pickMm": 121,
+          "palm": 0
+        },
+        "17": {
+          "pickMm": 117,
+          "palm": 0
+        },
+        "18": {
+          "pickMm": 115,
+          "palm": 0
+        },
+        "19": {
+          "pickMm": 103,
+          "palm": 0.21
+        },
+        "20": {
+          "pickMm": 82,
+          "palm": 0
+        },
+        "21": {
+          "pickMm": 98,
+          "palm": 0
+        },
+        "22": {
+          "pickMm": 96,
+          "palm": 0
+        },
+        "23": {
+          "pickMm": 95,
+          "palm": 0
+        },
+        "24": {
+          "pickMm": 102,
+          "palm": 0
+        },
+        "25": {
+          "pickMm": 96,
+          "palm": 0
+        },
+        "26": {
+          "pickMm": 92,
+          "palm": 0
+        },
+        "27": {
+          "pickMm": 88,
+          "palm": 0.22
+        },
+        "28": {
+          "pickMm": 57,
+          "palm": 0.1
+        },
+        "29": {
+          "pickMm": 57,
+          "palm": 0.1
+        },
+        "30": {
+          "pickMm": 57,
+          "palm": 0.1
+        },
+        "31": {
+          "pickMm": 57,
+          "palm": 0.1
+        },
+        "32": {
+          "pickMm": 52,
+          "palm": 0.22
+        },
+        "33": {
+          "pickMm": 52,
+          "palm": 0.22
+        },
+        "34": {
+          "pickMm": 52,
+          "palm": 0.22
+        },
+        "35": {
+          "pickMm": 53,
+          "palm": 0
+        },
+        "36": {
+          "pickMm": 50,
+          "palm": 0
+        },
+        "37": {
+          "pickMm": 56,
+          "palm": 0
+        },
+        "38": {
+          "pickMm": 52,
+          "palm": 0
+        },
+        "39": {
+          "pickMm": 61,
+          "palm": 0
+        },
+        "40": {
+          "pickMm": 58,
+          "palm": 0
+        },
+        "41": {
+          "pickMm": 66,
+          "palm": 0
+        },
+        "42": {
+          "pickMm": 67,
+          "palm": 0
+        },
+        "43": {
+          "pickMm": 69,
+          "palm": 0
+        },
+        "44": {
+          "pickMm": 73,
+          "palm": 0
+        },
+        "45": {
+          "pickMm": 79,
+          "palm": 0
+        },
+        "46": {
+          "pickMm": 52,
+          "palm": 0.04
+        },
+        "47": {
+          "pickMm": 52,
+          "palm": 0.04
+        },
+        "48": {
+          "pickMm": 52,
+          "palm": 0.04
+        },
+        "49": {
+          "pickMm": 52,
+          "palm": 0.04
+        },
+        "50": {
+          "pickMm": 52,
+          "palm": 0.04
+        },
+        "51": {
+          "pickMm": 49,
+          "palm": 0.22
+        },
+        "52": {
+          "pickMm": 49,
+          "palm": 0.22
+        },
+        "53": {
+          "pickMm": 49,
+          "palm": 0.22
+        },
+        "54": {
+          "pickMm": 68,
+          "palm": 0
+        },
+        "55": {
+          "pickMm": 84,
+          "palm": 0
+        },
+        "56": {
+          "pickMm": 91,
+          "palm": 0
+        },
+        "57": {
+          "pickMm": 95,
+          "palm": 0
+        },
+        "58": {
+          "pickMm": 110,
+          "palm": 0
+        },
+        "59": {
+          "pickMm": 113,
+          "palm": 0
+        },
+        "60": {
+          "pickMm": 126,
+          "palm": 0
+        },
+        "61": {
+          "pickMm": 136,
+          "palm": 0
+        },
+        "62": {
+          "pickMm": 134,
+          "palm": 0
+        },
+        "63": {
+          "pickMm": 134,
+          "palm": 0
+        },
+        "64": {
+          "pickMm": 132,
+          "palm": 0
+        },
+        "65": {
+          "pickMm": 148,
+          "palm": 0
+        },
+        "66": {
+          "pickMm": 128,
+          "palm": 0
+        },
+        "67": {
+          "pickMm": 125,
+          "palm": 0
+        },
+        "68": {
+          "pickMm": 134,
+          "palm": 0
+        },
+        "69": {
+          "pickMm": 135,
+          "palm": 0
+        },
+        "70": {
+          "pickMm": 119,
+          "palm": 0
+        },
+        "71": {
+          "pickMm": 130,
+          "palm": 0
+        },
+        "72": {
+          "pickMm": 134,
+          "palm": 0
+        },
+        "73": {
+          "pickMm": 134,
+          "palm": 0
+        },
+        "74": {
+          "pickMm": 138,
+          "palm": 0
+        },
+        "75": {
+          "pickMm": 146,
+          "palm": 0
+        },
+        "76": {
+          "pickMm": 105,
+          "palm": 0
+        },
+        "77": {
+          "pickMm": 107,
+          "palm": 0
+        },
+        "78": {
+          "pickMm": 108,
+          "palm": 0
+        }
+      }
+    }
+  },
+  "quality": {
+    "notesTotal": 79,
+    "notesFingered": 79,
+    "warnings": []
+  }
+}
