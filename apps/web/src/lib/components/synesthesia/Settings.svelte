@@ -1,6 +1,6 @@
 <script lang="ts">
   import type {Network} from '$lib/synesthesia/contract.js';
-  import {defaults,type Gesture} from '$lib/synesthesia/gesture.js';
+  import {defaults,type Gesture,usesAir} from '$lib/synesthesia/gesture.js';
 
   let {net,lang,g=$bindable(),volume,setVolume}: {net:Network;lang:'en'|'es';g:Gesture;volume:number;setVolume:(v:number)=>void}=$props();
   const es=$derived(lang==='es');
@@ -18,6 +18,12 @@
     <label class="gain">{es?'Volumen':'Volume'} <span class="value" aria-hidden="true">{percent(volume)}</span>
       <input type="range" min="0" max="1" step=".01" value={volume} oninput={e=>setVolume(e.currentTarget.valueAsNumber)}/></label>
     <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min=".06" max="1" step=".01" bind:value={g.effort}/></label>
+    {#if usesAir(net)}
+      <label>{es?'Entrada de aire':'Air rise'} <span class="value" aria-hidden="true">{g.airRiseMs} ms</span>
+        <input type="range" min="0" max="2000" step="10" bind:value={g.airRiseMs}
+          aria-valuetext={g.airRiseMs ? g.airRiseMs+(es?' milisegundos':' milliseconds') : (es?'Inmediata':'Immediate')}/>
+      </label>
+    {/if}
     <label>{es?'Afinación':'Tuning'} <span class="value" aria-hidden="true">A4 · {g.reference} Hz</span><input type="range" min="415" max="466" step="1" bind:value={g.reference}/></label>
     {#if wires||hitting}
       <label>{es?'Contacto':'Contact'} <span class="value" aria-hidden="true">{g.contact===null?(es?'Natural':'Default'):percent(g.contact)}</span>

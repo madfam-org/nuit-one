@@ -78,6 +78,18 @@ describe('/auth/login load (production)', () => {
     expect(ev.cookies.set).toHaveBeenCalledWith('nuit_oauth_state', expect.any(String), expect.any(Object));
   });
 
+  it('retains a valid air gesture through the sign-in return path', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const original = '/practice/synesthesia?instrument=reed-organ&port=12&air=1400&view=inspect&lang=es';
+    const dest = loginFor(new URL(original + '&effort=65', 'https://nuit.example.test'));
+    const ev = event(new URL(dest, 'https://nuit.example.test').search);
+    await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
+    const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
+    expect(afterLogin(state.practice)).toBe(original);
+    expect(afterLogin('instrument=flute&air=2005')).toBe('/practice/synesthesia?instrument=flute');
+    expect(afterLogin('air=400')).toBe('/practice/synesthesia');
+  });
+
   it('keeps a shared position and inspection mode with this login', async () => {
     Object.assign(mockEnv, FULL_CONFIG);
     const original = '/practice/synesthesia?instrument=classical-guitar&port=62&view=inspect&lang=es';

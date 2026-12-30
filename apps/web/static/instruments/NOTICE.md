@@ -2,9 +2,9 @@
 
 Copyright (c) 2026 Innovaciones MADFAM S.A.S. de C.V.
 
-The [MIT licence](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/LICENSE) covers the original graph definitions, manifests,
+The [MIT licence](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/LICENSE) covers the original graph definitions, manifests,
 documentation and tools. Retain the MIT notice when copying them. The
-[recording index](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/CATALOGUE.md) and [source lock](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/sources.jsonl)
+[recording index](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/CATALOGUE.md) and [source lock](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/sources.jsonl)
 identify the upstream material for every recording-based study. No audio
 files, performances or scores are distributed here. The geometry of a
 paired instrument retains its own licence.
@@ -16,7 +16,7 @@ by Versilian Studios / Sam Gossner and Ivy Audio / Simon Dalzell. Sample
 editing by Elan Hickler / Soundemote. Isolated tones and percussion hits
 were selected and reduced to spectral models. The
 [pinned repository](https://github.com/sgossner/VSCO-2-CE/tree/52ceb8232052f43e60090dbdccc6eff7d0252ac2)
-supplies the [CC0 dedication](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt).
+supplies the [CC0 dedication](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/licences/CC0-1.0.txt).
 
 ## Freesound and FSD50K
 
@@ -33,22 +33,30 @@ frequency and decay estimates. Retain this attribution for the selection
 and its metadata. The authors request contact for commercial uses of their
 dataset. No endorsement is implied.
 
-- [Original dataset notice](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/FSD50K-LICENSE-DATASET.txt) from
+- [Original dataset notice](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/licences/FSD50K-LICENSE-DATASET.txt) from
   [FSD50K.doc.zip](https://zenodo.org/api/records/4060432/files/FSD50K.doc.zip/content).
-- [CC BY 4.0 legal text](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC-BY-4.0.txt) from
+- [CC BY 4.0 legal text](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/licences/CC-BY-4.0.txt) from
   [SPDX licence data](https://github.com/spdx/license-list-data/blob/31ba1a50e5397e00a304dbadc76531740e89ee48/text/CC-BY-4.0.txt).
 
 ## Instrument measurements
 
-[The instrument inventory](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/README.md) credits the
+[The instrument inventory](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/references/README.md) credits the
 creators and links to the exact notices for 3,479 isolated CC0 sounds in
-19 libraries. The [second source lock](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/references/sources.jsonl.gz)
+19 libraries. The [second source lock](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/references/sources.jsonl.gz)
 identifies the creator, revision, file and checksums for each measurement.
 The individual Freesound selections from FSD50K carry the dataset credit
-above. The [CC0 legal text](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/licences/CC0-1.0.txt) applies to the
+above. The [CC0 legal text](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/licences/CC0-1.0.txt) applies to the
 selected sounds. Each model documents the scope of its measurements.
-The [comparison rows](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/instruments/evaluation/pairs.csv) refer to the
+The [comparison rows](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/evaluation/pairs.csv) refer to the
 same credits by observation ID. The evaluation provides derived measurements
 and uses a separate population of sounds withheld from fitting.
 
-Boundary — [public repository policy](https://github.com/madfam-org/sound-hyperobjects/blob/a1231129f0fd4460326e57551295d2ba4cad3a0b/docs/PUBLIC_REPO_BOUNDARY.md).
+A [separate comparison](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/bench/observations/README.md) uses
+76 additional isolated CC0 sounds from stamperadam, hammondman,
+pattingthestar and Donya Quick, including edits by cabled_mess.
+The [ledger](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/bench/observations/sources.jsonl) records
+each source, format, original page and file digest. Only references and
+derived measurements are included. These sounds are excluded from fitting
+and from the reserved set above.
+
+Boundary — [public repository policy](https://github.com/madfam-org/sound-hyperobjects/blob/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/PUBLIC_REPO_BOUNDARY.md).

@@ -6,7 +6,7 @@ import { Attacks, liveSettings, RATE, sameGesture } from './attack.js';
 import { take } from './capture.js';
 import { sampleDisc } from './circle.js';
 import type { Catalogue, Program, Settings, Span } from './contract.js';
-import { defaults, settings } from './gesture.js';
+import { defaults, settings, usesAir } from './gesture.js';
 import { chokeGroup, familyName, grid, initial, note, pageFor } from './keys.js';
 import { getPlayer } from './load.js';
 import { wireRenderer } from './resonance.js';
@@ -31,11 +31,12 @@ describe('released programs', () => {
     expect(entries.find((it) => it.rank === 1)?.slug).toBe('classical-guitar');
   });
 
-  it.each(catalogue.instruments)('loads a complete, digest-checked program and credits for $slug', (item) => {
+  it.each(catalogue.instruments)('loads a complete, digest-checked program and credits for $slug', async (item) => {
     const body = gunzipSync(read(`programs/${item.slug}.json.gz`));
     expect(createHash('sha256').update(body).digest('hex')).toBe(item.sha256);
     expect(body.length).toBe(item.bytes);
-    const { instrument: net } = program(item.slug);
+    const model = JSON.parse(body.toString()) as Program;
+    const net = model.instrument;
     expect(net.origin.commit).toBe(item.assembly);
     expect(net.origin.status).toBe('unmeasured');
     expect(net.origin.slug).toBe(item.slug);
@@ -44,6 +45,38 @@ describe('released programs', () => {
     expect(net.ports[initial(net)]).toBeDefined();
     expect(read(`credits/${item.slug}.md`).toString()).toContain(item.name.en);
     expect(familyName(net.family, 'es')).not.toContain('-');
+    expect(net.actuator.kind).toBe(item.action);
+    const control = settings(defaults(net, '400'));
+    if (!usesAir(net)) {
+      expect(control.airRiseMs).toBeUndefined();
+      return;
+    }
+    const api = await getPlayer(new URL('player/', dir).href);
+    expect(control.airRiseMs).toBe(400);
+    expect(settings(defaults(net)).airRiseMs).toBeUndefined();
+    const port = initial(net);
+    const raised = { port, settings: liveSettings(control, 1) };
+    const plain = { port, settings: liveSettings(settings(defaults(net)), 1) };
+    expect(sameGesture(raised, plain)).toBe(false);
+    const voice = api.prepare(model, port, raised.settings);
+    expect(voice.c.airRise).toBe(0.4);
+    expect(voice.c.reservoir).toBe(item.action === 'bellows');
+    expect(voice.c.velocity).toBe(0.75);
+  });
+
+  it('keeps the two release pins explicit and accepts only stepped air settings', () => {
+    expect(catalogue.player_revision).toMatch(/^[0-9a-f]{40}$/);
+    expect(catalogue.revision).toMatch(/^[0-9a-f]{40}$/);
+    const air = catalogue.instruments.filter((i) =>
+      ['jet', 'lip', 'flue', 'single-reed', 'double-reed', 'breath', 'bellows'].includes(i.action),
+    );
+    expect(air).toHaveLength(19);
+    expect(air.reduce((total, row) => total + row.ports, 0)).toBe(602);
+    const net = program('pan-flute').instrument;
+    for (const air of ['-20', '', '00', '2001', 'NaN', 'Infinity', '1e3', '+100', '40ms', '9', '15']) {
+      expect(settings(defaults(net, air)).airRiseMs).toBeUndefined();
+    }
+    expect(settings(defaults(net, '2000')).airRiseMs).toBe(2000);
   });
 
   it('observes the same note as the streamed attack and an independent full render', async () => {

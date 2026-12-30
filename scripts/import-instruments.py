@@ -25,7 +25,9 @@ from hyperobjects_sound.twin import load_twin
 WEB = Path(__file__).resolve().parents[1] / "apps/web"
 BUNDLE = WEB / "static/instruments"
 INDEX = BUNDLE / "catalogue.json"
+# Keep the graph and credit revision aligned with the Yantra4D packs.
 SOUNDS = "a1231129f0fd4460326e57551295d2ba4cad3a0b"
+PLAYER_REVISION = "7da66de750e0444b64b50a3b1108647abb55ac7f"
 SPEC = "e13c4e7f87bc246eda9b32d32227d8ffb1f41d58"
 UPSTREAM = "https://github.com/madfam-org/sound-hyperobjects"
 PLAYER = [
@@ -49,8 +51,8 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", str(repo), *args])
 
 
-def source(repo, name):
-    return git(repo, "show", f"{SOUNDS}:{name}")
+def source(repo, name, revision=SOUNDS):
+    return git(repo, "show", f"{revision}:{name}")
 
 
 def catalogue(repo):
@@ -134,9 +136,9 @@ def compile_item(folder, key, rank, pack):
     return row, raw
 
 
-def linked_text(repo, path):
+def linked_text(repo, path, revision=SOUNDS):
     """Resolve relative project links against the exact published tree."""
-    text = source(repo, path).decode()
+    text = source(repo, path, revision).decode()
 
     def link(match):
         ref = match.group(1)
@@ -145,7 +147,7 @@ def linked_text(repo, path):
         target = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref))
         if target.startswith(("/", "../")):
             raise ValueError(f"Link outside source tree at {path}")
-        return f"]({UPSTREAM}/blob/{SOUNDS}/{target})"
+        return f"]({UPSTREAM}/blob/{revision}/{target})"
 
     return re.sub(r"\]\(([^)\s]+)\)", link, text).encode()
 
@@ -154,9 +156,11 @@ def bundle(repo, pack=None):
     rows = []
     keys = catalogue(repo)
     for name in PLAYER:
-        yield f"player/{name}.mjs", source(repo, f"docs/instruments/player/{name}.mjs")
+        yield f"player/{name}.mjs", source(
+            repo, f"docs/instruments/player/{name}.mjs", PLAYER_REVISION
+        )
     yield "LICENSE.txt", source(repo, "LICENSE")
-    yield "NOTICE.md", linked_text(repo, "NOTICE.md")
+    yield "NOTICE.md", linked_text(repo, "NOTICE.md", PLAYER_REVISION)
     yield "CC0-1.0.txt", source(repo, "docs/licences/CC0-1.0.txt")
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -174,6 +178,7 @@ def bundle(repo, pack=None):
             yield "credits/" + k + ".md", linked_text(repo, k + "/docs/README.md")
     catalog = {
         "revision": SOUNDS,
+        "player_revision": PLAYER_REVISION,
         "compiler": SPEC,
         "upstream": UPSTREAM,
         "instruments": rows,

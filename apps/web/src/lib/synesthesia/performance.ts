@@ -17,6 +17,7 @@ interface Part {
   choked?: boolean;
   sample?: Take;
   output?: GainNode;
+  supply?: GainNode;
   nodes: Set<AudioBufferSourceNode>;
   quiet: boolean;
   settings: Settings;
@@ -176,7 +177,9 @@ export class Performance {
     job.quiet = true;
     release(s, (at - s.start) * RATE, seconds);
     const tau = s.fall / (RATE * Math.log(1000));
-    job.output.gain.setTargetAtTime(0, at, tau);
+    const cut = s.hold ? s.start + s.released / RATE : at;
+    if (s.hold && job.supply) job.supply.gain.setValueCurveAtTime(s.hold.points, cut, s.hold.duration);
+    job.output.gain.setTargetAtTime(0, cut, tau);
     if (s.filled >= s.released + 1.8 * s.fall) this.synth.cancel(job.id);
   }
 
@@ -190,7 +193,10 @@ export class Performance {
       job.output.gain.setTargetAtTime(0, t, 0.002);
     }
     for (const node of job.nodes) node.stop(t + 0.013);
-    if (!job.nodes.size) job.output?.disconnect();
+    if (!job.nodes.size) {
+      job.output?.disconnect();
+      job.supply?.disconnect();
+    }
   }
 
   private result(result: AudioResult) {
@@ -233,7 +239,13 @@ export class Performance {
         s.settings = { ...job.settings, seed: v.c.seed };
         job.sample = s;
         job.output = ctx.createGain();
-        job.output.connect(this.output);
+        if (v.c.airRise) {
+          // A separate curve lets a choke or stop interrupt the fade
+          // without colliding with value-curve automation.
+          job.supply = ctx.createGain();
+          job.output.connect(job.supply);
+          job.supply.connect(this.output);
+        } else job.output.connect(this.output);
         this.history.unshift(s);
         if (this.history.length > HISTORY) this.history.pop();
       }
@@ -261,6 +273,7 @@ export class Performance {
           ) {
             this.jobs.delete(job.id);
             job.output?.disconnect();
+            job.supply?.disconnect();
           }
         };
         node.start(due + missed / RATE, missed / RATE);

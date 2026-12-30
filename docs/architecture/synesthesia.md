@@ -29,10 +29,25 @@ and compare it with the same string open.
   frequency analysis or [Yantra4D](https://app.yantra4d.com/projects?instrument=classical-guitar&port=62)
   for the assembly, dimensions and editable source.
 
-The link carries a model slug and zero-based port. The optional `view=inspect`
-and `lang=es` selections also survive a successful sign-in. The return path
-is fixed to practice. A plain sign-in still goes to the dashboard. Sharing
-a link does not transmit any audio, recent gestures or control settings.
+## Shape a breath
+
+Try the [pan flute](https://nuit.one/practice/synesthesia?instrument=pan-flute&port=0&air=400&view=inspect)
+or [reed organ](https://nuit.one/practice/synesthesia?instrument=reed-organ&port=12&air=1400&view=inspect).
+Use **Shape** and adjust **Air rise** or **Entrada de aire**. Nineteen wind
+and free-reed models support 0–2,000 ms in 10 ms steps. Zero keeps the
+original attack. Sustain a note to hear the full rise. Try lifting early,
+freeze, then step through the release. The measurements and the link back
+to Vibes follow that specific gesture, even after changing the controls.
+
+The link carries a model slug and zero-based port. The optional `air`
+(milliseconds), `view=inspect` and `lang=es` selections also survive a
+successful sign-in. Air applies only to supported gestures. The return path
+is fixed to practice. A plain sign-in still goes to the dashboard. Audio,
+recent gestures, tuning, effort and other controls stay on the device.
+
+The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/7da66de750e0444b64b50a3b1108647abb55ac7f/docs/instruments/bench/observations)
+compares notes on different instruments. Its two example rise times are
+playing choices. Neither guarantees a match to a particular performer.
 
 ## What moves and what the wave means
 
@@ -102,6 +117,15 @@ the spatial calculation at the same sample time. Live audio runs at
 can take longer on a slow device. Loading another instrument discards
 the workers and up to 20 recent gestures. At most 12 voices can play at once.
 
+An early key release can occur while the worker's next blocks are already
+playing or queued. [The air control](../../apps/web/src/lib/synesthesia/air.ts)
+holds the supply at its release value. It divides that value by the drive
+already in each future frame. A separate gain stage uses the same linearly
+interpolated curve as the captured samples, spatial view and reprint. The
+normal exponential release then damps the sound. This is a correction to
+the mixed signal. It cannot separate turbulence from the pitched component
+once the renderer has combined them. The full-pressure case needs no curve.
+
 A late block leaves a gap in its original time slot and the inspector
 reports the missed duration. The saved 24-bit stereo gesture includes
 any gaps and the key release, before master volume and output limiting.
@@ -112,8 +136,10 @@ There is no microphone input or recording download.
 
 ## Refresh the source
 
-[The importer](../../scripts/import-instruments.py) reads a pinned public
-sound-commons revision from Git. Use Python 3.12 or newer and the specified
+[The importer](../../scripts/import-instruments.py) reads two pinned public
+revisions from Git. The catalogue's `revision` identifies the same graphs and
+geometry links as Vibes and Yantra4D. The `player_revision` identifies the
+compatible player modules and notice shared with Vibes. Use Python 3.12 or newer and the specified
 hyperobjects-spec checkout with its base dependencies. Set `SPEC` and
 `SOUNDS` to the absolute checkout paths. Run these checks from the repo root.
 

@@ -205,6 +205,12 @@ import {measure} from '$lib/synesthesia/size.js';
   .keyboard button.chosen,.keyboard button.sounding{border-color:var(--color-neon-cyan);color:var(--color-neon-cyan);background:color-mix(in srgb,var(--color-nuit-elevated),var(--color-neon-cyan) 12%);}
   .keyboard.hit {gap:6px}
   .keyboard.hit button{height:clamp(75px,11.5vh,121px);align-content:center;gap:.25rem;border-radius:12px;overflow-wrap:anywhere;}
+  @container room (max-width:580px) {
+    /* Keep the note names clear of the phone navigation. Accidentals
+       retain their shorter shape and percussion keeps its two rows. */
+    .keyboard:not(.hit) button{align-content:center}
+    .keyboard:not(.hit) button:not(.sharp){height:clamp(60px,calc(100svh - 670px),min(13svh,144px))}
+  }
   @media (max-width:650px) {
     .string,.gauge{grid-template-columns:2.85rem repeat(var(--count),minmax(0,1fr))}
     .string:before{left:2.85rem}

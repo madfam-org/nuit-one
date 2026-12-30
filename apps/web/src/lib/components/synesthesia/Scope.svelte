@@ -173,7 +173,7 @@
   }
   @container room (max-width:560px){
     .inspect{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr)) 103px}
-    .inspect>div{padding:5px 12px;grid-template-rows:44px minmax(50px,1fr) auto;gap:2px}
+    .inspect>div{padding:5px 12px;grid-template-rows:44px minmax(30px,1fr) auto;gap:2px}
     .inspect>div+div{border-left:none;border-top:1px solid #ffffff1a}
     .inspect>div.light{padding:6px 12px;grid-template-columns:5.5rem 1fr;gap:0 9px;}
     .light .legend{font-size:.75rem}
