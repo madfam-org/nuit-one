@@ -3,6 +3,21 @@
 // excitation and an energy-normalized digital bandpass. No recorded signal.
 import { clamp, EPS, mix, ramp, square, TAU } from "./math.mjs";
 
+// These nine fits passed both the grouped development check and the
+// reserved replay. New instruments keep their original balance of noise
+// until their own observations support this correction.
+const coherentFits = new Set([
+	"bassoon",
+	"classical-guitar",
+	"electric-guitar",
+	"flute",
+	"horn",
+	"recorder",
+	"saxophone",
+	"trombone",
+	"tuba",
+]);
+
 function bell(f, centre, octaves) {
 	return Math.exp(-0.5 * square(Math.log2(f / centre) / octaves));
 }
@@ -114,6 +129,7 @@ export function populate(bands, t, frame, info, voice, attack) {
 	// broadband strike, then let the solved bar and air column ring.
 	const hit = kind === "bar" ? Math.exp(-t / (9 * attack)) : 1;
 	const early = Math.exp(-t / 0.023);
+	const calibrated = fit && coherentFits.has(voice.net.origin?.slug);
 	// Limit the incoherent part of a narrow harmonic signal. Leakage from
 	// the edges of a time window is not another independent noise source.
 	const sprayed = kind === "metal" && !["bell", "gong"].includes(system.colour);
@@ -157,10 +173,15 @@ export function populate(bands, t, frame, info, voice, attack) {
 				const limited = native * floor ** fit.amount;
 				// Give the upper modes their full diffuse field. Only the
 				// empirical noise residual changes, never the contact or modes.
-				const weight =
-					kind === "bar"
-						? mix(0.1 + 0.9 * ramp(Math.log2(f / pitch) - 0.5), 1, hit)
-						: 1;
+				// A nearby pitch can put periodic energy between the current
+				// harmonics. Keep the whole onset. As it settles, scale only
+				// the fitted residual by the incoherent amplitude fraction.
+				let weight = 1;
+				if (kind === "bar") {
+					weight = mix(0.1 + 0.9 * ramp(Math.log2(f / pitch) - 0.5), 1, hit);
+				} else if (calibrated) {
+					weight = mix(Math.sqrt(diffuse), 1, early);
+				}
 				value = Math.hypot(limited, gap * fit.amount * share * c.texture * weight);
 			}
 		}

@@ -108,6 +108,47 @@ describe('released programs', () => {
     }
   });
 
+  it.each([
+    'classical-guitar',
+    'electric-guitar',
+    'flute',
+    'saxophone',
+    'bassoon',
+    'horn',
+    'trombone',
+    'tuba',
+    'recorder',
+  ])('preserves the motion and freeze clock after the fitted noise change on %s', async (slug) => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    const model = program(slug);
+    const net = model.instrument;
+    const key = slug === 'recorder' ? 72 : ['bassoon', 'tuba'].includes(slug) ? 48 : 60;
+    const port = net.ports.findIndex((p) => p.note === key);
+    expect(port).toBeGreaterThanOrEqual(0);
+    // A wind instrument's default vibrato also depends on its slug. Supply the same
+    // width explicitly so the control changes only eligibility for fitted noise.
+    const vibrato = usesAir(net) ? 4 : 0;
+    const args = { ...liveSettings(settings(defaults(net)), 19), seconds: 0.28, vibrato };
+    const original = { ...model, instrument: { ...net, origin: { ...net.origin, slug: 'control' } } };
+    const now = api.prepare(model, port, args);
+    const before = api.prepare(original, port, args);
+    expect(now.c.frames).toBe(before.c.frames);
+    expect(now.c.seed).toBe(before.c.seed);
+    const sound = api.render(now);
+    const reference = api.render(before);
+    expect(sound[0].some((v, i) => Math.abs(v - reference[0][i]) > 1e-6)).toBe(true);
+    const captured = take(19, now, api);
+    const previous = api.observer(before);
+    for (const sample of [0, 1104, 8640, 96, 8640]) {
+      const t = sample / RATE;
+      expect(captured.at(t)).toEqual(previous(t));
+    }
+    const muted = { ...args, texture: 0 };
+    const dry = api.render(api.prepare(model, port, muted));
+    const control = api.render(api.prepare(original, port, muted));
+    expect(Buffer.from(dry[0].buffer).equals(Buffer.from(control[0].buffer))).toBe(true);
+  });
+
   it('observes the same note as the streamed attack and an independent full render', async () => {
     const api = await getPlayer(new URL('player/', dir).href);
     const net = guitar.instrument;
