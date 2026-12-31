@@ -1,15 +1,13 @@
 <script lang="ts">
-  import { chooseView, hasWebGL2 } from '@nuit-one/stage';
   import { colors } from '@nuit-one/ui';
   import { onDestroy, onMount } from 'svelte';
+  import { dev } from '$app/environment';
   import { getAudioContext } from '$lib/audio/audio-context.js';
-  import FretboardHighway from '$lib/components/guitar/FretboardHighway.svelte';
+  import GuitarScore from '$lib/components/guitar/GuitarScore.svelte';
   import GuitarTransport from '$lib/components/guitar/GuitarTransport.svelte';
   import demo from '$lib/data/guitar-demo-performance.json';
-  import { toStageEvents } from '$lib/guitar/stage-events.js';
   import { GuitarSynth } from '$lib/guitar/synth.js';
   import { isGuitarPerformance } from '$lib/guitar/timeline.js';
-  import { FRETTED_NECK_PROVENANCE_URL, FRETTED_NECK_TWIN_URL } from '$lib/guitar/twin.js';
   import type { PageData } from './$types';
 
   const { data }: { data: PageData } = $props();
@@ -29,50 +27,30 @@
 
   const shownTime = $derived(scrubTime ?? time);
 
-  // The 3D stage is a second view of the same piece, behind a switch that is off unless the server
-  // says otherwise. Where it cannot or should not be drawn, the flat highway is shown, as before.
-  const stageEvents = $derived(score && data.twinStage ? toStageEvents(score) : []);
-  /** False until the browser has been asked what it can do: the server does not know. */
-  let asked = $state(false);
-  let reducedMotion = $state(false);
-  let webgl2 = $state(false);
-  /** Why the stage stopped, when it did: the pack did not load, or the drawing context was lost. */
-  let stageFailure = $state<string | null>(null);
-  /** The person chose the flat view. */
-  let preferFlat = $state(false);
+  // The physical instrument loads only after the server has enabled the twin.
+  type Studio = Awaited<ReturnType<typeof import('$lib/guitar/acoustics/studio.js').loadStudio>>;
+  let studio = $state.raw<Studio | null>(null);
+  let unavailable = $state(false);
 
-  const choice = $derived(chooseView({ enabled: data.twinStage, reducedMotion, webgl2 }));
-  const stageAvailable = $derived(asked && choice.view === 'stage' && stageFailure === null);
-  const showStage = $derived(stageAvailable && !preferFlat);
-  /** The stage's code, asked for once, the first time the stage can be shown. */
-  let stageModule = $state.raw<Promise<typeof import('$lib/components/stage/TwinStage.svelte')> | null>(null);
-  $effect(() => {
-    if (!stageAvailable || stageModule) return;
-    const loading = import('$lib/components/stage/TwinStage.svelte');
-    loading.catch(() => {
-      stageFailure = 'the stage could not be loaded';
-    });
-    stageModule = loading;
-  });
-  const fallbackNote = $derived.by(() => {
-    if (!data.twinStage || !asked) return null;
-    if (stageFailure !== null) return 'The 3D neck could not be drawn here, so the flat view is shown.';
-    if (choice.reason === 'reduced-motion') return 'Your system asks for less motion, so the flat view is shown.';
-    if (choice.reason === 'no-webgl2') return 'This browser has no WebGL 2, so the flat view is shown.';
-    return null;
-  });
+  function loadStudio() {
+    const abort = new AbortController();
+    unavailable = false;
+    import('$lib/guitar/acoustics/studio.js')
+      .then((module) => module.loadStudio(abort.signal))
+      .then((ready) => {
+        if (!abort.signal.aborted) studio = ready;
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) unavailable = true;
+      });
+    return abort;
+  }
 
+  let audition = $state(false);
   onMount(() => {
     if (!data.twinStage) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotion = (event: MediaQueryListEvent): void => {
-      reducedMotion = event.matches;
-    };
-    reducedMotion = motion.matches;
-    webgl2 = hasWebGL2();
-    asked = true;
-    motion.addEventListener('change', onMotion);
-    return () => motion.removeEventListener('change', onMotion);
+    const load = loadStudio();
+    return () => load.abort();
   });
 
   let synth: GuitarSynth | null = null;
@@ -132,7 +110,7 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (event.code !== 'Space' || event.defaultPrevented) return;
+    if ((data.twinStage && !unavailable) || event.code !== 'Space' || event.defaultPrevented) return;
     const target = event.target;
     if (target instanceof HTMLElement && target.closest('input, button, select, textarea, a, [contenteditable="true"]')) return;
     event.preventDefault();
@@ -147,64 +125,57 @@
 </script>
 
 <svelte:head>
-  <title>Guitar karaoke demo · Nuit One</title>
+  <title>{data.twinStage ? 'Classical guitar' : 'Guitar karaoke demo'} · Nuit One</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKeydown} />
 
 <div class="practice" style:--pg-cyan={colors.neon.cyan} style:--pg-text={colors.text.primary} style:--pg-soft={colors.text.secondary}>
-  <header class="intro">
-    <h1 lang={score?.source.title ? 'es' : undefined}>{score?.source.title ?? 'Guitar karaoke demo'}</h1>
-    <p class="blurb">
-      Guitar karaoke demo. An original synthetic étude, generated for Nuit One: not a recording of anyone.
-    </p>
-  </header>
-
   {#if score}
-    {#if stageAvailable}
-      <div class="views" role="group" aria-label="View">
-        <button type="button" aria-pressed={!preferFlat} onclick={() => (preferFlat = false)}>3D neck</button>
-        <button type="button" aria-pressed={preferFlat} onclick={() => (preferFlat = true)}>Flat</button>
-      </div>
+    {#if data.twinStage && studio}
+      {@const { GuitarStudio, twin, processor, waveWorker } = studio}
+      <GuitarStudio demo={score} {twin} {processor} {waveWorker} />
+    {:else if data.twinStage && !unavailable}
+      <div class="stage-wait" role="status">Loading the classical guitar…</div>
+    {:else}
+      <header class="intro">
+        <h1 lang={score?.source.title ? 'es' : undefined}>{score?.source.title ?? 'Guitar karaoke demo'}</h1>
+        <p class="blurb">
+          Guitar karaoke demo. An original synthetic étude, generated for Nuit One: not a recording of anyone.
+        </p>
+      </header>
+      {#if unavailable}
+        <p role="alert" class="blurb">
+          The guitar model could not load. The basic demo is available.
+          <button class="retry" type="button" onclick={() => { pause(); loadStudio(); }}>Try again</button>
+        </p>
+      {/if}
+      <GuitarScore sheet={score} at={shownTime} running={playing} rate={speed} enabled={data.twinStage} />
+      <GuitarTransport
+        {playing}
+        time={Math.min(shownTime, duration)}
+        {duration}
+        {speed}
+        speeds={SPEEDS}
+        onToggle={toggle}
+        onRestart={() => seek(0)}
+        onSeek={seek}
+        onScrub={(seconds) => (scrubTime = seconds)}
+        onSpeed={changeSpeed}
+      />
     {/if}
-    {#if data.twinStage && !asked}
-      <div class="stage-wait" role="status">Loading the 3D neck…</div>
+    {#if dev && data.twinStage}
+      <details bind:open={audition}>
+        <summary>Preview a local sound bank</summary>
+        {#if audition}
+          {#await import('$lib/components/guitar/SoundPreview.svelte') then { default: SoundPreview }}
+            <SoundPreview />
+          {:catch}
+            <p role="alert">Could not open the sound preview. Reload the demo to try again.</p>
+          {/await}
+        {/if}
+      </details>
     {/if}
-    <!-- Once built, the stage stays while the flat view is shown, so that coming back to it is instant. -->
-    {#if stageAvailable && stageModule}
-      <div hidden={preferFlat}>
-        {#await stageModule}
-          <div class="stage-wait" role="status">Loading the 3D neck…</div>
-        {:then { default: TwinStage }}
-          <TwinStage
-            twinUrl={FRETTED_NECK_TWIN_URL}
-            provenanceUrl={FRETTED_NECK_PROVENANCE_URL}
-            events={stageEvents}
-            currentTime={shownTime}
-            {playing}
-            {speed}
-            shown={!preferFlat}
-            onfail={(why) => (stageFailure = why)}
-          />
-        {/await}
-      </div>
-    {/if}
-    {#if (!data.twinStage || asked) && !showStage}
-      {#if fallbackNote}<p class="blurb" role="status">{fallbackNote}</p>{/if}
-      <FretboardHighway performance={score} currentTime={shownTime} {playing} {speed} />
-    {/if}
-    <GuitarTransport
-      {playing}
-      time={Math.min(shownTime, duration)}
-      {duration}
-      {speed}
-      speeds={SPEEDS}
-      onToggle={toggle}
-      onRestart={() => seek(0)}
-      onSeek={seek}
-      onScrub={(seconds) => (scrubTime = seconds)}
-      onSpeed={changeSpeed}
-    />
   {:else}
     <p class="blurb">The demo piece could not be read.</p>
   {/if}
@@ -214,10 +185,18 @@
   .practice {
     display: grid;
     gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 1240px;
     margin: 0 auto;
     padding: 1.5rem 1.5rem 2.5rem;
     color: var(--pg-text);
+  }
+
+  .retry {
+    color: var(--pg-cyan);
+    min-height: 44px;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .intro {
@@ -239,38 +218,6 @@
     color: var(--pg-soft);
   }
 
-  .views {
-    display: inline-flex;
-    justify-self: start;
-    gap: 0.25rem;
-    padding: 0.1875rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-  }
-
-  .views button {
-    min-height: 2.75rem;
-    padding: 0 0.875rem;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--pg-soft);
-    background: transparent;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-  }
-
-  .views button[aria-pressed='true'] {
-    color: var(--pg-text);
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  .views button:focus-visible {
-    outline: 2px solid var(--pg-cyan);
-    outline-offset: 2px;
-  }
-
   /* Holds the place of the view while the browser is asked what it can draw. */
   .stage-wait {
     display: grid;
@@ -281,7 +228,7 @@
     min-height: 220px;
     max-height: 520px;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   @media (max-width: 560px) {

@@ -11,6 +11,7 @@
  */
 
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -22,6 +23,7 @@ import {
   Matrix4,
   Mesh,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   NormalBlending,
   type Object3D,
   PerspectiveCamera,
@@ -33,15 +35,22 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { frameNeck, neckSpan } from './camera.js';
+import { frameAssembly, frameNeck, neckSpan, type StageView } from './camera.js';
 import type { StageEvent } from './events.js';
 import { buildStageModel, type StageFrame, type StageModel, type StageSettings, stageFrame } from './frame.js';
 import { fitAxisScale, longestAxis, sameSurface, sliceAlongAxis } from './geometry.js';
 import type { TwinPack } from './pack.js';
+import { finish } from './surface.js';
 import { indexTwin, type TwinNode, type TwinString } from './twin.js';
 
 /** Colours as 0xRRGGBB. The pack carries no material: a page sets its own. */
 export interface StagePalette {
+  readonly soundboard: number;
+  readonly rim: number;
+  readonly back: number;
+  readonly brace: number;
+  readonly bridge: number;
+  readonly inlay: number;
   readonly neck: number;
   readonly board: number;
   readonly nut: number;
@@ -56,6 +65,12 @@ export interface StagePalette {
 }
 
 export const DEFAULT_PALETTE: StagePalette = {
+  soundboard: 0xe6ac64,
+  rim: 0x70371d,
+  back: 0x994d29,
+  brace: 0xf0c681,
+  bridge: 0x49271e,
+  inlay: 0x653322,
   neck: 0x8a5a3c,
   board: 0x2b1d17,
   nut: 0xe9e2cf,
@@ -137,7 +152,12 @@ function colourOf(source: TwinNode['source'] | undefined, palette: StagePalette)
   }
   if (source?.type === 'cartridge') {
     if (source.slug === 'fingerboard') return palette.board;
-    if (source.slug === 'string-nut') return palette.nut;
+    if (source.slug === 'string-nut' || source.slug === 'guitar-saddle') return palette.nut;
+    if (source.slug === 'guitar-plate') return source.part === 'back' ? palette.back : palette.soundboard;
+    if (source.slug === 'guitar-rim') return palette.rim;
+    if (source.slug === 'guitar-bridge') return palette.bridge;
+    if (source.slug === 'guitar-rosette') return palette.inlay;
+    if (source.slug === 'guitar-brace') return palette.brace;
   }
   return palette.neck;
 }
@@ -148,8 +168,17 @@ function shadedMaterial(colour: number): MeshLambertMaterial {
 }
 
 /** A material for instances, each of which can glow by its own `aLit`. */
-function instanceMaterial(colour: number, lit: Color): MeshLambertMaterial {
-  const material = shadedMaterial(colour);
+function instanceMaterial(colour: number, lit: Color, slug: string) {
+  const wood = slug.startsWith('guitar-') ? finish(slug) : '';
+  const material = wood
+    ? new MeshPhongMaterial({
+        color: colour,
+        emissive: colour,
+        emissiveIntensity: 0.23,
+        specular: slug === 'guitar-brace' ? 0x100d09 : 0x4d4133,
+        shininess: 24,
+      })
+    : shadedMaterial(colour);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLit = { value: lit };
     shader.vertexShader = shader.vertexShader
@@ -161,8 +190,19 @@ function instanceMaterial(colour: number, lit: Color): MeshLambertMaterial {
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uLit * vLit;',
       );
+    if (wood) {
+      const varying = 'varying vec3 vWood;\n';
+      shader.vertexShader =
+        varying +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvWood=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));',
+        );
+      shader.fragmentShader =
+        varying + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${wood}`);
+    }
   };
-  material.customProgramCacheKey = () => 'nuit-stage-instance';
+  material.customProgramCacheKey = () => `nuit-stage-instance-${slug}`;
   return material;
 }
 
@@ -338,6 +378,15 @@ function assertShaderParts(): void {
   if (missing.length > 0) throw new Error(`this three.js has no ${missing.join(', ')} in its Lambert shader`);
 }
 
+type Layer = 'outside' | 'rim' | 'front' | 'rear';
+
+function layerOf(node: string): Layer {
+  if (node === 'rim') return 'rim';
+  if (node === 'back' || node.startsWith('brace_back_')) return 'rear';
+  if (node === 'soundboard' || node === 'rosette' || node.startsWith('brace_')) return 'front';
+  return 'outside';
+}
+
 export class Stage {
   /** Everything to draw: the instrument, the marks and the one light. World units are millimetres. */
   readonly object: Group;
@@ -357,6 +406,12 @@ export class Stage {
   private stale = true;
   private current: StageFrame;
   private aspect = 16 / 9;
+  private readonly layers = new Map<Object3D, Layer>();
+  private readonly boxes = { outside: new Box3(), rim: new Box3(), front: new Box3(), rear: new Box3() };
+  private view: StageView = 'neck';
+  private tilt = 24;
+  private readonly keyLight: DirectionalLight;
+  private readonly interior: { material: MeshLambertMaterial | MeshPhongMaterial; colour: Color }[] = [];
 
   private constructor(
     pack: TwinPack,
@@ -387,6 +442,9 @@ export class Stage {
     // Strings: each its own mesh, cut along its length and bent by its material.
     const fixed: Part[] = [];
     for (const part of read.parts) {
+      part.geometry.computeBoundingBox();
+      const bounds = part.geometry.boundingBox;
+      if (bounds) this.boxes[layerOf(part.node)].union(bounds.clone().applyMatrix4(part.matrix));
       const stringIndex = stringByNode.get(part.node);
       const string = stringIndex === undefined ? undefined : twin.strings[stringIndex];
       if (stringIndex === undefined || !string || this.strings[stringIndex]) {
@@ -404,6 +462,7 @@ export class Stage {
       // The shader moves vertices off the mesh's own bounds.
       mesh.frustumCulled = false;
       this.frame.add(mesh);
+      this.layers.set(mesh, 'outside');
       this.strings[stringIndex] = view;
       this.disposables.push(geometry, view.material);
       triangles += (geometry.getIndex()?.count ?? 0) / 3;
@@ -413,7 +472,7 @@ export class Stage {
     // Everything else: parts drawn from one thing whose meshes are one shape are instances of it.
     const groups = new Map<string, { reference: Part; members: { part: Part; scale: [number, number, number] }[] }[]>();
     for (const part of fixed) {
-      const key = sourceKey(part.source);
+      const key = `${layerOf(part.node)}/${sourceKey(part.source)}`;
       const sameSource = groups.get(key) ?? [];
       groups.set(key, sameSource);
       const tolerance = SAME_SHAPE_MM / unitLength(part.matrix);
@@ -434,7 +493,12 @@ export class Stage {
         const attribute = new InstancedBufferAttribute(new Float32Array(group.members.length), 1);
         attribute.setUsage(DynamicDrawUsage);
         geometry.setAttribute('aLit', attribute);
-        const material = instanceMaterial(colourOf(group.reference.source, palette), this.litColour);
+        const source = group.reference.source;
+        const material = instanceMaterial(
+          colourOf(source, palette),
+          this.litColour,
+          source?.type === 'cartridge' ? source.slug : '',
+        );
         const mesh = new InstancedMesh(geometry, material, group.members.length);
         mesh.name = sourceKey(group.reference.source);
         const stretch = new Matrix4();
@@ -449,6 +513,8 @@ export class Stage {
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
         this.frame.add(mesh);
+        this.layers.set(mesh, layerOf(group.reference.node));
+        if (layerOf(group.reference.node) === 'rear') this.interior.push({ material, colour: material.color.clone() });
         this.disposables.push(geometry, material, mesh);
         triangles +=
           ((geometry.getIndex()?.count ?? geometry.getAttribute('position').count) / 3) * group.members.length;
@@ -461,10 +527,39 @@ export class Stage {
     this.frame.add(this.marks);
     drawn += 1;
 
-    // One light, over the player's shoulder. No shadows.
+    // One fixed key. The assembly uses a cached shadow of its own surfaces.
     const light = new DirectionalLight(0xffffff, 2.6);
     light.position.set(-0.35, 1, 0.55);
     this.object.add(light);
+    this.keyLight = light;
+    if (!this.boxes.rim.isEmpty()) {
+      const bounds = this.boxes.outside.clone().union(this.boxes.rim).union(this.boxes.front).union(this.boxes.rear);
+      const radius = bounds.getSize(new Vector3()).length() * 0.54;
+      const camera = light.shadow.camera;
+      Object.assign(camera, {
+        left: -radius,
+        right: radius,
+        top: radius,
+        bottom: -radius,
+        near: radius * 0.5,
+        far: radius * 4,
+      });
+      camera.updateProjectionMatrix();
+      light.shadow.mapSize.set(2048, 2048);
+      light.shadow.normalBias = 0.32;
+      light.shadow.bias = -0.00008;
+      light.shadow.radius = 2.8;
+      light.castShadow = true;
+      light.shadow.autoUpdate = false;
+      for (const mesh of this.layers.keys()) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+      this.object.add(light.target);
+      this.disposables.push(light.shadow);
+      bounds.getCenter(light.target.position).applyMatrix4(this.frame.matrix);
+      this.lightAssembly();
+    }
 
     this.camera = new PerspectiveCamera();
     this.counts = { drawn, triangles: Math.round(triangles), instanced, nodes: pack.twin.nodes.length };
@@ -573,10 +668,49 @@ export class Stage {
     return marks;
   }
 
+  private lightAssembly() {
+    const inside = this.view === 'back' || this.view === 'braces';
+    for (const { material, colour } of this.interior) {
+      material.color.copy(colour).multiplyScalar(inside ? 1 : 0.085);
+      material.emissiveIntensity = inside ? 0.22 : 0.016;
+    }
+    const light = this.keyLight;
+    if (!light.castShadow) return;
+    // Use a lower raking angle on the open plates to show the bar tapers.
+    light.position
+      .set(inside ? -0.43 : -0.29, this.view === 'braces' ? -1 : 1, inside ? 0.23 : 0.58)
+      .setLength(light.shadow.camera.far * 0.55)
+      .add(light.target.position);
+    light.shadow.needsUpdate = true;
+  }
+
+  setView(view: StageView, tilt = 24) {
+    if (this.view === view && tilt === this.tilt) return;
+    const changed = view !== this.view;
+    this.view = view;
+    this.tilt = tilt;
+    const inside = view === 'braces' || view === 'back';
+    for (const [object, layer] of this.layers) {
+      // Removing the rear exposes the top from underneath. Removing the top
+      // exposes the three bars of the back. Every retained transform is original.
+      object.visible = !inside || layer === 'rim' || layer === (view === 'braces' ? 'front' : 'rear');
+    }
+    this.marks.visible = view === 'neck';
+    if (changed) this.lightAssembly();
+    this.setAspect(this.aspect);
+  }
+
   /** Tells the stage the shape of what it is drawn on, as width over height. */
   setAspect(aspect: number): void {
     this.aspect = Number.isFinite(aspect) && aspect > 0 ? aspect : this.aspect;
-    const framing = frameNeck(neckSpan(this.model.twin, this.model.placed), { aspect: this.aspect });
+    const box = this.boxes.rim.clone();
+    if (this.view !== 'back') box.union(this.boxes.front);
+    if (this.view !== 'braces') box.union(this.boxes.rear);
+    if (this.view === 'guitar') box.union(this.boxes.outside);
+    const framing =
+      this.view === 'neck' || box.isEmpty()
+        ? frameNeck(neckSpan(this.model.twin, this.model.placed), { aspect: this.aspect })
+        : frameAssembly(box.min.toArray(), box.max.toArray(), this.aspect, this.tilt, this.view === 'braces');
     this.object.updateMatrixWorld(true);
     const toWorld = this.frame.matrixWorld;
     this.camera.fov = framing.fovDegrees;

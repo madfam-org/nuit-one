@@ -336,6 +336,8 @@
   }
 
   .speed span {
+    display: grid;
+    place-items: center;
     min-width: 2.75rem;
     padding: 0.4375rem 0.5rem;
     font-size: 0.75rem;
@@ -353,8 +355,9 @@
   }
 
   .speed input:checked + span {
-    color: var(--tp-base);
-    background: var(--tp-cyan);
+    color: var(--tp-cyan);
+    background: color-mix(in srgb, var(--tp-cyan) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tp-cyan) 50%, transparent);
   }
 
   .speed input:focus-visible + span {
@@ -384,7 +387,23 @@
     border: 0;
   }
 
+  @media (any-pointer: coarse), (max-width: 560px) {
+    .restart,
+    .speed span {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .scrub {
+      min-height: 44px;
+    }
+  }
+
   @media (max-width: 560px) {
+    .row {
+      gap: 0.5rem;
+    }
+
     .transport {
       padding: 0.625rem 0.75rem;
     }
@@ -395,7 +414,12 @@
     }
 
     .time {
+      display: grid;
       min-width: 0;
+    }
+
+    .of {
+      margin-left: 0;
     }
 
     .speeds {

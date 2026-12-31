@@ -91,3 +91,29 @@ pack's `NOTICE.md`, in [NOTICES.md](../../NOTICES.md) and in the commands above,
 - A warning from the builder is kept in the provenance. This pack carries one: the neck cartridge's
   constraint `scale_length <= 420`, which tells a maker that a neck this long does not fit most printer
   beds. It is advice about making the part and does not change the drawing.
+
+## Audition a Vibes bank locally
+
+With `TWIN_STAGE_ENABLED=true` in development, open `/practice/guitar/demo` and
+expand **Preview a local sound bank**. Choose the JSON from **Export for Nuit.one**
+in Vibes. It stays in the browser. This preview leaves the demo transport, the
+committed twin pack and the production switch unchanged.
+
+The [guitar reader](../../apps/web/src/lib/guitar/sound-bank.ts) checks the bank's
+geometry identifiers, tuning, playable names, notes and lengths against the stage
+index. The preview plays a simulated voice on demand and saves 48 kHz mono WAV.
+Use **Same note** to compare two string lengths at one pitch. Sound graphs and
+their frequency response belong to Vibes. For an exact source comparison, use
+`ho-sound verify` with the original collection, pack and reference frequency.
+
+To open the same component offline, run this command from `apps/web` with a
+verified bank and a new output path outside the repository.
+
+```sh
+node tools/sound-preview.mjs "$BANK" "$OUTPUT/Listen.html"
+```
+
+The HTML embeds the bank and twin data. Keep it local with the pack's
+[notice](../../apps/web/static/twins/fretted-neck-assembly/classical-650/NOTICE.md)
+and [licence](../../apps/web/static/twins/CERN-OHL-W-2.0.txt). Sound studies
+with an unset licence are local drafts.
