@@ -39,6 +39,8 @@ For an isolated pluck from [Vibes Lab](https://vibes-lab.madfam.io/), choose **E
 
 With the local development server and demo switch enabled as above, expand **Preview a local sound bank** under the guitar demo. Choose **Open a Vibes bank**. The file stays in the browser. The reader checks the twin, the source and model identifiers, every string and stop, and the mode limits before playing. Use the fretboard or arrow keys to move between positions. **Same note** keeps unisons on different strings distinct. Switch plucking positions to hear the change in spectrum. **Save WAV** exports the isolated note as 48 kHz, 16-bit mono PCM. The full instrument in the studio has a separate stereo performance renderer.
 
+The preview plays on its own and leaves the demo's transport, score and twin pack unchanged. The [reader](../../apps/web/src/lib/guitar/sound-bank.ts) checks that a bank fits this neck. It does not rebuild the voices from their sound graphs. To compare a bank byte for byte with its source, run [`ho-sound verify`](https://github.com/madfam-org/hyperobjects-spec/blob/main/docs/SOUND_COMPLEXES.md) with the original sound collection, this neck pack and the bank's reference frequency. Neither the preview nor the page below checks a study's licence. A `null` licence means a local draft, with no grant to redistribute it.
+
 To make a standalone preview with no server or account, run these commands from `apps/web` after installing dependencies.
 
 ```sh
@@ -47,7 +49,7 @@ curl -fsS 'https://vibes-lab.madfam.io/api/v1/bank?reference_hz=440' -o "$out/ba
 node tools/sound-preview.mjs "$out/bank.json" "$out/preview.html"
 ```
 
-Open the resulting HTML file directly. Use `reference_hz=432` and a fresh output path to try the other reference tuning. Each published bank contains two plucks with 120 positions apiece. The standalone page embeds the selected bank, neck data and provenance. Keep it local. The preview control is excluded from production builds, and the normal demo switch stays off by default.
+Open the resulting HTML file directly. Use `reference_hz=432` and a fresh output path to try the other reference tuning. Each published bank contains two plucks with 120 positions apiece. The standalone page embeds the selected bank, neck data and provenance. Keep it local, with the neck pack's [notice](../../apps/web/static/twins/fretted-neck-assembly/classical-650/NOTICE.md) and [licence](../../apps/web/static/twins/CERN-OHL-W-2.0.txt). The preview control is excluded from production builds, and the normal demo switch stays off by default.
 
 ## Render a score without the browser
 
