@@ -104,6 +104,21 @@ describe('full-resolution voice dispatch', () => {
     expect(strikes.size).toBe(8 * 60);
   });
 
+  it('lets the selected note sound while a secondary worker is still loading', () => {
+    const { pool, threads, log, ids } = session();
+    threads[0].loaded();
+    expect(log).toMatchObject([{ type: 'ready', header: { index: 3 } }]);
+    pool.play(1, 3, settings);
+    expect(ids()).toEqual([1]);
+    const second = threads[1].loaded();
+    pool.play(2, 0, settings);
+    expect(threads[1].sent[1]).toMatchObject({ ...second, type: 'play', primedFrames: 12 });
+    expect(ids()).toEqual([1, 2]);
+    threads[2].loaded();
+    expect(log.filter((m) => m.type === 'ready')).toHaveLength(1);
+    pool.close();
+  });
+
   it('presents just the selection and consumes each matching opening once', () => {
     const { pool, threads, log, ids } = session();
     const second = threads[1].loaded();
@@ -166,6 +181,7 @@ describe('full-resolution voice dispatch', () => {
     const { pool, threads, ids, log } = session();
     threads[0].loaded();
     threads[1].loaded();
+    expect(log.splice(0)).toMatchObject([{ type: 'ready', header: { index: 3 } }]);
     pool.play(1, 3, { velocity: 0.3 });
     pool.play(2, 0, settings);
     pool.stop();
@@ -174,6 +190,7 @@ describe('full-resolution voice dispatch', () => {
     expect(log).toHaveLength(0);
     pool.play(3, 5, settings);
     expect(ids()).toEqual([]);
+    expect(threads[2].sent.at(-1)).toMatchObject({ type: 'play', id: 3, primedFrames: undefined });
     expect(threads.every((t) => t.sent.some((m) => m.type === 'stop'))).toBe(true);
     pool.close();
     expect(threads.every((t) => t.stopped)).toBe(true);

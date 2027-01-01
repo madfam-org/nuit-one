@@ -32,7 +32,7 @@ async function save(page: Page, name: RegExp, rate: number) {
   expect(bytes.readUInt32LE(24)).toBe(rate);
   expect(bytes.readUInt32LE(40)).toBe(bytes.length - 44);
   expect(bytes.subarray(44).some((v) => v > 8 && v < 247)).toBeTruthy();
-  return (bytes.length - 44) / 6;
+  return { frames: (bytes.length - 44) / 6, pcm: bytes.subarray(44) };
 }
 
 test('a keyboard gesture can be seen, frozen, stepped, replayed and rendered without fetching audio', async ({
@@ -83,13 +83,16 @@ test('a keyboard gesture can be seen, frozen, stepped, replayed and rendered wit
   await expect(ui.locator('dt').filter({ hasText: 'Graph port' }).locator('+dd')).toHaveText('0');
   const cad = ui.getByRole('link', { name: 'Inspect parts in Yantra4D' });
   const lab = ui.getByRole('link', { name: 'Vibes Lab' });
-  await expect(cad).toHaveAttribute('href', 'https://app.yantra4d.com/projects?instrument=classical-guitar&port=0');
-  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=0#classical-guitar');
-  const n = await save(page, /Save gesture/, 48000);
+  await expect(cad).toHaveAttribute(
+    'href',
+    'https://app.yantra4d.com/projects?instrument=classical-guitar&port=0&effort=75',
+  );
+  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=0&effort=75#classical-guitar');
+  const { frames: n } = await save(page, /Save gesture/, 48000);
   expect(n).toBe(Number(await at.getAttribute('max')) + 1);
   await button('Render at 24-bit').click();
   await expect(ui.getByRole('link', { name: /Save WAV/ })).toBeVisible({ timeout: 15000 });
-  expect(await save(page, /Save WAV/, 96000)).toBe(2 * n);
+  expect((await save(page, /Save WAV/, 96000)).frames).toBe(2 * n);
   await ui.locator('summary').click();
   await button('Go live').click();
   await button('Colour').click();
@@ -102,14 +105,99 @@ test('a keyboard gesture can be seen, frozen, stepped, replayed and rendered wit
   await freeze(page);
   await expect.poll(() => new URL(page.url()).searchParams.get('port')).toBe('1');
   await ui.locator('summary').click();
-  await expect(cad).toHaveAttribute('href', 'https://app.yantra4d.com/projects?instrument=classical-guitar&port=1');
+  await expect(cad).toHaveAttribute(
+    'href',
+    'https://app.yantra4d.com/projects?instrument=classical-guitar&port=1&effort=75',
+  );
   await ui.getByLabel('Recent gestures').selectOption('1');
   await expect.poll(() => new URL(page.url()).searchParams.get('port')).toBe('0');
-  await expect(cad).toHaveAttribute('href', 'https://app.yantra4d.com/projects?instrument=classical-guitar&port=0');
-  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=0#classical-guitar');
+  await expect(cad).toHaveAttribute(
+    'href',
+    'https://app.yantra4d.com/projects?instrument=classical-guitar&port=0&effort=75',
+  );
+  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=0&effort=75#classical-guitar');
   await expect(ui.getByText('329.63 Hz', { exact: true })).toBeVisible();
   expect(requests.filter((u) => /\.(wav|mp3|ogg|flac|m4a|aac)(\?|$)/i.test(u))).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('dragging a pen uses pressure at the new key for the saved gesture', async ({ page }) => {
+  await visit(page, '?instrument=classical-guitar&port=0&effort=95');
+  const ui = room(page);
+  // Preserve native pointer capture and hit testing. Supply the pressure
+  // reported by a pen at first contact and as it crosses the next key.
+  await page.evaluate(() => {
+    const pen = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !event.buttons) return;
+      Object.defineProperties(event, {
+        pointerType: { value: 'pen' },
+        pressure: { value: event.type === 'pointerdown' ? 0.5 : 0.25 },
+      });
+    };
+    window.addEventListener('pointerdown', pen, true);
+    window.addEventListener('pointermove', pen, true);
+  });
+  const first = ui.locator('[data-port="0"]');
+  const second = ui.locator('[data-port="1"]');
+  await first.hover();
+  const target = await second.boundingBox();
+  if (!target) throw new Error('The next fret is missing');
+  await page.mouse.down();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  await page.mouse.up();
+  await freeze(page);
+  await ui.locator('summary').click();
+  await expect(ui.getByRole('link', { name: 'Vibes Lab' })).toHaveAttribute(
+    'href',
+    'https://vibes-lab.madfam.io/?port=1&effort=31#classical-guitar',
+  );
+});
+
+test('a fast change on a wind instrument replaces the pending release on both audio gains', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const cancel = AudioParam.prototype.cancelScheduledValues;
+    const cuts: number[] = [];
+    let first = true;
+    Object.defineProperty(window, 'cuts', { value: cuts });
+    AudioParam.prototype.cancelScheduledValues = function (at) {
+      cuts.push(at);
+      return cancel.call(this, at);
+    };
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      if (!first || !this.buffer || this.buffer.length < 1000) return;
+      first = false;
+      // Trigger the transition at the first scheduled attack, even when
+      // bringing up the worker or resuming the device took a long time.
+      queueMicrotask(() => {
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'a', code: 'KeyA' }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS' }));
+      });
+    };
+  });
+  await page.goto(url + '?instrument=oboe&port=0&air=530');
+  const ui = room(page);
+  await expect(ui.locator('[data-port="0"]')).toBeEnabled({ timeout: 15000 });
+  await page.keyboard.down('a');
+  await expect(ui.locator('[data-port="1"]')).toHaveClass(/chosen/);
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'cuts').length)).toBe(2);
+  const cuts = await page.evaluate(() => Reflect.get(window, 'cuts'));
+  expect(cuts[0]).toBe(cuts[1]);
+  await page.keyboard.up('a');
+  const track = await freeze(page);
+  await page.keyboard.up('s');
+  await ui.getByLabel('Recent gestures').selectOption('1');
+  await expect.poll(() => new URL(page.url()).searchParams.get('port')).toBe('0');
+  const frames = Number(await track.getAttribute('max')) + 1;
+  expect(frames).toBeGreaterThanOrEqual(Math.floor((0.042 + 1.8 * 0.043) * 48000));
+  expect(frames).toBeLessThan(0.17 * 48000);
+  await ui.locator('summary').click();
+  const captured = await save(page, /Save gesture/, 48000);
+  await ui.getByLabel('Render sample rate').selectOption({ label: '48 kHz' });
+  await ui.getByRole('button', { name: 'Render at 24-bit' }).click();
+  const printed = await save(page, /Save WAV/, 48000);
+  expect(printed.pcm.equals(captured.pcm)).toBe(true);
 });
 
 test('a Vibes air setting follows the played note through freeze, history and the return link', async ({ page }) => {
@@ -130,14 +218,14 @@ test('a Vibes air setting follows the played note through freeze, history and th
   await ui.locator('summary').click();
   const measured = ui.locator('dt').filter({ hasText: 'Air rise' }).locator('+dd');
   const lab = ui.getByRole('link', { name: 'Vibes Lab' });
-  const raised = 'https://vibes-lab.madfam.io/?port=12&air=1400#reed-organ';
+  const raised = 'https://vibes-lab.madfam.io/?port=12&air=1400&effort=75#reed-organ';
   await expect(measured).toHaveText('1400 ms');
   await expect(lab).toHaveAttribute('href', raised);
   await button('Go live').click();
   await ui.locator('.again').click();
   await freeze(page);
   await expect(measured).toHaveText('0 ms');
-  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=12#reed-organ');
+  await expect(lab).toHaveAttribute('href', 'https://vibes-lab.madfam.io/?port=12&effort=75#reed-organ');
   await ui.getByLabel('Recent gestures').selectOption('1');
   await expect(measured).toHaveText('1400 ms');
   await expect(lab).toHaveAttribute('href', raised);
@@ -290,6 +378,26 @@ test.describe('mobile instrument', () => {
     await expect(ui.locator('.side')).toHaveCSS('border-top-style', 'dotted');
   });
 
+  test('a slow background worker cannot block a selected bar or a freeze', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { value: 3 });
+      let scheduled = 0;
+      Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+        apply(send, receiver, args) {
+          if (args[0]?.type === 'load' && args[0].preview && scheduled++ > 0) {
+            document.body.dataset.waitingForAttack = 'true';
+            return;
+          }
+          return Reflect.apply(send, receiver, args);
+        },
+      });
+    });
+    await page.goto(`${url}?instrument=xylophone&view=inspect`);
+    await expect(page.locator('body')).toHaveAttribute('data-waiting-for-attack', 'true');
+    await room(page).locator('.stage .primary').tap();
+    await freeze(page);
+  });
+
   test('exposes the whole opening neck and uses full touch targets with a single search focus ring', async ({
     page,
   }) => {
@@ -438,11 +546,11 @@ test.describe('mobile instrument', () => {
     await ui.locator('summary').tap();
     await expect(ui.getByRole('link', { name: 'Vibes Lab' })).toHaveAttribute(
       'href',
-      'https://vibes-lab.madfam.io/?port=9&air=1400#reed-organ',
+      'https://vibes-lab.madfam.io/?port=9&air=1400&effort=75#reed-organ',
     );
     await expect(ui.locator('a[href^="https://app.yantra4d.com/projects"]')).toHaveAttribute(
       'href',
-      'https://app.yantra4d.com/projects?instrument=reed-organ&port=9',
+      'https://app.yantra4d.com/projects?instrument=reed-organ&port=9&air=1400&effort=75',
     );
   });
 
@@ -460,4 +568,91 @@ test.describe('mobile instrument', () => {
     await expect(ui.getByRole('button', { name: 'Pluck E4' })).toBeVisible();
     await expect(ui.getByRole('alert')).toHaveCount(0);
   });
+});
+
+test('the next action follows technique and tuning without relabelling the capture', async ({ page }) => {
+  const ui = room(page);
+  await page.goto(url + '?instrument=violin&port=3&technique=pizzicato&signal=clean');
+  const button = ui.locator('.stage .primary');
+  await expect(button).toHaveText(/^Pluck /);
+  const first = await button.innerText();
+  await ui.getByRole('button', { name: 'Shape sound' }).click();
+  await ui.getByLabel('Technique').selectOption('main');
+  await expect(button).toHaveText(first.replace('Pluck', 'Bow'));
+  await ui.getByRole('slider', { name: /Tuning/ }).press('Home');
+  await expect(button).not.toHaveText(first.replace('Pluck', 'Bow'));
+  await ui.getByRole('slider', { name: /Tuning/ }).press('End');
+  await expect(button).not.toHaveText(first.replace('Pluck', 'Bow'));
+});
+
+test('requested points and amp settings remain distinct from the audible result', async ({ page }) => {
+  const ui = room(page);
+  await page.goto(url + '?instrument=bell&port=0&contact=2&hardness=0&effort=62&view=inspect');
+  await ui.getByRole('button', { name: 'Shape sound' }).click();
+  await expect(ui.getByText('Grip limits the strike to 9.37%.')).toBeVisible();
+  await ui.getByRole('button', { name: 'Shape sound' }).click();
+  await ui.locator('.stage .primary').click();
+  await freeze(page);
+  await expect(ui.getByText('Flattened profile · contact at 9.4%')).toBeVisible();
+  await ui.locator('summary').click();
+  await expect(ui.locator('dt').filter({ hasText: 'Primary contact' }).locator('+dd')).toHaveText('9.37%');
+  await expect(ui.getByRole('link', { name: 'Vibes Lab' })).toHaveAttribute('href', /contact=2(?:&|#)/);
+  await page.goto(url + '?instrument=electric-guitar&port=22&signal=clean&fit=1&view=inspect');
+  await ui.locator('summary').click();
+  await expect(ui.locator('dt').filter({ hasText: 'Signal path' }).locator('+dd')).toContainText('Raise calibration');
+  await expect(ui.getByRole('link', { name: 'Vibes Lab' })).toHaveAttribute('href', /signal=clean/);
+});
+
+test('a stopped course keeps its real stroke through inspection, history and both return links', async ({ page }) => {
+  const ui = room(page);
+  const button = (name: string) => ui.getByRole('button', { name, exact: true });
+  await page.goto(
+    `${url}?instrument=mandolin&port=7&effort=37&contact=67&hardness=24&shift=-18.476532&stroke=reverse&view=inspect`,
+  );
+  await expect(ui.locator('.stage .primary')).toBeVisible({ timeout: 15000 });
+  await ui.locator('.stage .primary').click();
+  await freeze(page);
+  await button('Shape sound').click();
+  const stroke = ui.getByLabel('Course stroke');
+  await expect(stroke).toHaveValue('reverse');
+  await expect(ui.getByRole('slider', { name: 'Contact' })).toHaveValue('0.67');
+  await expect(ui.getByRole('slider', { name: 'Hardness' })).toHaveValue('0.24');
+  await stroke.selectOption('forward');
+  await button('Shape sound').click();
+  await ui.locator('summary').click();
+  const travel = ui.locator('dt').filter({ hasText: 'String arrivals' }).locator('+dd');
+  await expect(travel).toHaveText('0 · 2.963 ms');
+  // Even after the controls change, a fresh render must reproduce both
+  // channels of the original 750 ms attack, including the fractional delay.
+  const captured = await save(page, /Save gesture/, 48000);
+  await ui.getByLabel('Render sample rate').selectOption({ label: '48 kHz' });
+  await button('Render at 24-bit').click();
+  await expect(ui.getByRole('link', { name: /Save WAV/ })).toBeVisible({ timeout: 15000 });
+  const rendered = await save(page, /Save WAV/, 48000);
+  expect(rendered.frames).toBe(captured.frames);
+  const opening = 36000 * 6;
+  expect(rendered.pcm.subarray(0, opening).equals(captured.pcm.subarray(0, opening))).toBe(true);
+  const lab = ui.getByRole('link', { name: 'Vibes Lab' });
+  const cad = ui.getByRole('link', { name: 'Inspect parts in Yantra4D' });
+  for (const link of [lab, cad]) {
+    const params = new URL((await link.getAttribute('href')) ?? '').searchParams;
+    expect(Object.fromEntries(params)).toMatchObject({
+      port: '7',
+      effort: '37',
+      contact: '67',
+      hardness: '24',
+      shift: '-18.476532',
+      stroke: 'reverse',
+    });
+  }
+  await button('Go live').click();
+  await ui.locator('.again').click();
+  // Freeze was already available for the previous take. The replay button
+  // disappears at the onset of this new, independently rendered stroke.
+  await expect(ui.locator('.again')).toBeHidden();
+  await freeze(page);
+  await expect(lab).toHaveAttribute('href', /stroke=forward/);
+  await ui.getByLabel('Recent gestures').selectOption('1');
+  await expect(cad).toHaveAttribute('href', /stroke=reverse/);
+  await expect(lab).toHaveAttribute('href', /stroke=reverse/);
 });

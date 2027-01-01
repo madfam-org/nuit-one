@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { airHold, held } from './air.js';
-import { append, finish, gain, limit, position, release, take } from './capture.js';
+import { append, finish, gain, limit, pendingLift, position, release, take } from './capture.js';
 import type { Player, Voice } from './contract.js';
 import { audible, ended, frameAt, inspectAt, rateLabel, rates, sounding, waveWindow } from './inspection.js';
 
@@ -40,17 +40,45 @@ describe('captured audio and model share a sample clock', () => {
   it('applies the same release before and after the scheduling boundary', () => {
     const a = fixture(),
       b = fixture();
-    append(a, 0, block(5000));
-    append(b, 0, block(360));
+    append(a, 0, block(5000, 0.83, 0.64));
+    append(b, 0, block(360, 0.83, 0.64));
     release(a, 230, 0.01);
     release(b, 230, 0.01);
-    append(b, 360, block(4640));
+    append(b, 360, block(4640, 0.83, 0.64));
     expect([...a.mid.subarray(0, 5000)]).toEqual([...b.mid.subarray(0, 5000)]);
     expect(gain(a, 230)).toBe(1);
     expect(gain(a, 710)).toBeCloseTo(0.001, 10);
-    expect(a.channels[1][710]).toBeCloseTo(0.25e-3, 8);
+    expect(a.channels[1][710]).toBeCloseTo(0.64e-3, 8);
     expect(ended(b, b.start + 0.5)).toBe(true);
     expect(limit(a)).toBe(1093);
+  });
+
+  it.each([0, 4800, 12400])('replaces a pending air release exactly with %i frames queued', (n) => {
+    const saved = fixture();
+    const single = fixture();
+    for (const s of [saved, single]) {
+      Object.assign(s.voice.c, { airRise: 0.53, end: 1 });
+      append(s, 0, block(n, 0.33, -0.14));
+    }
+    const first = Math.round(rate * 0.17);
+    const pending = pendingLift(saved, first);
+    release(saved, first, 0.102);
+    const more = block(14560, 0.83, 0.64);
+    pending.keep(n, more, 7);
+    for (const s of [saved, single]) append(s, n, more, 7);
+    pending.restore();
+    for (const s of [saved, single]) {
+      release(s, Math.round(rate * 0.15), 0.043);
+      append(s, n + more[0].length, block(256));
+    }
+    expect(saved.hold).toEqual(single.hold);
+    expect(saved.released).toBe(7200);
+    expect(saved.gaps).toBe(7);
+    expect(saved.peak).toBe(single.peak);
+    expect(saved.crest).toBe(single.crest);
+    for (const [i, samples] of [...saved.channels, saved.mid].entries()) {
+      expect(Buffer.from(samples.buffer).equals(Buffer.from([...single.channels, single.mid][i].buffer))).toBe(true);
+    }
   });
 
   it('keeps a full waveform window and an exact cursor when frozen on the last frame', () => {

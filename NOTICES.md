@@ -6,8 +6,10 @@ not replace them.
 
 ## Synesthesia
 
-[The practice bundle](apps/web/static/instruments) includes the original MIT
-[player](apps/web/static/instruments/player) and compiled performance graphs
+[The practice bundle](apps/web/static/instruments) includes the MIT
+[reference player](apps/web/static/instruments/player),
+[gesture modules and response profiles](apps/web/static/instruments/playing)
+and compiled performance graphs
 from [sound-hyperobjects](https://github.com/madfam-org/sound-hyperobjects).
 The [catalogue](apps/web/static/instruments/catalogue.json) identifies the
 exact graph, player, compiler and geometry revisions and program digests. See the

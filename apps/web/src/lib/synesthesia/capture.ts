@@ -67,6 +67,39 @@ export function limit(sample: Take) {
   return Math.max(0, Math.min(sample.filled, Math.ceil(sample.released + sample.fall * 1.8)) - 1);
 }
 
+// A short tap schedules a minimum hold. Until the device reaches it, a
+// new note on the same course can replace that release with a faster one.
+// Keep the queued, unfaded samples on the live job only. Inverting an
+// already rounded fade loses precision and can divide by zero.
+export function pendingLift(sample: Take, frame: number) {
+  const blocks: { start: number; channels: Channels }[] = [];
+  function keep(start: number, channels: Channels, skip = 0, length = channels[0].length) {
+    const offset = Math.max(frame - start, skip);
+    if (offset >= length) return;
+    blocks.push({
+      start: start + offset,
+      channels: [channels[0].slice(offset, length), channels[1].slice(offset, length)],
+    });
+  }
+  keep(0, sample.channels, 0, sample.filled);
+  function restore() {
+    for (const {
+      start,
+      channels: [left, right],
+    } of blocks) {
+      sample.channels[0].set(left, start);
+      sample.channels[1].set(right, start);
+      for (let i = 0; i < left.length; i++) sample.mid[start + i] = (left[i] + right[i]) * 0.5;
+    }
+    blocks.length = 0;
+    sample.released = sample.voice.c.frames;
+    sample.fall = 0;
+    sample.hold = undefined;
+    peak(sample);
+  }
+  return { keep, restore };
+}
+
 export function release(sample: Take, frame: number, seconds: number) {
   const when = clamp(Math.round(frame), 0, sample.voice.c.frames);
   if (when >= sample.released) return;
@@ -108,10 +141,12 @@ export function append(sample: Take, start: number, block: Channels, skip = 0) {
       b = block[1][i] * v;
     sample.channels[0][j] = a;
     sample.channels[1][j] = b;
-    const m = (a + b) * 0.5;
-    sample.mid[j] = m;
-    if (Math.abs(m) > sample.peak) {
-      sample.peak = Math.abs(m);
+    // Round the dry mid channel once, just as release() does when the
+    // block arrives before the key lift. Track the actual stored peak.
+    sample.mid[j] = Math.fround((block[0][i] + block[1][i]) * 0.5) * v;
+    const magnitude = Math.abs(sample.mid[j]);
+    if (magnitude > sample.peak) {
+      sample.peak = magnitude;
       sample.crest = j;
     }
   }

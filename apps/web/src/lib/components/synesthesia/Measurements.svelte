@@ -2,7 +2,7 @@
 
   import {gain,limit,type Take} from '$lib/synesthesia/capture.js';
 import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contract.js';
-  import {hasCleanPath,hasLowReeds,shareResponse,usesAir} from '$lib/synesthesia/gesture.js';
+  import {hasCleanPath,hasContact,hasLowReeds,shareResponse,usesAir} from '$lib/synesthesia/gesture.js';
   import {formatTime} from '$lib/synesthesia/inspection.js';
   import {playableName,pretty} from '$lib/synesthesia/keys.js';
   import {sourceLink} from '$lib/synesthesia/load.js';
@@ -18,12 +18,21 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
   const v=$derived(sample.voice);
   const origin=$derived(v.net.origin);
   const air=$derived(Math.round((v.c.airRise??0)*1000));
-  const lab=$derived.by(()=>{
+  const drive=$derived.by(()=>{
     const query=new URLSearchParams({port:String(sample.port)});
     if(air)query.set('air',String(air));
     shareResponse(query,v);
-    return 'https://vibes-lab.madfam.io/?'+query+'#'+item.slug;
+    return query.toString();
   });
+  const lab=$derived('https://vibes-lab.madfam.io/?'+drive+'#'+item.slug);
+  const studio=$derived('https://app.yantra4d.com/projects?instrument='+item.slug+'&'+drive);
+  function endpoint(to:number){
+    const params=new URLSearchParams(drive);
+    params.set('port',String(to));
+    params.delete('to');
+    params.delete('sweep');
+    return 'https://app.yantra4d.com/projects?instrument=theremin&'+params;
+  }
   const t=$derived(frame/v.c.rate);
   const hand=$derived(v.c.phrase?.field?api.sweepAt(v,t):null);
   const assembly=$derived('https://github.com/madfam-org/solid-hyperobjects/tree/'+origin.commit+'/assemblies/'+item.slug);
@@ -85,6 +94,18 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         {/if}
         <div><dt>{es?'Parciales activos en el modelo':'Model partials in use'}</dt><dd>{v.waves.length} / {v.available}</dd></div>
         <div><dt>{es?'Fuerza':'Effort'}</dt><dd>{Math.round(v.c.velocity*100)}%</dd></div>
+        {#if hasContact(v.net,v.index)}
+          <div><dt>{es?'Contacto principal':'Primary contact'}</dt><dd>{Number((v.contact*100).toFixed(2))}%</dd></div>
+        {/if}
+        {#if v.crossings?.length}
+          <div><dt>{es?'Pulsación del orden':'Course stroke'}</dt>
+            <dd>{v.c.stroke==='reverse'?(es?'Última a primera':'Last to first'):(es?'Primera a última':'First to last')} · 1 m/s</dd></div>
+          <div><dt>{es?'Contacto por cuerda':'String arrivals'}</dt>
+            <dd>{v.crossings.map(hit=>hit.seconds===0?'0':(hit.seconds*1000).toFixed(3)).join(' · ')} ms</dd></div>
+        {/if}
+        {#if v.c.tune}
+          <div><dt>{es?'Afinación':'Tuning'}</dt><dd>{Number(v.c.tune.toFixed(6))} ¢</dd></div>
+        {/if}
         {#if origin.slug==='synthesizer'}
           {@const pulse=Math.round((v.c.oscillatorMix??.5)*100)}
           <div><dt>{es?'Mezcla de osciladores':'Oscillator mix'}</dt>
@@ -98,7 +119,9 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
         {/if}
         {#if hasCleanPath(v.net)}
           <div><dt>{es?'Señal':'Signal path'}</dt><dd>{v.c.technique==='clean'
-            ? (es?'Amplificador limpio':'Clean amp') : (es?'Pastilla directa':'Direct pickup')}</dd></div>
+            ? (v.fitApplied??!!v.fit) ? (es?'Amplificador limpio':'Clean amp')
+              : (es?'Modelo sin ajuste. Sube la calibración para activar el amplificador limpio.':'Unfitted model. Raise calibration to activate the clean amp.')
+            : (es?'Pastilla directa':'Direct pickup')}</dd></div>
         {/if}
         {#if usesAir(v.net)}
           <div><dt>{es?'Entrada de aire':'Air rise'}</dt><dd>{air} ms</dd></div>
@@ -135,13 +158,18 @@ import type {Catalogue,Instrument,Player,Program} from '$lib/synesthesia/contrac
       {#if item.calibration==='model'}
         <p>{es?'Sin calibración con grabaciones.':'No recording calibration.'}</p>
       {:else}
-        <p>{es?'El modelo usa referencias CC0':'Model fitted to CC0 references'} {relation} ({item.observations}). {es?'Calibración del gesto':'Gesture calibration'} {Math.round(v.c.calibration*100)}%.</p>
+        <p>{es?'El modelo usa referencias CC0':'Model fitted to CC0 references'} {relation} ({item.observations}). {es?'Calibración solicitada':'Requested calibration'} {Math.round(v.c.calibration*100)}%.
+          {#if !(v.fitApplied??!!v.fit)}{es?'Este gesto usa el modelo sin ajuste.':'No recording fit was applied to this gesture.'}{/if}
+        </p>
+        {#if v.balanced}
+          <p>{es?'El ajuste de esta técnica modifica el timbre y el decaimiento sin cambiar las frecuencias de resonancia.':'This technique adjusts tone and decay while keeping the model’s resonant frequencies.'}</p>
+        {/if}
       {/if}
       <div class="links">
         <a href={sourceLink(data,v.net)} target="_blank" rel="noreferrer">{es?'Grafo y créditos':'Graph & credits'} · MIT <Icon name="linked" size={14}/></a>
-        <a href={'https://app.yantra4d.com/projects?instrument='+item.slug+'&port='+sample.port} target="_blank" rel="noreferrer">{es?'Ver piezas en Yantra4D':'Inspect parts in Yantra4D'} <Icon name="linked" size={14}/></a>
+        <a href={studio} target="_blank" rel="noreferrer">{es?'Ver piezas en Yantra4D':'Inspect parts in Yantra4D'} <Icon name="linked" size={14}/></a>
         {#if hand}
-          <a href={'https://app.yantra4d.com/projects?instrument=theremin&port='+hand.to} target="_blank" rel="noreferrer">{es?'Posición final en Yantra4D':'End position in Yantra4D'} <Icon name="linked" size={14}/></a>
+          <a href={endpoint(hand.to)} target="_blank" rel="noreferrer">{es?'Posición final en Yantra4D':'End position in Yantra4D'} <Icon name="linked" size={14}/></a>
         {/if}
         <a href={assembly} target="_blank" rel="noreferrer">{es?'Geometría':'Geometry'} · {origin.licences.join(', ')} <Icon name="linked" size={14}/></a>
         <a href={lab} target="_blank" rel="noreferrer">Vibes Lab <Icon name="linked" size={14}/></a>

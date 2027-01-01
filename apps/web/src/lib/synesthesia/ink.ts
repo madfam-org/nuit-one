@@ -1,6 +1,7 @@
 import { gain, type Take } from './capture.js';
 import { sampleDisc } from './circle.js';
 import type { Field, Player, Span } from './contract.js';
+import { appliedContact } from './gesture.js';
 import { waveWindow } from './inspection.js';
 import { clamp } from './keys.js';
 import { samplePlate } from './plate.js';
@@ -311,6 +312,20 @@ function map(
   ctx.drawImage(off, x, y, w, h);
 }
 
+// A contrasting open circle keeps the signed field underneath visible.
+function markContact(ctx: Brush, x: number, y: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, TAU);
+  ctx.strokeStyle = '#090910';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.75;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Signed relative fields. Respect apertures and only expand an angular
  * series for radially resolved modes. An offset-loaded skin stays a ray. */
 export function motion(el: HTMLCanvasElement, s: Take, f: Field, index: number) {
@@ -320,6 +335,7 @@ export function motion(el: HTMLCanvasElement, s: Take, f: Field, index: number) 
   const view: Span = f.span[index] ?? f.span[0],
     plate = f.board;
   const fade = gain(s, f.frame);
+  const contact = index < 0 ? null : appliedContact(s.voice, view);
   grid(ctx, w, h);
   if (index === -1 && plate) {
     const g = plate.surface;
@@ -335,6 +351,10 @@ export function motion(el: HTMLCanvasElement, s: Take, f: Field, index: number) 
     const dim = Math.min(h, w) - 9;
     const size = Math.round(clamp(dim, 84, 174));
     map(ctx, (w - dim) / 2, (h - dim) / 2, dim, dim, size, size, sampleDisc(view.radial, view.angle, size, fade));
+    if (contact !== null) {
+      const r = 0.5 * dim * contact;
+      markContact(ctx, w / 2 + r * Math.cos(view.angle), h / 2 - r * Math.sin(view.angle));
+    }
   } else if (view.kind === 'cavity') {
     const d = clamp(view.points[0] * fade, -1, 1);
     ctx.fillStyle = d < 0 ? '#a78bfa' : '#00f5ff';
@@ -361,5 +381,6 @@ export function motion(el: HTMLCanvasElement, s: Take, f: Field, index: number) 
     plot(ctx, view.points, 9, h / 2, w - 18, (h - 10) * fade, '#00f5ff');
     if (view.rotation) plot(ctx, view.rotation, 9, h / 2, w - 18, (h - 10) * fade, '#a78bfa', [6, 5]);
     if (view.lateral) plot(ctx, view.lateral, 9, h / 2, w - 18, (h - 10) * fade, '#f59e0b', [0.4, 5]);
+    if (contact !== null) markContact(ctx, 9 + (w - 18) * contact, h / 2);
   }
 }

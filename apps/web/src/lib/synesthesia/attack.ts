@@ -79,7 +79,9 @@ export class Attacks {
     const { net, system, port, fit, texture, ...header } = voice;
     const source = new this.render(voice);
     const channels = source.read(Math.round(seconds * voice.c.rate));
-    return { header, source, channels };
+    // The fit contains functions. Only its actual presence crosses the
+    // worker boundary, since low confidence can turn a requested fit off.
+    return { header: { ...header, fitApplied: !!fit }, source, channels };
   }
 
   preview(gesture: Gesture, repeat = false) {

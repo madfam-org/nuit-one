@@ -14,6 +14,7 @@ import posixpath
 import re
 import subprocess
 import tempfile
+import zlib
 from pathlib import Path
 
 from hyperobjects_schemas.generator_output import canonical_json
@@ -27,7 +28,7 @@ BUNDLE = WEB / "static/instruments"
 INDEX = BUNDLE / "catalogue.json"
 # Keep the graph and credit revision aligned with the Yantra4D packs.
 SOUNDS = "92bd6e3c8fde603daa2d3503355d00079f51c599"
-PLAYER_REVISION = "1a475eced99221064198cec009243dee27c36592"
+PLAYER_REVISION = "745773b98c104442ad3ba4cceadb35fe78280aaa"
 SPEC = "e13c4e7f87bc246eda9b32d32227d8ffb1f41d58"
 UPSTREAM = "https://github.com/madfam-org/sound-hyperobjects"
 PLAYER = [
@@ -159,6 +160,10 @@ def bundle(repo, pack=None):
         yield f"player/{name}.mjs", source(
             repo, f"docs/instruments/player/{name}.mjs", PLAYER_REVISION
         )
+    for name in ("stroke", "profiles", "balance", "gesture"):
+        yield f"playing/{name}.mjs", source(
+            repo, f"docs/instruments/playing/{name}.mjs", PLAYER_REVISION
+        )
     yield "LICENSE.txt", source(repo, "LICENSE")
     yield "NOTICE.md", linked_text(repo, "NOTICE.md", PLAYER_REVISION)
     yield "CC0-1.0.txt", source(repo, "docs/licences/CC0-1.0.txt")
@@ -203,7 +208,16 @@ def main():
             raise ValueError("Unexpected bundle location")
         if args.write:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
+            # A player-only update should leave a verified program untouched
+            # even when the local zlib emits a different stream or OS byte.
+            same = False
+            if name.endswith(".gz") and target.is_file():
+                try:
+                    same = gzip.decompress(target.read_bytes()) == gzip.decompress(data)
+                except (gzip.BadGzipFile, EOFError, zlib.error):
+                    pass
+            if not same:
+                target.write_bytes(data)
         actual = target.read_bytes()
         if name.endswith(".gz"):
             # Ignore gzip header and compressor differences between runtimes.

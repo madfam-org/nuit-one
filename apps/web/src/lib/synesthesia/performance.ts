@@ -1,6 +1,6 @@
 import { getAudioContext } from '../audio/audio-context.js';
 import { type Gesture, RATE } from './attack.js';
-import { append, finish, limit, release, type Take, take } from './capture.js';
+import { append, finish, limit, pendingLift, release, type Take, take } from './capture.js';
 import type { AudioResult, Channels, Player, Program, Settings, Voice } from './contract.js';
 import { chokeGroup } from './keys.js';
 import { playerPath } from './load.js';
@@ -20,6 +20,7 @@ interface Part {
   supply?: GainNode;
   nodes: Set<AudioBufferSourceNode>;
   quiet: boolean;
+  lift?: ReturnType<typeof pendingLift>;
   settings: Settings;
 }
 
@@ -31,6 +32,8 @@ interface Listener {
 }
 
 const HISTORY = 20;
+const MINIMUM_HOLD = 0.17;
+const CHOKE = 0.043;
 
 /** Each instrument owns a bounded pool. The audio context lasts across routes. */
 export class Performance {
@@ -130,7 +133,7 @@ export class Performance {
           job.choked = true;
           continue;
         }
-        this.end(job, 0.043);
+        this.end(job, CHOKE);
       }
     }
     while (this.jobs.size >= 12) {
@@ -161,23 +164,34 @@ export class Performance {
       const held = this.program.instrument.actuator.sustain;
       if (!held) continue;
       if (!job.sample) {
-        job.gate = Math.max(0.17, this.audio.currentTime - job.launched);
+        job.gate = Math.max(MINIMUM_HOLD, this.audio.currentTime - job.launched);
         continue;
       }
-      if (job.sample.voice.c.sustain) this.end(job, job.sample.voice.c.release, 0.17);
+      if (job.sample.voice.c.sustain) this.end(job, job.sample.voice.c.release, MINIMUM_HOLD);
     }
   }
 
   private end(job: Part, seconds: number, min = 0.042) {
     const s = job.sample,
       ctx = this.audio;
-    if (!s || !ctx || !job.output || job.quiet) return;
-    const at = Math.max(s.start + min, ctx.currentTime + 0.003);
-    if (at >= s.start + s.voice.c.seconds) return;
+    if (!s || !ctx || !job.output) return;
+    const frame = Math.round(Math.max(min, ctx.currentTime + 0.003 - s.start) * RATE);
+    if (frame >= s.released) return;
+    const cut = s.start + frame / RATE;
+    if (job.quiet) {
+      if (!job.lift) return;
+      // A new excitation beats the scheduled key lift. Both automation
+      // events are still in the future, including the air supply curve.
+      job.output.gain.cancelScheduledValues(cut);
+      job.supply?.gain.cancelScheduledValues(cut);
+      job.lift.restore();
+      job.lift = undefined;
+    } else if (min >= MINIMUM_HOLD && cut > ctx.currentTime + 0.003) {
+      job.lift = pendingLift(s, frame);
+    }
     job.quiet = true;
-    release(s, (at - s.start) * RATE, seconds);
+    release(s, frame, seconds);
     const tau = s.fall / (RATE * Math.log(1000));
-    const cut = s.hold ? s.start + s.released / RATE : at;
     if (s.hold && job.supply) job.supply.gain.setValueCurveAtTime(s.hold.points, cut, s.hold.duration);
     job.output.gain.setTargetAtTime(0, cut, tau);
     if (s.filled >= s.released + 1.8 * s.fall) this.synth.cancel(job.id);
@@ -256,7 +270,7 @@ export class Performance {
       const node = this.source(ctx, channels, RATE);
       if (header) {
         s.start = ctx.currentTime + 0.012;
-        if (job.choked) this.end(job, 0.043);
+        if (job.choked) this.end(job, CHOKE);
         else if (job.gate && s.voice.c.sustain) this.end(job, s.voice.c.release, job.gate);
       }
       const due = s.start + start / RATE;
@@ -278,7 +292,11 @@ export class Performance {
         };
         node.start(due + missed / RATE, missed / RATE);
       }
-      if (!prepared) append(s, start, channels, missed);
+      if (!prepared) {
+        if (job.lift && ctx.currentTime >= s.start + s.released / RATE) job.lift = undefined;
+        job.lift?.keep(start, channels, missed);
+        append(s, start, channels, missed);
+      }
       if (s.filled >= s.released + s.fall * 1.8) {
         this.synth.cancel(job.id);
         if (!job.nodes.size) this.remove(job);

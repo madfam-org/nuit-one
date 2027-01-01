@@ -8,6 +8,7 @@ type Chunk = Extract<AudioResult, { type: 'chunk' }>;
 interface Slot {
   gesture: Gesture;
   after: number;
+  loaded?: boolean;
   opening?: Opening;
 }
 
@@ -96,7 +97,9 @@ export class SynthesisPool {
   }
 
   private publish() {
-    if (!this.priming || !this.lanes.every((lane) => lane.ready)) return;
+    // The selected worker owns the preview. A cold secondary instrument
+    // attack mustn't hold up a note the selected worker can already play.
+    if (!this.priming || !this.lanes[0]?.ready) return;
     const opening = this.lanes[0]?.slots[0].opening;
     if (!opening) return;
     this.priming = false;
@@ -139,14 +142,18 @@ export class SynthesisPool {
     if (!this.alive || !this.lanes.includes(lane)) return;
     if (data.type === 'ready') {
       const slot = lane.slots[data.slot];
+      if (!slot) return;
+      // A late worker can join dispatch even after the first preview or
+      // a freeze. Loading the code and retaining an attack are separate.
+      if (data.after === 0) {
+        slot.loaded = true;
+        lane.ready = lane.slots.every((s) => s.loaded);
+      }
       // A later strike, freeze or change of instrument may have invalidated
       // a prediction while the worker was transferring its samples.
-      if (!slot || slot.after !== data.after) return;
+      if (slot.after !== data.after) return;
       slot.opening = data;
-      if (this.priming) {
-        lane.ready = lane.slots.every((s) => s.opening);
-        this.publish();
-      }
+      this.publish();
       return;
     }
     if (data.type === 'fault' && data.id < 0) {

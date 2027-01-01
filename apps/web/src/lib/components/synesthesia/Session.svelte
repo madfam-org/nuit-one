@@ -4,7 +4,7 @@
   import {page} from '$app/state';
   import {limit,type Take} from '$lib/synesthesia/capture.js';
   import type {Catalogue,Instrument,Player} from '$lib/synesthesia/contract.js';
-  import {defaults,type Gesture,isAerial,linkedGesture,settings,shareResponse} from '$lib/synesthesia/gesture.js';
+  import {defaults,type Gesture,isAerial,linkedGesture,settings,shareResponse,unique} from '$lib/synesthesia/gesture.js';
   import {audible,ended,frameAt, inspectAt,resting,sounding} from '$lib/synesthesia/inspection.js';
   import {actionFor, clamp,initial,note,playableName} from '$lib/synesthesia/keys.js';
   import {getCatalogue,getPlayer, getProgram} from '$lib/synesthesia/load.js';
@@ -52,11 +52,14 @@
   const pitch=$derived(sample&&api?api.pitchColour(hand?.hz??sample.voice.f0):null);
   const label=$derived(sample?playableName(sample.voice.port,lang):'');
   const empty=$derived(!!sample&&!sample.preview&&limit(sample)===0);
-  const action=$derived(net?actionFor(net):'play');
-  const caption=$derived((es?{strike:'Golpear',pluck:'Pulsar',bow:'Tocar',play:'Tocar'}:{strike:'Strike',pluck:'Pluck',bow:'Bow',play:'Play'})[action]);
+  const action=$derived(net?actionFor(net,gesture?.technique,sample?.port):'play');
+  const caption=$derived((es?{strike:'Golpear',pluck:'Pulsar',bow:'Tocar',play:'Tocar',shake:'Agitar'}:{strike:'Strike',pluck:'Pluck',bow:'Bow',play:'Play',shake:'Shake'})[action]);
+  // The readout describes the captured note. The button names the next note.
+  const nextPitch=$derived(sample&&api&&gesture
+    ? api.pitchColour(sample.voice.f0*gesture.reference/440/2**(sample.voice.c.tune/1200)) : null);
   const playLabel=$derived(aerial&&net&&gesture
     ? gesture.target===null?caption+' '+net.ports[from].label[lang]:(es?'Tocar barrido':'Play sweep')
-    : caption+' '+(pitch?note(pitch.note):''));
+    : caption+' '+(nextPitch?note(nextPitch.note):''));
   const title=$derived(es?'Sinestesia':'Synesthesia');
   const transportState=$derived(empty?(es?'Sin audio':'No audio'):frozen?running?(es?'Reproducción':'Replay'):(es?'En pausa':'Frozen'):
     active?(es?'En vivo':'Live'):sample?.preview?(es?'Vista previa':'Preview'):(es?'Último gesto':'Last gesture'));
@@ -104,9 +107,9 @@
         if(signal.aborted)return;
         collection=data;
       }
-      const request=row?.slug??query.get('instrument');
+      const request=row?.slug??unique(query,'instrument');
       const match=collection.instruments.find(r=>r.slug===request);
-      absent=!!request&&!match;
+      absent=(!row&&query.getAll('instrument').length>1)||(!!request&&!match);
       const item=match??collection.instruments.find(r=>r.slug==='classical-guitar')??collection.instruments[0];
       selected=item;
       if(row)url(item.slug);
@@ -114,9 +117,9 @@
       if(signal.aborted)return;
       api=runtime;
       const model=program.instrument;
-      gesture=row||absent?defaults(model):linkedGesture(model,query);
-      const key=query.get('port');
+      const key=unique(query,'port');
       const port=!row&&!absent&&key&&/^\d+$/.test(key)&&Number(key)<model.ports.length?Number(key):initial(model);
+      gesture=row||absent?defaults(model):linkedGesture(model,query,port);
       from=port;
       const engine=new Performance(program,runtime,{
         ready(take){
@@ -264,6 +267,7 @@
 <svelte:window onkeydown={key}/>
 <svelte:head>
   <title>{title} · Nuit One</title>
+  <link rel="modulepreload" href="/instruments/playing/gesture.mjs"/>
   <link rel="modulepreload" href="/instruments/player/perform.mjs"/>
   <link rel="modulepreload" href="/instruments/player/audio.mjs"/>
   <link rel="modulepreload" href="/instruments/player/motion.mjs"/>
@@ -304,7 +308,7 @@
       </div>
     {/if}
     {#if sample&&api&&player&&selected&&net&&gesture&&collection&&pitch}
-      {#if tune}<Settings {net} {lang} bind:g={gesture} {volume} setVolume={v=>{volume=v;player?.setVolume(v)}}/>{/if}
+      {#if tune}<Settings {net} {api} port={sample.port} {lang} bind:g={gesture} {volume} setVolume={v=>{volume=v;player?.setVolume(v)}}/>{/if}
       <div class="stage">
         <div class="visual" class:inspect>
           <Scope {sample} {api} {frame} {inspect} {lang} {companions} {full}/>

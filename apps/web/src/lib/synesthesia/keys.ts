@@ -41,15 +41,14 @@ export function shortName(net: Network, i: number, lang: 'en' | 'es') {
   return isEvent(net) ? p.label[lang] : p.label[lang].split(' · ')[0];
 }
 export const pretty = (name: string) => name.replaceAll('_', ' ').replaceAll('-', ' ');
-export function actionFor(net: Network) {
-  const k = net.origin.slug;
-  return k === 'drum-kit' || isEvent(net)
-    ? 'strike'
-    : net.family === 'bowed'
-      ? 'bow'
-      : net.actuator.kind === 'pluck'
-        ? 'pluck'
-        : 'play';
+export function actionFor(net: Network, technique?: string, port?: number) {
+  if (port !== undefined && net.ports[port].controls.shake) return 'shake';
+  if (net.family === 'bowed' && technique === 'pizzicato') return 'pluck';
+  const kind = net.actuator.kind;
+  if (kind === 'bow') return 'bow';
+  if (['pluck', 'pick', 'plectrum'].includes(kind)) return 'pluck';
+  if (kind === 'mallet' || isEvent(net)) return 'strike';
+  return 'play';
 }
 
 // A stopped note replaces the previous sound on the same course. Independent

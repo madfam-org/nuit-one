@@ -93,13 +93,17 @@ export interface Hand extends Sweep {
   distanceMm: number;
   hz: number;
 }
+export type Stroke = 'forward' | 'reverse';
 export interface Controls {
+  stroke?: Stroke;
   rate: number;
   frames: number;
   seconds: number;
   velocity: number;
+  hardness: number;
   tune: number;
   technique?: string;
+  contact?: number | null;
   oscillatorMix?: number | null;
   register?: boolean;
   release: number;
@@ -124,6 +128,9 @@ export interface Band {
   index: number;
 }
 export interface Voice {
+  balanced?: boolean;
+  fitApplied?: boolean;
+  crossings?: { source: number; point: number[]; seconds: number }[];
   net: Network;
   system: Element;
   port: Port;
@@ -226,6 +233,12 @@ export type Channels = [Block, Block];
 export type Settings = Record<string, number | string | boolean | Sweep> & { sweep?: Sweep };
 export interface Player {
   prepare(program: Program, port: number, settings: Settings): Voice;
+  contactPoint(
+    net: Network,
+    system: Element,
+    port: Port,
+    controls: Pick<Controls, 'hardness' | 'velocity' | 'technique' | 'contact'>,
+  ): number;
   noiseBands(frequencies: number[], rate: number, limit: number, count: number, seed: number): Band[];
   sweepAt(v: Voice, seconds: number): Hand | null;
   observer(v: Voice): (seconds: number) => Field;

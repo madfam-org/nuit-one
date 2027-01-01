@@ -2,6 +2,7 @@
 
   import type {Take} from '$lib/synesthesia/capture.js';
   import type {Field,Player,Trace} from '$lib/synesthesia/contract.js';
+  import {appliedContact} from '$lib/synesthesia/gesture.js';
   import {colourField,motion,partials,pressure} from '$lib/synesthesia/ink.js';
   import {clamp,pretty} from '$lib/synesthesia/keys.js';
   import {surfaceName} from '$lib/synesthesia/plate.js';
@@ -33,6 +34,7 @@
   let large=$state<'motion'|'wave'|null>(null);
   const part=$derived(selected??(field?.board?-1:0));
   const view=$derived(field?.span[part]??field?.span[0]);
+  const point=$derived(part>=0&&view?appliedContact(sample.voice,view):null);
   const pitch=$derived(api.pitchColour(field?.sweep?.hz??sample.voice.f0));
   const bands=$derived(field?partials(field,5):[]);
   const windowMs=$derived(cycles*pitch.periodMs);
@@ -41,7 +43,7 @@
     if(!width||!height)return;
     const t=clamp(frame,0,Math.max(0,sample.filled-1))/sample.voice.c.rate;
     const f=sample.at(t,inspect);
-    if(last!==sample.id){last=sample.id;selected=null;}
+    if(last!==sample.id){last=sample.id;selected=sample.voice.c.contact!=null?0:null;}
     field=f;
     if(inspect){
       const partIndex=selected??(f.board?-1:0);
@@ -80,6 +82,17 @@
       </div>
       <div class="plot"><canvas bind:this={material} aria-label={es?'Campo relativo simulado':'Simulated relative field'}></canvas></div>
       <div class="legend">
+        {#if point!==null}
+          <span>
+            <i class="contact"></i>
+            {#if view?.kind==='shell'&&view.profile}
+              {es?'Perfil desplegado · contacto al':'Flattened profile · contact at'}
+            {:else}
+              {es?'Contacto':'Contact'}
+            {/if}
+            {Number((point*100).toFixed(1))}%
+          </span>
+        {/if}
         {#if part===-1||view?.radial}
           <span><i class="positive"></i>{es?'Hacia ti':'Towards you'}</span>
           <span><i class="negative"></i>{es?'Hacia atrás':'Away'}</span>
@@ -151,6 +164,7 @@
   .legend span{display:flex;align-items:center;gap:6px;}
   .legend{font-size:.765rem;font-variant-numeric:tabular-nums;flex-wrap:wrap;}
   i{display:inline-block;width:21px;flex:none}
+  .legend .contact{width:9px;height:9px;border-radius:50%;border:2px solid white;}
   .positive,.negative{height:13px;border-radius:2px}
   .positive{background:radial-gradient(circle at center,#08090f 1.5px,transparent 1.8px) 0 0 / 7px 6.5px var(--color-neon-cyan)}
   .negative{background:repeating-linear-gradient(135deg,#a78bfa 0 4px,#08090f 4px 6px)}

@@ -7,21 +7,25 @@ import { take } from './capture.js';
 import { sampleDisc } from './circle.js';
 import type { Catalogue, Program, Settings, Span } from './contract.js';
 import {
+  appliedContact,
   defaults,
   effortLevels,
   hasCleanPath,
+  hasContact,
+  hasCourses,
   hasLowReeds,
   isAerial,
   linkedGesture,
-  readEffort,
+  naturalContact,
   readMix,
+  readPercent,
   readShift,
   readSweep,
   settings,
   shareResponse,
   usesAir,
 } from './gesture.js';
-import { chokeGroup, familyName, grid, initial, note, pageFor } from './keys.js';
+import { actionFor, chokeGroup, familyName, grid, initial, note, pageFor } from './keys.js';
 import { getPlayer } from './load.js';
 import { wireRenderer } from './resonance.js';
 
@@ -60,15 +64,16 @@ describe('released programs', () => {
     expect(read(`credits/${item.slug}.md`).toString()).toContain(item.name.en);
     expect(familyName(net.family, 'es')).not.toContain('-');
     expect(net.actuator.kind).toBe(item.action);
-    const curves = effortLevels(net);
     expect(hasLowReeds(net)).toBe(item.slug === 'reed-organ');
     expect(isAerial(net)).toBe(item.slug === 'theremin');
-    const linkedEffort = curves.length === 2 || ['synthesizer', 'reed-organ', 'theremin'].includes(item.slug);
-    expect(linkedEffort).toBe(readEffort(item.slug, '30') === 30);
     expect(readMix(item.slug, '0')).toBe(item.slug === 'synthesizer' ? 0 : null);
     expect(hasCleanPath(net)).toBe(item.slug === 'electric-guitar');
-    const linked = linkedGesture(net, new URLSearchParams('signal=clean&effort=30'));
-    expect(linked.effort).toBe(linkedEffort ? 0.3 : 0.75);
+    const params = new URLSearchParams('signal=clean&effort=30&contact=72&fit=36&shift=27.067891');
+    const linked = linkedGesture(net, params, initial(net));
+    expect(linked.effort).toBe(0.3);
+    expect(linked.contact).toBe(hasContact(net, initial(net)) ? 0.72 : null);
+    expect(linked.calibration).toBe(item.observations ? 0.36 : 0);
+    expect(settings(linked).cents).toBeCloseTo(27.067891, 6);
     expect(linked.technique).toBe(hasCleanPath(net) ? 'clean' : 'main');
     const control = settings(defaults(net, '400'));
     if (!usesAir(net)) {
@@ -156,10 +161,101 @@ describe('released programs', () => {
       expect(api.sweepAt(v, 1.375)?.hz).toBeCloseTo(880 * 2 ** (shift / 1200), 5);
       shareResponse(params, v);
       expect(params.get('shift')).toBe(shift ? String(shift) : null);
-      expect(linkedGesture(guitar.instrument, params).reference).toBe(440);
+      expect(linkedGesture(guitar.instrument, params).reference).toBeCloseTo(440 * 2 ** (shift / 1200), 5);
     }
     for (const bad of ['1200.1', '-1201', '-1e2', '1.0020001', '1&shift=2', 'Infinity', '']) {
-      expect(readShift('theremin', new URLSearchParams('shift=' + bad))).toBeNull();
+      expect(readShift(new URLSearchParams('shift=' + bad))).toBeNull();
+    }
+  });
+
+  it('preserves the contact and retuning of an actual strike through the link', async () => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    for (const [slug, port, technique, point] of [
+      ['classical-guitar', 62, 'main', 0.02],
+      ['classical-guitar', 62, 'nail', 0.88],
+      ['classical-guitar', 62, 'tasto', 0.52],
+      ['violin', 1, 'pizzicato', 0.02],
+      ['piano', 48, 'mute', 0.02],
+      ['tabla', 4, 'main', 0.02],
+    ] as const) {
+      const model = program(slug);
+      const g = defaults(model.instrument);
+      Object.assign(g, { technique, contact: 0.02, effort: 0.43, calibration: 0, reference: 412.3 });
+      const v = api.prepare(model, port, settings(g));
+      const query = new URLSearchParams('signal=clean&contact=68&fit=73&effort=98');
+      shareResponse(query, v);
+      expect(query.get('signal')).toBeNull();
+      expect(query.get('contact')).toBe(String(point * 100));
+      expect(query.get('fit')).toBe(model.instrument.response.ids ? '0' : null);
+      const copy = linkedGesture(model.instrument, query, port);
+      expect(copy.technique).toBe(technique);
+      const replay = api.prepare(model, port, settings(copy));
+      expect(replay.f0).toBeCloseTo(v.f0, 5);
+      expect(replay.c.velocity).toBe(0.43);
+      expect(replay.contact).toBe(point);
+      for (const span of api.observer(replay)(0.15).span) expect(appliedContact(replay, span)).toBe(point);
+      shareResponse(query);
+      expect(query.toString()).toBe('');
+    }
+  });
+
+  it('rejects ambiguous controls and ignores contact on non-impact gestures', () => {
+    for (const key of ['effort', 'fit', 'contact', 'hardness'] as const) {
+      for (const input of ['01', '1.5', '-0', '101', '1e1', ' 40', '+15', '']) {
+        expect(readPercent(new URLSearchParams({ [key]: input }), key)).toBeNull();
+      }
+      expect(readPercent(new URLSearchParams(key + '=27&' + key + '=31'), key)).toBeNull();
+    }
+    const q = new URLSearchParams('contact=76&effort=1&fit=0&technique=nail');
+    const flute = linkedGesture(program('flute').instrument, q);
+    expect(flute.contact).toBeNull();
+    expect(flute.technique).toBe('main');
+    expect(flute.calibration).toBe(0);
+    expect(flute.effort).toBe(0.01);
+    expect(linkedGesture(program('tambourine').instrument, q, 1).contact).toBeNull();
+    for (const value of [0, 1, 99, 100])
+      expect(readPercent(new URLSearchParams('contact=' + value), 'contact')).toBeNull();
+  });
+
+  it('uses the selected mallet, playing point and short wind articulation after a round trip', async () => {
+    const api = await getPlayer(new URL('player/', dir).href);
+    for (const [slug, key, text] of [
+      ['bell', 0, 'contact=2&hardness=0&effort=70'],
+      ['clarinet', 9, 'technique=short&hardness=81&effort=38'],
+      ['trumpet', 6, 'technique=mute&effort=56'],
+      ['classical-guitar', 62, 'technique=nail&hardness=100'],
+      ['mandolin', 7, 'stroke=reverse&contact=67&hardness=57&effort=37'],
+    ] as const) {
+      const model = program(slug);
+      const open = (params: URLSearchParams) =>
+        api.prepare(model, key, { ...settings(linkedGesture(model.instrument, params, key)), seconds: 0.23 });
+      const input = new URLSearchParams(text);
+      const v = open(input);
+      const output = new URLSearchParams();
+      shareResponse(output, v);
+      for (const [k, value] of input) expect(output.get(k)).toBe(value);
+      expect(api.render(open(output))).toEqual(api.render(v));
+      if (slug === 'bell') {
+        expect(v.contact).toBeGreaterThan(0.02);
+        expect(api.contactPoint(v.net, v.system, v.port, v.c)).toBe(v.contact);
+      }
+      if (slug === 'clarinet') expect(v.c.end).toBe(0.179);
+      if (slug === 'trumpet') expect(v.c.technique).toBe('mute');
+      if (slug === 'mandolin') {
+        expect(hasCourses(v.net)).toBe(true);
+        expect(v.crossings?.[1].seconds).toBeCloseTo(0.002963, 6);
+      }
+    }
+    const nail = settings(linkedGesture(guitar.instrument, new URLSearchParams('technique=nail'), 62));
+    expect(api.prepare(guitar, 62, nail).c.hardness).toBe(0.89);
+    const synth = program('synthesizer').instrument;
+    const ignored = linkedGesture(synth, new URLSearchParams('stroke=reverse&hardness=0'));
+    expect(ignored.stroke).toBe('together');
+    expect(ignored.hardness).toBeNull();
+    const tabla = program('tabla');
+    for (let i = 0; i < tabla.instrument.ports.length; i++) {
+      const v = api.prepare(tabla, i, {});
+      expect(naturalContact(v.net, i)).toBe(v.contact);
     }
   });
 
@@ -208,6 +304,36 @@ describe('released programs', () => {
     }
   });
 
+  it('names the requested playing action, including the selected port', () => {
+    expect(actionFor(program('violin').instrument, 'pizzicato')).toBe('pluck');
+    expect(actionFor(program('violin').instrument, 'main')).toBe('bow');
+    expect(actionFor(program('hurdy-gurdy').instrument, 'main')).toBe('play');
+    expect(actionFor(program('tambourine').instrument, 'main', 0)).toBe('strike');
+    expect(actionFor(program('tambourine').instrument, 'main', 1)).toBe('shake');
+    expect(actionFor(program('mandolin').instrument, 'main')).toBe('pluck');
+    expect(actionFor(program('xylophone').instrument, 'main')).toBe('strike');
+  });
+
+  it('reports whether the worker really applied the requested guitar response', async () => {
+    const model = program('electric-guitar');
+    const api = await getPlayer(new URL('player/', dir).href);
+    const pool = new Attacks(api, model);
+    for (const [fit, expected] of [
+      [1, false],
+      [2, true],
+      [0, false],
+    ] as const) {
+      const query = new URLSearchParams('signal=clean&fit=' + fit);
+      const controls = linkedGesture(model.instrument, query, 22);
+      const args = liveSettings(settings(controls), 22);
+      const { header } = pool.strike({ port: 22, settings: args });
+      expect(header.c.technique).toBe('clean');
+      expect(header.fitApplied).toBe(expected);
+      expect(header.fitApplied).toBe(!!api.prepare(model, 22, args).fit);
+      expect(header).not.toHaveProperty('fit');
+    }
+  });
+
   it('shares the played guitar path and effort even when the next gesture changes', async () => {
     const model = program('electric-guitar');
     const net = model.instrument;
@@ -234,7 +360,8 @@ describe('released programs', () => {
     expect(params.toString()).toBe('view=inspect&effort=30');
     shareResponse(params);
     expect(params.toString()).toBe('view=inspect');
-    for (const v of ['1', '60', '100']) expect(readEffort('electric-guitar', v)).toBe(Number(v));
+    for (const v of ['1', '60', '100'])
+      expect(readPercent(new URLSearchParams({ effort: v }), 'effort')).toBe(Number(v));
     for (const v of ['00', '0', '101', '02', '+5', '0.3', '30%', 'NaN', '']) {
       expect(linkedGesture(net, new URLSearchParams({ effort: v })).effort).toBe(0.75);
     }
@@ -301,10 +428,10 @@ describe('released programs', () => {
     const key = slug === 'recorder' ? 72 : ['bassoon', 'tuba'].includes(slug) ? 48 : 60;
     const port = net.ports.findIndex((p) => p.note === key);
     expect(port).toBeGreaterThanOrEqual(0);
-    // A wind instrument's default vibrato also depends on its slug. Supply the same
-    // width explicitly so the control changes only eligibility for fitted noise.
+    // A wind instrument's default vibrato and the gesture response also
+    // depend on its slug. Hold both fixed to isolate the noise residual.
     const vibrato = usesAir(net) ? 4 : 0;
-    const args = { ...liveSettings(settings(defaults(net)), 19), seconds: 0.28, vibrato };
+    const args = { ...liveSettings(settings(defaults(net)), 19), seconds: 0.28, vibrato, balance: false };
     const original = { ...model, instrument: { ...net, origin: { ...net.origin, slug: 'control' } } };
     const now = api.prepare(model, port, args);
     const before = api.prepare(original, port, args);
@@ -323,6 +450,19 @@ describe('released programs', () => {
     const dry = api.render(api.prepare(model, port, muted));
     const control = api.render(api.prepare(original, port, muted));
     expect(Buffer.from(dry[0].buffer).equals(Buffer.from(control[0].buffer))).toBe(true);
+
+    // Exercise the current playing path as well. With the response active,
+    // removing texture must not alter a single resonator or freeze frame.
+    const wet = api.prepare(model, port, { ...args, balance: true });
+    const bare = api.prepare(model, port, { ...muted, balance: true });
+    expect(wet.texture.length).toBeGreaterThan(0);
+    expect(bare.texture).toHaveLength(0);
+    expect(wet.balanced).toBe(bare.balanced);
+    const current = take(19, wet, api);
+    const withoutTexture = api.observer(bare);
+    for (const t of [0.023, 0.18, 0.002]) {
+      expect(current.at(t)).toEqual(withoutTexture(t));
+    }
   });
 
   it('observes the same note as the streamed attack and an independent full render', async () => {

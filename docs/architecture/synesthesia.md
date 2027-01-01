@@ -12,7 +12,8 @@ and compare it with the same string open.
   strings, or move focus with the arrow keys and play with Enter. The home
   row follows the visible positions. On other instruments the controls
   follow keys, holes, strokes or pressure points. Drag, use multiple
-  touches, or play from the keyboard. Pen pressure changes the drive.
+  touches, or play from the keyboard. A pen sets the drive at first
+  contact and again as it crosses each new key.
 - In **Motion**, the part selector names the surface that the model
   projects onto the assembly. For example, the classical guitar has a
   soundboard, the electric guitar has a solid body and the banjo has a
@@ -32,6 +33,37 @@ and compare it with the same string open.
   [Vibes Lab](https://vibes-lab.madfam.io/?port=62#classical-guitar) for
   frequency analysis or [Yantra4D](https://app.yantra4d.com/projects?instrument=classical-guitar&port=62)
   for the assembly, dimensions and editable source.
+
+## Trace a playing point
+
+Open the [mandolin in inspection](https://nuit.one/practice/synesthesia?instrument=mandolin&port=7&contact=67&effort=37&hardness=24&stroke=reverse&view=inspect).
+The contact mark stays on the string as the relative displacement
+changes. On a pair of strings, **Course stroke** sweeps the pick in
+either direction at a modelled 1 m/s. The stopped strings in this
+example start 2.963 ms apart. One string is still while the other has
+begun to move. The arrival times come from their 3D positions.
+
+Try **Use natural contact** to return to the strike specified by each
+position. **Sul tasto** and **Fingernail** set fixed contact points.
+Changing a control applies to the next gesture. Freeze a note and use
+the two measurement links to inspect the same gesture in Vibes or
+Yantra4D. An independent render can have a different noise seed or gate.
+
+Where the [playing profile](https://github.com/madfam-org/sound-hyperobjects/tree/745773b98c104442ad3ba4cceadb35fe78280aaa/docs/instruments/bench/balance)
+applies, the sources panel identifies the additional tone and decay
+adjustment. It scales with calibration. At zero the player uses the
+unfitted physical response. Neither setting certifies the sound of a
+particular specimen.
+
+The player contains 47 additional technique profiles across 28 instruments.
+The 23 ranked instruments with profiles account for 38 of those techniques.
+The player estimates power separately for partials and diffuse noise so
+a change in mallet noise preserves the pitched response. A technique
+without a matching profile keeps its earlier response. A muted drum
+also keeps its original response, even when its unmuted strike has an
+adjustment. The measured interval covers
+the first 740 ms. After that the final correction continues with the
+model's own tail.
 
 ## Compare the pickup and clean amp
 
@@ -68,9 +100,23 @@ The link carries a model slug and zero-based port. The optional `air`
 (milliseconds), `view=inspect` and `lang=es` selections also survive a
 successful sign-in. Air applies only to supported gestures. The return path
 is fixed to practice. A plain sign-in still goes to the dashboard.
-`effort` accepts integer percentages from 1 to 100 on the four paired
-models, the reed organ and the synthesizer. `signal=clean` applies only
-to the electric guitar. Audio, gesture history and tuning stay on the device.
+`effort` accepts 1–100 on every model. `fit` on calibrated models and
+`hardness` on mechanical models accept 0–100. `contact` accepts 2–98 on
+adjustable strings, bars, shells and heads. All four use whole percentages.
+`shift` carries up to six decimal places within ±1,200 cents.
+`technique` accepts an available `pizzicato`, `short`, `mute`, `nail` or
+`tasto`. Trumpet supports both `short` and `mute` through its declared
+gestures. `signal=clean` takes precedence on electric guitar. `stroke`
+accepts `forward` or `reverse` on the six plucked course models. Repeated
+or out-of-range controls are ignored. Only the selected gesture settings
+cross the link. Audio and gesture history stay on the device.
+
+The play button uses the next gesture’s technique and tuning. Measurements
+describe the captured gesture, including the applied contact after grip
+limits and whether the player actually used a response fit. A very low
+requested strength can fall below the fit threshold outside the recorded
+range. The worker passes a boolean to the interface so a clean amp request
+can be distinguished from a clean amp that was heard.
 
 The [exploratory study](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/observations)
 compares notes on different instruments. Its two example rise times are
@@ -96,7 +142,7 @@ Open **Vibes Lab** to study the same drive or follow the two positions to
 Yantra4D. The link carries start, end, duration, effort and any shift in
 cents. It recreates the gesture without sending a recording. The player
 integrates the changing beat frequency from the modeled antenna and follows
-the phase and gain of six harmonics. The [numerical checks and source study](https://github.com/madfam-org/sound-hyperobjects/tree/1a475eced99221064198cec009243dee27c36592/docs/instruments/bench/aerial)
+the phase and gain of six harmonics. The [numerical checks and source study](https://github.com/madfam-org/sound-hyperobjects/tree/745773b98c104442ad3ba4cceadb35fe78280aaa/docs/instruments/bench/aerial)
 describe an unmeasured design. The distance is a model output.
 
 ## Hear one reed register or one oscillator
@@ -140,6 +186,11 @@ the amount. The original attack, native texture, pitched components,
 motion and sample clock keep the same equations. The pressure trace
 includes the revised noise. Freezing and stepping through the same
 gesture still shows the same string motion or bore displacement.
+
+The additional tone and decay adjustment can change radiated partial
+levels while retaining the spatial field and sample clock. The player
+normalizes the modes and diffuse noise independently. Changing texture
+alone also preserves the displayed partial levels and energy.
 
 The [comparison by pitch](https://github.com/madfam-org/sound-hyperobjects/tree/92bd6e3c8fde603daa2d3503355d00079f51c599/docs/instruments/bench/transfer/residual) reports
 583 smaller spectral errors in 600 development cases. In the separate
@@ -190,9 +241,10 @@ Where Cache Storage is available, practice saves the verified public
 program under its stable path. It keeps one revision per instrument.
 A cached body must pass the same checks before playback. Missing, changed
 or corrupt entries fall back to a new request. Storage errors do not
-block playback. No gesture or audio enters this cache. An open session
-with the app shell installed can reuse instruments it has already loaded.
-Signing in or starting a new session may still require a connection.
+block playback. No gesture or audio enters this cache. After installation,
+reload while connected so the worker controls the tab. An open session
+can then reuse instruments it has already loaded. Signing in or starting
+a new session may still require a connection.
 
 The visible
 practice room can initialise the shared audio context. Only a playing
@@ -201,7 +253,10 @@ that requires a gesture to initialise audio can wait until that gesture.
 
 Workers share up to six silent openings, including the selected position,
 open courses, pads or keys. They compute the first 750 ms of a 4.8 s
-gesture. Only the selection appears in the preview. A matching gesture
+gesture. The preview becomes playable when the worker handling the
+selected position is ready. Other workers join as they finish loading.
+Freezing a note discards pending attacks, including ones still in transit.
+A matching gesture
 schedules the prepared stereo samples immediately. The same worker checks
 the controls, seed and cursor, then continues from frame 36,000 with the
 same oscillator, filter and delay state. Each repeated strike gets a new
@@ -242,6 +297,13 @@ interpolated curve as the captured samples, spatial view and reprint. The
 normal exponential release then damps the sound. This is a correction to
 the mixed signal. It cannot separate turbulence from the pitched component
 once the renderer has combined them. The full-pressure case needs no curve.
+
+A short tap on a sustained note reserves at least 170 ms before release.
+On a shared course, repeating key, solo wind or theremin, a new excitation
+can damp the old voice sooner. If its 43 ms fade starts before that
+pending release, the player cancels the old gain and air events together.
+It restores the queued dry samples before applying the new envelope once.
+The saved take, display and reprint use the replacement release frame.
 
 A late block leaves a gap in its original time slot and the inspector
 reports the missed duration. The saved 24-bit stereo gesture includes

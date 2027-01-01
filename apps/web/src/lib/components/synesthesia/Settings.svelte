@@ -1,17 +1,30 @@
 <script lang="ts">
-  import type {Network} from '$lib/synesthesia/contract.js';
-  import {defaults,effortLevels,type Gesture,hasCleanPath,hasLowReeds,usesAir} from '$lib/synesthesia/gesture.js';
+  import {untrack} from 'svelte';
+  import type {Network,Player} from '$lib/synesthesia/contract.js';
+  import {allowsTechnique,defaults,effortLevels,fixedContact,type Gesture,hasCourses,hasCleanPath,hasContact,hasLowReeds,naturalContact,usesAir} from '$lib/synesthesia/gesture.js';
 
-  let {net,lang,g=$bindable(),volume,setVolume}: {net:Network;lang:'en'|'es';g:Gesture;volume:number;setVolume:(v:number)=>void}=$props();
+  let {net,api,port,lang,g=$bindable(),volume,setVolume}: {net:Network;api:Player;port:number;lang:'en'|'es';g:Gesture;volume:number;setVolume:(v:number)=>void}=$props();
   const es=$derived(lang==='es');
   const wires=$derived(net.systems.some(s=>s.motion?.kind==='wire'));
-  const hitting=$derived(net.systems.some(s=>['beam','kettle','open-film','metal-shell','loaded-skin','coupled-heads'].includes(s.law)));
   const name=$derived(net.origin.slug);
   const sweeping=$derived(name==='theremin'&&g.target!==null);
   const electric=$derived(hasCleanPath(net));
   const levels=$derived(effortLevels(net));
   const parts=$derived(new Set(net.systems.map(s=>s.colour)));
   const percent=(v:number)=>Math.round(v*100)+'%';
+  const fixed=$derived(fixedContact(g.technique));
+  const point=$derived(fixed??g.contact);
+  const natural=$derived(naturalContact(net,port));
+  const hardness=$derived(g.hardness??(g.technique==='nail'?.89:net.actuator.hardness));
+  const key=$derived(net.ports[port]);
+  const applied=$derived(hasContact(net,port)?api.contactPoint(net,net.systems[key.sources[0]],key,{
+    contact:g.contact,technique:g.technique,hardness,velocity:g.effort
+  }):null);
+  const limit=$derived(applied!==null&&Math.abs(applied-(point??natural))>.00005
+    ? (es?'La empuñadura limita el golpe al ':'Grip limits the strike to ')+Number((applied*100).toFixed(2))+'%.' : '');
+  // Incoming links may retune by an octave. Keep the narrower range
+  // for fine adjustments when the reference is near concert pitch.
+  const wide=untrack(()=>name==='theremin'||g.reference<415||g.reference>466);
   const mix=$derived(g.oscillatorMix??.5);
   const pulse=$derived(percent(mix)+(es?' pulso':' pulse'));
 </script>
@@ -22,7 +35,7 @@
   <div class="sliders">
     <label class="gain">{es?'Volumen':'Volume'} <span class="value" aria-hidden="true">{percent(volume)}</span>
       <input type="range" min="0" max="1" step=".01" value={volume} oninput={e=>setVolume(e.currentTarget.valueAsNumber)}/></label>
-    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min={levels.length||name==='synthesizer'||name==='theremin'||hasLowReeds(net) ? 0.01 : 0.06} max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
+    <label>{es?'Fuerza':'Effort'} <span class="value" aria-hidden="true">{percent(g.effort)}</span><input type="range" min=".01" max="1" step=".01" bind:value={g.effort} aria-valuetext={percent(g.effort)}/></label>
     {#if usesAir(net)}
       <label>{es?'Entrada de aire':'Air rise'} <span class="value" aria-hidden="true">{g.airRiseMs} ms</span>
         <input type="range" min="0" max="2000" step="10" bind:value={g.airRiseMs}
@@ -30,14 +43,18 @@
       </label>
     {/if}
     <label>{es?'Afinación':'Tuning'} <span class="value" aria-hidden="true">A4 · {Number(g.reference.toFixed(3))} Hz</span>
-      <input type="range" min={name==='theremin'?220:415} max={name==='theremin'?880:466} step={name==='theremin'?'any':1} bind:value={g.reference}/></label>
-    {#if wires||hitting}
-      <label>{es?'Contacto':'Contact'} <span class="value" aria-hidden="true">{g.contact===null?(es?'Natural':'Default'):percent(g.contact)}</span>
-        <input type="range" min=".02" max=".98" step=".01" value={g.contact??net.actuator.contact} oninput={e=>g.contact=e.currentTarget.valueAsNumber}/>
+      <input type="range" min={wide?220:415} max={wide?880:466} step={wide||!Number.isInteger(g.reference)?'any':1} value={g.reference}
+        aria-valuetext={'A4 · '+Number(g.reference.toFixed(3))+' Hz'} oninput={e=>g.reference=e.currentTarget.valueAsNumber}/></label>
+    {#if hasContact(net,port)}
+      <label>{es?'Contacto':'Contact'} <span class="value" aria-hidden="true">{point===null?(es?'Natural':'Default'):percent(point)}</span>
+        <input type="range" min=".02" max=".98" step=".01" value={point??natural} disabled={fixed!==null}
+          aria-describedby={limit?'contact-limit':undefined}
+          aria-valuetext={point===null?(es?'Natural, ':'Default, ')+percent(natural):percent(point)} oninput={e=>g.contact=e.currentTarget.valueAsNumber}/>
+        {#if limit}<small id="contact-limit">{limit}</small>{/if}
       </label>
     {/if}
     {#if net.family!=='electronic'}
-      <label>{es?'Dureza':'Hardness'} <span class="value" aria-hidden="true">{percent(g.hardness)}</span><input type="range" min="0" max="1" step=".01" bind:value={g.hardness}/></label>
+      <label>{es?'Dureza':'Hardness'} <span class="value" aria-hidden="true">{percent(hardness)}</span><input type="range" min="0" max="1" step=".01" value={hardness} oninput={e=>g.hardness=e.currentTarget.valueAsNumber}/></label>
     {/if}
     {#if wires&&net.family!=='electric'}
       <label>{es?'Resonancia simpática':'Sympathetic resonance'} <span class="value" aria-hidden="true">{percent(g.sympathy)}</span>
@@ -89,13 +106,30 @@
           <option value="tasto">Sul tasto</option>
           <option value="nail">{es?'Con uña':'Fingernail'}</option>
         {/if}
-        {#if net.actuator.sustain}
+        {#if allowsTechnique(net,'short')}
           <option value="short">{es?'Corta':'Short'}</option>
-        {:else}
-          <option value="mute">{es?'Apagada':'Muted'}</option>
+        {/if}
+        {#if allowsTechnique(net,'mute')}
+          <option value="mute">{net.actuator.sustain?(es?'Con sordina':'With mute'):(es?'Apagada':'Muted')}</option>
         {/if}
       </select>
     </label>
+    {#if hasContact(net,port)&&point!==null}
+      <div class="levels">
+        <button type="button" onclick={()=>{g.contact=null;if(fixed!==null)g.technique='main'}}>
+          {es?'Contacto natural':'Use natural contact'}
+        </button>
+      </div>
+    {/if}
+    {#if hasCourses(net)}
+      <label>{es?'Pulsación del orden':'Course stroke'}
+        <select bind:value={g.stroke}>
+          <option value="together">{es?'Cuerdas a la vez':'Strings together'}</option>
+          <option value="forward">{es?'Primera a última':'First to last'} · 1 m/s</option>
+          <option value="reverse">{es?'Última a primera':'Last to first'} · 1 m/s</option>
+        </select>
+      </label>
+    {/if}
     {#if name==='synthesizer'}
       <div class="levels" role="group" aria-label={es?'Mezclas de osciladores':'Oscillator presets'}>
         <span>{es?'Osciladores':'Oscillators'}</span>
@@ -146,7 +180,7 @@
   input[type=checkbox]{width:19px;height:19px}
   .actions{margin-top:.7rem}
   .levels{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
-  .levels button{color:inherit;background:var(--color-nuit-surface);min-height:44px;min-width:50px;font:inherit;font-variant-numeric:tabular-nums;border-radius:8px;border:1px solid #ffffff45;cursor:pointer}
+  .levels button{color:inherit;background:var(--color-nuit-surface);min-height:44px;min-width:50px;padding:.3rem .65rem;font:inherit;font-variant-numeric:tabular-nums;border-radius:8px;border:1px solid #ffffff45;cursor:pointer}
   .levels button:hover{border-color:var(--accent)}
   .levels button[aria-pressed=true]{background:var(--accent);color:var(--color-nuit-surface);border-color:var(--accent)}
   .routing{margin:.65rem 0 0;max-width:66ch;line-height:1.5;color:var(--color-text-secondary)}

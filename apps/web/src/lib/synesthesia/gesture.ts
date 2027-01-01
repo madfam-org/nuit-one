@@ -1,4 +1,4 @@
-import type { Network, Settings, Sweep, Voice } from './contract.js';
+import type { Network, Settings, Span, Stroke, Sweep, Voice } from './contract.js';
 
 const airActions = new Set(['jet', 'lip', 'flue', 'single-reed', 'double-reed', 'breath', 'bellows']);
 export function usesAir(net: Network) {
@@ -11,7 +11,8 @@ export interface Gesture {
   travel: number;
   effort: number;
   contact: number | null;
-  hardness: number;
+  stroke: Stroke | 'together';
+  hardness: number | null;
   brightness: number;
   expression: number;
   sympathy: number;
@@ -41,7 +42,8 @@ export function defaults(net: Network, air: string | null = null): Gesture {
     airRiseMs: usesAir(net) ? readAir(air) : 0,
     effort: 0.75,
     contact: null,
-    hardness: net.actuator.hardness,
+    stroke: 'together',
+    hardness: null,
     brightness: 0,
     expression: 0.72,
     sympathy: 0.62,
@@ -70,14 +72,82 @@ export function hasCleanPath(net: Network) {
 
 // Only carry reviewed, relative controls through sign-in. The client also
 // checks the actual graph before applying them to the selected position.
-export function readEffort(instrument: string, value: string | null) {
+export function unique(params: URLSearchParams, key: string) {
+  return params.getAll(key).length === 1 ? params.get(key) : null;
+}
+
+export function readPercent(params: URLSearchParams, key: 'effort' | 'fit' | 'contact' | 'hardness') {
+  const raw = unique(params, key);
+  if (!raw || !/^(0|[1-9][0-9]?|100)$/.test(raw)) return null;
+  const value = Number(raw);
+  if (key === 'contact' && (value < 2 || value > 98)) return null;
+  return key === 'effort' && value === 0 ? null : value;
+}
+
+export function readTechnique(params: URLSearchParams) {
+  const value = unique(params, 'technique');
+  return value && ['nail', 'tasto', 'pizzicato', 'mute', 'short'].includes(value) ? value : null;
+}
+
+export function hasCourses(net: Network) {
+  return net.ports.some(
+    (p) =>
+      p.sources.length > 1 &&
+      p.sources.every((id) => {
+        const motion = net.systems[id].motion;
+        return motion?.kind === 'wire' && motion.action === 'pluck';
+      }),
+  );
+}
+
+export function readStroke(params: URLSearchParams) {
+  const value = unique(params, 'stroke');
+  return value === 'forward' || value === 'reverse' ? value : null;
+}
+
+export function hasContact(net: Network, index: number) {
+  const port = net.ports[index];
+  if (!port || port.controls.shake) return false;
+  const source = net.systems[port.sources[0]];
+  return (
+    source.motion?.kind === 'wire' ||
+    ['beam', 'kettle', 'open-film', 'metal-shell', 'loaded-skin', 'coupled-heads'].includes(source.law)
+  );
+}
+
+export function allowsTechnique(net: Network, value: string) {
+  if (value === 'pizzicato') return net.family === 'bowed';
+  if (value === 'nail' || value === 'tasto') {
+    return net.actuator.kind === 'pluck' && net.systems.some((s) => s.motion?.kind === 'wire');
+  }
+  if (value === 'mute') return !net.actuator.sustain || !!net.response.gestures?.some((g) => g.name === 'mute');
+  return value === 'short' && net.actuator.sustain;
+}
+
+export function fixedContact(technique?: string) {
+  return technique === 'tasto' ? 0.52 : technique === 'nail' ? 0.88 : null;
+}
+
+// The natural strike follows each played position. The measured view uses
+// the final coordinate after the solver has limited the grip and mallet.
+export function naturalContact(net: Network, index: number) {
+  const port = net.ports[index];
+  const source = net.systems[port.sources[0]];
+  const bass = source.node === 'bayan_skin' ? port.controls.bass_radius : null;
+  return bass ?? port.controls.radius ?? source.attributes.strike ?? net.actuator.contact;
+}
+
+// The primary point already includes grip limits and technique overrides.
+// A paired stroke can have a separate radius on the other head.
+export function appliedContact(voice: Voice, span: Span) {
   if (
-    !['electric-guitar', 'bassoon', 'harmonica', 'saxophone', 'synthesizer', 'reed-organ', 'theremin'].includes(
-      instrument,
-    )
+    !hasContact(voice.net, voice.index) ||
+    span.kind === 'strand' ||
+    voice.net.systems[span.source].colour === 'jingle'
   )
     return null;
-  return value && /^([1-9][0-9]?|100)$/.test(value) ? Number(value) : null;
+  if (span.source === voice.ids[0]) return voice.contact;
+  return (span.kind === 'wire' ? fixedContact(voice.c.technique) : null) ?? span.contact;
 }
 
 // Pulse share in whole percent. Zero means an isolated saw, not an absent setting.
@@ -102,9 +172,9 @@ export function readSweep(instrument: string, params: URLSearchParams, size = 61
   return ms >= 100 && ms <= 2400 ? { to, ms } : null;
 }
 
-// Only the pitch antenna shares its retuning, in cents relative to A440.
-export function readShift(instrument: string, params: URLSearchParams): number | null {
-  if (instrument !== 'theremin' || params.getAll('shift').length !== 1) return null;
+// Relative to A440. Round only when writing the link.
+export function readShift(params: URLSearchParams): number | null {
+  if (params.getAll('shift').length !== 1) return null;
   const raw = params.get('shift') ?? '';
   if (!/^-?(?:0|[1-9][0-9]{0,3})(?:\.[0-9]{1,6})?$/.test(raw)) return null;
   const cents = Number(raw);
@@ -123,51 +193,79 @@ export function hasLowReeds(net: Network) {
   return net.origin.slug === 'reed-organ' && net.systems.some((s) => s.colour === 'low' && s.law === 'free-reed');
 }
 
-function carriesEffort(net: Network) {
-  return !!effortLevels(net).length || net.origin.slug === 'synthesizer' || hasLowReeds(net) || isAerial(net);
-}
-
-export function linkedGesture(net: Network, params: URLSearchParams): Gesture {
-  const gesture = defaults(net, params.get('air'));
-  const shift = readShift(net.origin.slug, params);
-  if (shift !== null && isAerial(net)) gesture.reference = 440 * 2 ** (shift / 1200);
+export function linkedGesture(net: Network, params: URLSearchParams, port = 0): Gesture {
+  const gesture = defaults(net, unique(params, 'air'));
+  const shift = readShift(params);
+  if (shift !== null) gesture.reference = 440 * 2 ** (shift / 1200);
   const sweep = isAerial(net) && readSweep(net.origin.slug, params, net.ports.length);
   if (sweep) {
     gesture.target = sweep.to;
     gesture.travel = sweep.ms;
   }
-  const effort = readEffort(net.origin.slug, params.get('effort'));
-  if (effort && carriesEffort(net)) gesture.effort = effort / 100;
-  if (hasLowReeds(net) && params.get('register') === 'main') gesture.register = false;
-  const mix = readMix(net.origin.slug, params.get('mix'));
+  const effort = readPercent(params, 'effort');
+  if (effort !== null) gesture.effort = effort / 100;
+  const fit = readPercent(params, 'fit');
+  if (net.response.ids?.length && fit !== null) gesture.calibration = fit / 100;
+  const hardness = readPercent(params, 'hardness');
+  if (net.family !== 'electronic' && hardness !== null) gesture.hardness = hardness / 100;
+  if (hasLowReeds(net) && unique(params, 'register') === 'main') gesture.register = false;
+  const mix = readMix(net.origin.slug, unique(params, 'mix'));
   if (mix !== null) gesture.oscillatorMix = mix / 100;
-  if (hasCleanPath(net) && params.get('signal') === 'clean') gesture.technique = 'clean';
+  if (hasCleanPath(net) && unique(params, 'signal') === 'clean') gesture.technique = 'clean';
+  const stroke = readStroke(params);
+  if (stroke && hasCourses(net)) gesture.stroke = stroke;
+  const technique = readTechnique(params);
+  if (gesture.technique === 'main' && technique && allowsTechnique(net, technique)) gesture.technique = technique;
+  if (hasContact(net, port)) {
+    const contact = readPercent(params, 'contact');
+    if (contact !== null && fixedContact(gesture.technique) === null) gesture.contact = contact / 100;
+  }
   return gesture;
 }
 
 export function shareResponse(params: URLSearchParams, voice?: Voice) {
-  params.delete('signal');
-  params.delete('effort');
-  params.delete('mix');
-  params.delete('register');
-  params.delete('to');
-  params.delete('sweep');
-  params.delete('shift');
+  for (const field of [
+    'signal',
+    'effort',
+    'hardness',
+    'mix',
+    'register',
+    'to',
+    'sweep',
+    'shift',
+    'fit',
+    'contact',
+    'technique',
+    'stroke',
+  ]) {
+    params.delete(field);
+  }
   if (!voice) return;
   if (hasCleanPath(voice.net) && voice.c.technique === 'clean') params.set('signal', 'clean');
-  if (carriesEffort(voice.net)) {
-    const value = String(Math.round(voice.c.velocity * 100));
-    if (readEffort(voice.net.origin.slug, value)) params.set('effort', value);
+  const effort = Math.round(voice.c.velocity * 100);
+  if (effort >= 1 && effort <= 100) params.set('effort', String(effort));
+  const fit = Math.round(voice.c.calibration * 100);
+  if (voice.net.response.ids?.length && fit < 100) params.set('fit', String(fit));
+  const technique = voice.c.technique;
+  const hardness = technique === 'nail' ? 0.89 : voice.net.actuator.hardness;
+  if (voice.net.family !== 'electronic' && voice.c.hardness !== hardness) {
+    params.set('hardness', String(Math.round(voice.c.hardness * 100)));
   }
+  if (technique && allowsTechnique(voice.net, technique)) params.set('technique', technique);
+  if (hasContact(voice.net, voice.index)) {
+    // Keep an unspecified point implicit so the next key gets its own
+    // prescribed strike. Tasto and nail override any previous control.
+    const point = fixedContact(technique) ?? voice.c.contact;
+    if (point != null) params.set('contact', String(Math.round(point * 100)));
+  }
+  if (voice.c.stroke && hasCourses(voice.net)) params.set('stroke', voice.c.stroke);
   const sweep = voice.c.phrase?.field;
   if (sweep && isAerial(voice.net)) {
     params.set('to', String(sweep.to));
     params.set('sweep', String(sweep.ms));
   }
-  if (isAerial(voice.net)) {
-    const shift = Number(voice.c.tune.toFixed(6));
-    if (shift) params.set('shift', String(shift));
-  }
+  const shift = Number(voice.c.tune.toFixed(6));
+  if (shift) params.set('shift', String(shift));
   if (voice.net.origin.slug === 'synthesizer') {
     params.set('mix', String(Math.round((voice.c.oscillatorMix ?? 0.5) * 100)));
   }
@@ -179,7 +277,7 @@ export function settings(g: Gesture, velocity = g.effort, from?: number): Settin
     velocity,
     ...(g.target !== null && g.target !== from ? { sweep: { to: g.target, ms: g.travel } } : {}),
     ...(g.airRiseMs > 0 ? { airRiseMs: g.airRiseMs } : {}),
-    hardness: g.hardness,
+    ...(g.hardness === null ? {} : { hardness: g.hardness }),
     brightness: g.brightness,
     expression: g.expression,
     sympathy: g.sympathy,
@@ -193,6 +291,7 @@ export function settings(g: Gesture, velocity = g.effort, from?: number): Settin
     texture: g.texture,
     cents: 1200 * Math.log2(g.reference / 440),
     pickup: g.pickup,
+    ...(g.stroke !== 'together' ? { stroke: g.stroke } : {}),
     ...(g.contact === null ? {} : { contact: g.contact }),
     ...(g.oscillatorMix === null ? {} : { oscillatorMix: g.oscillatorMix }),
     ...(g.vibrato === null ? {} : { vibrato: g.vibrato }),

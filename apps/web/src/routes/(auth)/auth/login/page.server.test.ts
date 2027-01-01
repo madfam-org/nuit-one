@@ -91,8 +91,37 @@ describe('/auth/login load (production)', () => {
       expect(afterLogin('instrument=theremin&port=0' + extra)).toBe('/practice/synesthesia?instrument=theremin&port=0');
     }
     expect(afterLogin('instrument=violin&port=3&to=4&sweep=1000&shift=50')).toBe(
-      '/practice/synesthesia?instrument=violin&port=3',
+      '/practice/synesthesia?instrument=violin&port=3&shift=50',
     );
+  });
+
+  it('keeps a single bounded drive through sign-in and discards ambiguous choices', async () => {
+    Object.assign(mockEnv, FULL_CONFIG);
+    const original =
+      '/practice/synesthesia?instrument=violin&port=53&effort=32&fit=0&contact=17&hardness=0&technique=pizzicato&shift=4.432123&lang=es';
+    const dest = loginFor(new URL(original, 'https://nuit.example.test'));
+    const ev = event(new URL(dest, 'https://nuit.example.test').search);
+    await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
+    const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
+    expect(afterLogin(state.practice)).toBe(original);
+    for (const extra of [
+      'fit=15&fit=45',
+      'fit=-1',
+      'contact=99',
+      'contact=4&contact=4',
+      'hardness=0&hardness=1',
+      'hardness=-1',
+      'stroke=reverse&stroke=forward',
+      'stroke=up',
+      'effort=1&effort=1',
+      'shift=5&shift=10',
+      'technique=unknown',
+      'technique=nail&technique=tasto',
+    ]) {
+      expect(afterLogin('instrument=classical-guitar&' + extra)).toBe(
+        '/practice/synesthesia?instrument=classical-guitar',
+      );
+    }
   });
 
   it('retains a valid air gesture through the sign-in return path', async () => {
@@ -115,7 +144,9 @@ describe('/auth/login load (production)', () => {
     await expect(Promise.resolve(load(ev))).rejects.toMatchObject({ status: 302 });
     const state = JSON.parse(vi.mocked(ev.cookies.set).mock.calls[0][1]);
     expect(afterLogin(state.practice)).toBe(original);
-    expect(afterLogin('instrument=flute&signal=clean&effort=30')).toBe('/practice/synesthesia?instrument=flute');
+    expect(afterLogin('instrument=flute&signal=clean&effort=30')).toBe(
+      '/practice/synesthesia?instrument=flute&effort=30',
+    );
     expect(afterLogin('instrument=saxophone&signal=clean&air=300&effort=54')).toBe(
       '/practice/synesthesia?instrument=saxophone&air=300&effort=54',
     );

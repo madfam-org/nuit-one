@@ -109,10 +109,13 @@ export function playerPath() {
 }
 
 export async function getPlayer(root = playerPath()): Promise<Player> {
-  const modules = await Promise.all(
-    ['audio', 'motion', 'perform', 'phrasing', 'noise'].map((name) => import(/* @vite-ignore */ `${root + name}.mjs`)),
-  );
-  return Object.assign({}, ...modules) as Player;
+  const [{ prepareGesture }, ...modules] = await Promise.all([
+    import(/* @vite-ignore */ new URL('../playing/gesture.mjs', root).href),
+    ...['audio', 'motion', 'perform', 'phrasing', 'noise', 'sources'].map(
+      (name) => import(/* @vite-ignore */ `${root + name}.mjs`),
+    ),
+  ]);
+  return Object.assign({}, ...modules, { prepare: prepareGesture }) as Player;
 }
 
 export function sourceLink(data: Catalogue, net: Network) {

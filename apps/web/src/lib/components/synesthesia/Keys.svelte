@@ -56,17 +56,20 @@ import {measure} from '$lib/synesthesia/size.js';
     pressed=[...active.values()];
     play(i,key,pressure>0?clamp(pressure*1.24,.08,1):strength);
   }
+  function penPressure(event:PointerEvent){
+    return event.pointerType==='pen'?event.pressure:0;
+  }
   function start(event:PointerEvent,i:number){
     if(event.button!==0||disabled)return;
     const target=event.currentTarget as HTMLElement;
     target.setPointerCapture(event.pointerId);
-    down(i,'p'+event.pointerId,event.pointerType==='pen'?event.pressure:0);
+    down(i,'p'+event.pointerId,penPressure(event));
   }
   function drag(event:PointerEvent){
     const key='p'+event.pointerId;
     if(!active.has(key)||!element)return;
     const target=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-port]');
-    if(target&&element.contains(target))down(Number(target.dataset.port),key);
+    if(target&&element.contains(target))down(Number(target.dataset.port),key,penPressure(event));
   }
   function keydown(event:KeyboardEvent){
     const el=event.target as HTMLElement;

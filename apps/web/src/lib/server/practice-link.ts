@@ -1,4 +1,13 @@
-import { readAir, readEffort, readMix, readShift, readSweep } from '../synesthesia/gesture.js';
+import {
+  readAir,
+  readMix,
+  readPercent,
+  readShift,
+  readStroke,
+  readSweep,
+  readTechnique,
+  unique,
+} from '../synesthesia/gesture.js';
 
 // Carry only the public instrument selection through sign-in. The destination
 // is fixed here and the query is rebuilt from known controls on both sides.
@@ -6,29 +15,35 @@ const path = '/practice/synesthesia';
 
 function selection(input: URLSearchParams) {
   const fields = new URLSearchParams();
-  const instrument = input.get('instrument');
-  const port = input.get('port');
+  const instrument = unique(input, 'instrument');
+  const port = unique(input, 'port');
   if (instrument && /^[a-z][a-z0-9-]{1,55}$/.test(instrument)) {
     fields.set('instrument', instrument);
-    const air = readAir(input.get('air'));
+    const air = readAir(unique(input, 'air'));
     if (port && /^\d{1,4}$/.test(port)) fields.set('port', String(Number(port)));
     if (air) fields.set('air', String(air));
-    if (instrument === 'electric-guitar' && input.get('signal') === 'clean') fields.set('signal', 'clean');
-    const effort = readEffort(instrument, input.get('effort'));
-    if (effort) fields.set('effort', String(effort));
+    if (instrument === 'electric-guitar' && unique(input, 'signal') === 'clean') fields.set('signal', 'clean');
+    for (const key of ['effort', 'fit', 'contact', 'hardness'] as const) {
+      const value = readPercent(input, key);
+      if (value !== null) fields.set(key, String(value));
+    }
+    const technique = readTechnique(input);
+    if (!fields.has('signal') && technique) fields.set('technique', technique);
+    const stroke = readStroke(input);
+    if (stroke) fields.set('stroke', stroke);
     const sweep = readSweep(instrument, input);
     if (sweep) {
       fields.set('to', String(sweep.to));
       fields.set('sweep', String(sweep.ms));
     }
-    const shift = readShift(instrument, input);
+    const shift = readShift(input);
     if (shift) fields.set('shift', String(shift));
-    const mix = readMix(instrument, input.get('mix'));
+    const mix = readMix(instrument, unique(input, 'mix'));
     if (mix !== null) fields.set('mix', String(mix));
-    if (instrument === 'reed-organ' && input.get('register') === 'main') fields.set('register', 'main');
+    if (instrument === 'reed-organ' && unique(input, 'register') === 'main') fields.set('register', 'main');
   }
-  if (input.get('view') === 'inspect') fields.set('view', 'inspect');
-  if (input.get('lang') === 'es') fields.set('lang', 'es');
+  if (unique(input, 'view') === 'inspect') fields.set('view', 'inspect');
+  if (unique(input, 'lang') === 'es') fields.set('lang', 'es');
   return fields;
 }
 
