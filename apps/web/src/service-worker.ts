@@ -6,6 +6,7 @@
 declare const self: ServiceWorkerGlobalScope;
 
 import { build, files, version } from '$service-worker';
+import { activateShell } from './lib/offline.js';
 
 const CACHE_APP = `nuit-app-${version}`;
 const CACHE_AUDIO = 'nuit-audio-v1';
@@ -18,15 +19,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_APP).then((cache) => cache.addAll(APP_ASSETS)));
 });
 
-// Activate: clean old app caches
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k.startsWith('nuit-app-') && k !== CACHE_APP).map((k) => caches.delete(k))),
-      ),
-  );
+  event.waitUntil(activateShell(CACHE_APP, version));
 });
 
 // Fetch handler

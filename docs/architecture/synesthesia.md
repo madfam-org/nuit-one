@@ -241,10 +241,13 @@ Where Cache Storage is available, practice saves the verified public
 program under its stable path. It keeps one revision per instrument.
 A cached body must pass the same checks before playback. Missing, changed
 or corrupt entries fall back to a new request. Storage errors do not
-block playback. No gesture or audio enters this cache. After installation,
-reload while connected so the worker controls the tab. An open session
-can then reuse instruments it has already loaded. Signing in or starting
-a new session may still require a connection.
+block playback. No gesture or audio enters this cache. An open session
+can reuse instruments it has already loaded once the installer controls
+the tab. On the first install, the matching worker can take control of
+a single open practice tab without a reload. With another tab open, an
+older shell installed or a browser that declines control, reload while
+connected. Updates still wait until the tabs using the older worker
+close. Signing in or starting a new session may require a connection.
 
 The visible
 practice room can initialise the shared audio context. Only a playing
